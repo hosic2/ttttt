@@ -88,7 +88,14 @@ main{max-width:760px;margin:0 auto;padding:4px 16px calc(110px + var(--safe-b))}
 
 .tagw.warn{background:#ffe3a3;color:#6b3d00}
 .tmr-warn{margin-top:8px;font-size:12.5px;font-weight:800;background:#fff3c4;color:#6b3d00;border-radius:10px;padding:6px 10px;display:inline-block}
-.k-half{display:none}
+.f2{grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important}
+.f input,.f textarea,.sel{display:block;min-width:0;max-width:100%;box-sizing:border-box}
+.f input[type=date],.f input[type=time]{-webkit-appearance:none;appearance:none;min-height:50px;line-height:1.2;text-align:left;width:100%}
+.f input::-webkit-date-and-time-value{text-align:left;margin:0}
+.f input::-webkit-datetime-edit{padding:0}
+.k-note{margin:-4px 0 12px;font-size:12px;color:var(--sub)}
+.quick{display:flex;gap:8px}.quick button{flex:1;padding:10px;border-radius:12px;background:var(--card-2);font-weight:700;font-size:13px}
+.quick button:active{transform:scale(.97)}
 .kseg{display:flex;width:100%}.kseg button{flex:1;padding:9px 4px;font-size:13px}
 .ch.ev.leave{background:var(--c);color:#fff;border-left:0;border-radius:6px}
 /* 근무 진행 막대 */
@@ -412,7 +419,7 @@ nav.tabs button.on{color:var(--ink);background:var(--card-2)}
 <script>
 {
 /* ================= 설정 ================= */
-const APP_VERSION = "v17";
+const APP_VERSION = "v18";
 const CFG = {
   SOURCE_URL: "https://dangjik.nextrade.co.kr/",
   DEFAULT_ME: "김주호",
@@ -425,7 +432,7 @@ const SHIFT = {
   night: { label: "야간", start: "13:00", end: "21:30" },
 };
 const NORMAL = { label: "정상근무", start: "08:00", end: "17:00" };   // 당번 아닌 평일
-const EV_KIND = { personal: "개인 일정", vacation: "휴가", am: "오전 반차", pm: "오후 반차" };
+const EV_KIND = { personal: "개인 일정", leave: "휴가" };   // (예전 데이터 vacation/am/pm 도 휴가로 인식)
 const HALF = { am: { start: "13:00", end: "17:00" }, pm: { start: "08:00", end: "11:30" } };   // 반차 기본 근무시간 (점심 11:30–13:00)
 const LUNCH = { start: "11:30", end: "13:00" };
 const LEAVE_COLOR = "#10b981";
@@ -730,7 +737,7 @@ function renderHero() {
     sky.innerHTML = skySVG(x.slot, kindOf(ts));
     const after = all.find(y => y.date > ts);
     inn.innerHTML = `${who}<div class="dd">${x.slot === "dawn" ? "아침 당번" : "야간 당번"}</div>
-      <div class="when">오늘 ${sh.start} – ${sh.end}${x.locked ? '<span class="tagw">확정</span>' : ""}${tw.half ? `<span class="tagw">${EV_KIND[tw.half]}</span>` : ""}${tw.clash ? `<span class="tagw warn">${EV_KIND[tw.clash]}와 겹침</span>` : ""}</div>
+      <div class="when">오늘 ${sh.start} – ${sh.end}${x.locked ? '<span class="tagw">확정</span>' : ""}${tw.half ? `<span class="tagw">${tw.half}</span>` : ""}${tw.clash ? `<span class="tagw warn">${tw.clash}와 겹침</span>` : ""}</div>
       ${advice(ts, sh.start, sh.end)}${nextLine(after)}${wxBlock(ts, sh.start, x.slot === "dawn" ? 1 : 0)}`;
     return;
   }
@@ -746,15 +753,15 @@ function renderHero() {
 function todayWork() { return DUTY.days.length ? workOn(today()) : null; }
 /* 특정 날짜의 내 근무(당직 우선, 아니면 평일 정상근무) */
 function workOn(date) {
-  const ds = ymd(date), d = S.me ? myDuties().find(x => x.date === ds) : null, le = leaveEv(ds), lv = le ? le.kind : null;
-  const half = lv === "am" || lv === "pm" ? { start: le.workStart || halfDefault(lv, ds).start, end: le.workEnd || halfDefault(lv, ds).end } : null;
-  if (d) {                                                    // 당번: 반차면 입력한 시간으로, 휴가면 원본 유지+경고
+  const ds = ymd(date), d = S.me ? myDuties().find(x => x.date === ds) : null, le = leaveEv(ds), li = le ? leaveInfo(le) : null;
+  const half = li && !li.full ? { start: li.start, end: li.end } : null;      // 사용자가 넣은 근무시간
+  if (d) {                                                    // 당번: 시간 지정 휴가면 그 시간으로, 종일 휴가면 원본 유지+경고
     const dn = d.slot === "dawn" ? "아침 당번" : "야간 당번";
-    if (half) return { ...SHIFT[d.slot], ...half, name: `${dn} · ${EV_KIND[lv]}`, duty: d.slot, half: lv };
-    return { ...SHIFT[d.slot], name: dn, duty: d.slot, clash: lv };
+    if (half) return { ...SHIFT[d.slot], ...half, name: `${dn} · ${li.label}`, duty: d.slot, half: li.label };
+    return { ...SHIFT[d.slot], name: dn, duty: d.slot, clash: li ? "휴가" : null };
   }
-  if ([0,6].includes(date.getDay()) || holMap[ds] || lv === "vacation") return null;
-  if (half) return { ...NORMAL, ...half, name: EV_KIND[lv], half: lv };
+  if ([0,6].includes(date.getDay()) || holMap[ds] || (li && li.full)) return null;
+  if (half) return { ...NORMAL, ...half, name: li.label, half: li.label };
   return { ...NORMAL, name: "정상근무" };
 }
 /* 쉬는 날 이유 */
@@ -834,8 +841,8 @@ function renderTomorrow() {
     ? `<button class="tmr-mini" id="tmrToggle"><span class="dot"></span>내일 ${name} · ${sh.start}–${sh.end}<span class="chev">펼치기</span></button>`
     : `<div class="tmr-top"><span class="tmr-k">내일 ${t1.getMonth()+1}/${t1.getDate()}(${DOW[t1.getDay()]})</span><button class="tmr-x" id="tmrToggle">접기</button></div>
        <div class="tmr-t">내일 ${name}이에요!</div>
-       <div class="tmr-s">${sh.start} – ${sh.end}${tw.half ? " · " + EV_KIND[tw.half] : ""}${x.locked ? " · 확정" : ""}${x.slot === "dawn" ? " · 일찍 주무세요" : ""}</div>
-       ${clash ? `<div class="tmr-warn">내일 ${EV_KIND[clash]}와 당직이 겹쳐요 · 교대 확인 필요</div>` : ""}
+       <div class="tmr-s">${sh.start} – ${sh.end}${tw.half ? " · " + tw.half : ""}${x.locked ? " · 확정" : ""}${x.slot === "dawn" ? " · 일찍 주무세요" : ""}</div>
+       ${clash ? `<div class="tmr-warn">내일 ${clash}와 당직이 겹쳐요 · 교대 확인 필요</div>` : ""}
        ${wxs ? `<div class="tmr-w">${wxs}</div>` : ""}`;
 }
 function renderMyEvents() {
@@ -844,7 +851,7 @@ function renderMyEvents() {
   if (!groups.length) { card.classList.add("hidden"); return; }
   card.classList.remove("hidden");
   card.innerHTML = `<div class="h"><b>내 일정</b><button class="link" data-tab="cal">캘린더</button></div>` + groups.map(g =>
-    `<div class="mon" style="margin-top:4px">${g.l}</div>` + g.evs.map(e => `<button class="ev-row" data-editev="${e.id}" style="--c:${e.color}"><span class="bar"></span><span><span class="t">${esc(e.title)}</span><br><span class="s">${e.kind && e.kind !== "personal" ? (EV_KIND[e.kind] + (e.endDate ? ` · ${e.date.slice(5).replace("-", "/")}~${e.endDate.slice(5).replace("-", "/")}` : "") + (HALF[e.kind] ? ` · 근무 ${e.workStart || halfDefault(e.kind, e.date).start}–${e.workEnd || halfDefault(e.kind, e.date).end}` : "")) : e.allDay ? "종일" : `${e.start} – ${e.end || ""}`}${e.repeat ? " · " + REPEAT[e.repeat] : ""}${e.memo ? " · " + esc(e.memo) : ""}</span></span></button>`).join("")).join("");
+    `<div class="mon" style="margin-top:4px">${g.l}</div>` + g.evs.map(e => `<button class="ev-row" data-editev="${e.id}" style="--c:${e.color}"><span class="bar"></span><span><span class="t">${esc(e.title)}</span><br><span class="s">${isLeave(e) ? leaveDesc(e) : e.allDay ? "종일" : `${e.start} – ${e.end || ""}`}${e.repeat ? " · " + REPEAT[e.repeat] : ""}${e.memo ? " · " + esc(e.memo) : ""}</span></span></button>`).join("")).join("");
 }
 function renderUpcoming() {
   const card = $("#upCard"); card.classList.toggle("hidden", !S.me || !DUTY.days.length);
@@ -978,22 +985,33 @@ function occurs(e, ds) {
   if (e.repeat === "yearly") return ds.slice(5) === e.date.slice(5);
   return false;
 }
-/* 그날의 휴가 일정 (휴가 > 반차) */
-function leaveEv(ds) {
-  const l = EV.filter(e => e.kind && e.kind !== "personal" && occurs(e, ds));
-  return l.find(e => e.kind === "vacation") || l.find(e => e.kind === "am") || l.find(e => e.kind === "pm") || null;
+/* 휴가 모델: 종일 휴가(기간) 또는 그날 실제 근무시간 지정(반차 등) */
+const isLeave = (e) => !!(e && e.kind && e.kind !== "personal");
+function leaveInfo(e) {
+  if (!isLeave(e)) return null;
+  const full = e.kind === "vacation" || (e.kind === "leave" && !(e.workStart && e.workEnd));
+  if (full) return { full: true, label: "휴가" };
+  const dft = (e.kind === "am" || e.kind === "pm") ? halfDefault(e.kind, e.date) : null;
+  const start = e.workStart || dft.start, end = e.workEnd || dft.end;
+  const label = end <= LUNCH.end ? "오후 반차" : start >= LUNCH.start ? "오전 반차" : "부분 휴가";
+  return { full: false, start, end, label };
 }
-/* 반차 기본 시간: 그날 당번이면 당번 시간 기준, 아니면 정상근무 기준 */
+function leaveDesc(e) {
+  const li = leaveInfo(e);
+  return li.full ? `휴가${e.endDate ? ` · ${e.date.slice(5).replace("-", "/")}~${e.endDate.slice(5).replace("-", "/")}` : ""}` : `${li.label} · 근무 ${li.start}–${li.end}`;
+}
+/* 그날의 휴가 (종일 우선) */
+function leaveEv(ds) {
+  const l = EV.filter(e => isLeave(e) && occurs(e, ds));
+  return l.find(e => leaveInfo(e).full) || l[0] || null;
+}
+/* 근무시간 기본값: 그날 당번이면 당번 시간 기준, 아니면 정상근무 기준 (점심 11:30–13:00) */
 function halfDefault(kind, ds) {
   const d = S.me ? myDuties().find(x => x.date === ds) : null, base = d ? SHIFT[d.slot] : NORMAL;
   if (kind === "am") return { start: base.start < LUNCH.end ? LUNCH.end : base.start, end: base.end };
   return { start: base.start, end: base.end > LUNCH.start ? LUNCH.start : base.end };
 }
-/* 그날의 휴가 종류: vacation > am/pm (여러 개면 휴가 우선) */
-function leaveOn(ds) {
-  const ks = EV.filter(e => e.kind && e.kind !== "personal" && occurs(e, ds)).map(e => e.kind);
-  return ks.includes("vacation") ? "vacation" : ks.includes("am") ? "am" : ks.includes("pm") ? "pm" : null;
-}
+function leaveOn(ds) { const e = leaveEv(ds); return e ? (leaveInfo(e).full ? "vacation" : "half") : null; }
 const evOn = (ds) => EV.filter(e => occurs(e, ds)).sort((a,b) => (a.allDay ? "" : a.start).localeCompare(b.allDay ? "" : b.start));
 function renderCal() {
   const { y, m } = S.cal, ts = ymd(today());
@@ -1010,7 +1028,7 @@ function renderCal() {
     if (r) ["dawn","night"].forEach(s => { const c = r[s], mine = S.me && c.name === S.me;
       if (S.calMode === "mine" ? mine : true) { inner += `<span class="ch ${s} ${mine ? "me" : (S.me && S.calMode === "all" ? "dim" : "")}">${S.calMode === "mine" ? SHIFT[s].label + " 당직" : esc(c.name || "공석")}</span>`; lines++; } });
     const evs = evOn(ds), room = Math.max(0, 3 - lines);
-    evs.slice(0, room).forEach(e => inner += `<span class="ch ev ${e.kind && e.kind !== "personal" ? "leave" : ""}" style="--c:${e.color}" data-editev="${e.id}" data-evdate="${ds}" role="button">${esc(e.title)}</span>`);
+    evs.slice(0, room).forEach(e => inner += `<span class="ch ev ${isLeave(e) ? "leave" : ""}" style="--c:${e.color}" data-editev="${e.id}" data-evdate="${ds}" role="button">${esc(e.title)}</span>`);
     if (evs.length > room) inner += `<span class="more">+${evs.length - room}</span>`;
     const cls = ["cell", dw===0?"sun":"", dw===6?"sat":"", hol?"hol":"", ds===ts?"today":"", ds===S.sel?"sel":"", out?"out":""].join(" ");
     h += `<button class="${cls}" data-date="${ds}">${inner}</button>`;
@@ -1024,7 +1042,7 @@ function renderSel() {
   const mineHere = r && S.me ? ["dawn", "night"].filter(s2 => r[s2] && r[s2].name === S.me) : [];
   card.innerHTML = `<div class="selh"><div class="d"><b>${fmtMD(ds)}</b><span>${hol ? esc(hol) + " · " : ""}${wd ? `${esc(wxT(wd))} ${T(wd.min)} / ${T(wd.max)}${wd.pop ? ` · 강수 ${wd.pop}%` : ""}` : "날씨 예보 범위 밖"}</span></div></div>
     ${S.calMode === "all" ? (r ? `<div class="tiles">${tile(r,"dawn")}${tile(r,"night")}</div>` : "") : mineHere.map(s2 => `<div class="tiles" style="grid-template-columns:1fr">${tile(r, s2)}</div>`).join("")}
-    ${evs.map(e => `<button class="ev-row" data-editev="${e.id}" style="--c:${e.color}"><span class="bar"></span><span><span class="t">${esc(e.title)}</span><br><span class="s">${e.kind && e.kind !== "personal" ? (EV_KIND[e.kind] + (e.endDate ? ` · ${e.date.slice(5).replace("-", "/")}~${e.endDate.slice(5).replace("-", "/")}` : "") + (HALF[e.kind] ? ` · 근무 ${e.workStart || halfDefault(e.kind, e.date).start}–${e.workEnd || halfDefault(e.kind, e.date).end}` : "")) : e.allDay ? "종일" : `${e.start} – ${e.end || ""}`}${e.repeat ? " · " + REPEAT[e.repeat] : ""}${e.memo ? " · " + esc(e.memo) : ""}</span></span></button>`).join("")}
+    ${evs.map(e => `<button class="ev-row" data-editev="${e.id}" style="--c:${e.color}"><span class="bar"></span><span><span class="t">${esc(e.title)}</span><br><span class="s">${isLeave(e) ? leaveDesc(e) : e.allDay ? "종일" : `${e.start} – ${e.end || ""}`}${e.repeat ? " · " + REPEAT[e.repeat] : ""}${e.memo ? " · " + esc(e.memo) : ""}</span></span></button>`).join("")}
     ${!(S.calMode === "all" ? r : mineHere.length) && !evs.length ? `<div class="empty" style="padding:6px 0">일정이 없어요</div>` : ""}`;
 }
 function shiftMonth(o, delta) { let m = o.m + delta, y = o.y; if (m < 0) { m = 11; y--; } if (m > 11) { m = 0; y++; } o.y = y; o.m = m; }
@@ -1063,20 +1081,25 @@ function importBackup(text) {
 }
 function openEvent(ev) {
   const e = ev || { id: "", kind: "personal", title: "", date: S.sel || ymd(today()), endDate: "", allDay: true, start: "09:00", end: "10:00", color: EV_COLORS[0], memo: "" };
-  const kind0 = e.kind || "personal";
+  let kind = isLeave(e) ? "leave" : "personal";
+  const li0 = isLeave(e) ? leaveInfo(e) : { full: true };
   sheet(`<div class="grab"></div><h3>${ev ? "일정 수정" : "새 일정"}</h3><p>이 폰에 저장되고 당직과 함께 캘린더에 표시돼요. 홈 화면 아이콘을 지우면 일정도 지워지니, 우측 상단 이름 → <b>내 일정 백업</b>을 이용하세요.</p>
     <form id="evForm">
-      <div class="f"><span>종류</span><div class="seg kseg">${Object.entries(EV_KIND).map(([k, l]) => `<button type="button" data-kind="${k}" class="${k === kind0 ? "on" : ""}">${l}</button>`).join("")}</div></div>
-      <label class="f"><span>제목</span><input name="title" required maxlength="60" value="${esc(e.title)}" placeholder="예: 병원, 회식, 휴가"></label>
+      <div class="f"><span>종류</span><div class="seg kseg">${Object.entries(EV_KIND).map(([k, l]) => `<button type="button" data-kind="${k}">${l}</button>`).join("")}</div></div>
+      <label class="f"><span>제목</span><input name="title" required maxlength="60" value="${esc(e.title)}" placeholder="예: 병원, 회식"></label>
+      <label class="chk k-leave"><input type="checkbox" name="fullLeave" ${li0.full ? "checked" : ""}>종일 휴가</label>
       <div class="f2"><label class="f"><span id="dLbl">날짜</span><input type="date" name="date" required value="${e.date}"></label>
-        <label class="f k-vac"><span>종료일</span><input type="date" name="endDate" value="${e.endDate || ""}"></label></div>
-      <div class="f2 k-half"><label class="f"><span>근무 시작</span><input type="time" name="workStart" value="${e.workStart || ""}"></label>
-        <label class="f"><span>근무 종료</span><input type="time" name="workEnd" value="${e.workEnd || ""}"></label></div>
-      <p class="k-note" id="kNote" style="margin:-4px 0 12px;font-size:12px"></p>
+        <label class="f k-full"><span>종료일 (하루면 비워 두기)</span><input type="date" name="endDate" value="${e.endDate || ""}"></label></div>
+      <div class="k-part">
+        <div class="f"><span>그날 실제 근무 시간</span><div class="quick"><button type="button" data-half="am">오전 반차</button><button type="button" data-half="pm">오후 반차</button></div></div>
+        <div class="f2"><label class="f"><span>근무 시작</span><input type="time" name="workStart" value="${li0.full ? "" : li0.start}"></label>
+          <label class="f"><span>근무 종료</span><input type="time" name="workEnd" value="${li0.full ? "" : li0.end}"></label></div>
+      </div>
+      <p class="k-note" id="kNote"></p>
       <label class="f k-personal"><span>반복</span><select name="repeat" class="sel">${[["", "반복 안 함"], ["weekly", "매주"], ["monthly", "매월"], ["yearly", "매년"]].map(([v, l]) => `<option value="${v}" ${(e.repeat || "") === v ? "selected" : ""}>${l}</option>`).join("")}</select></label>
-      ${ev && ev.repeat ? `<p style="margin:-4px 0 12px;font-size:12px">반복 일정은 전체가 함께 수정·삭제돼요.</p>` : ""}
+      ${ev && ev.repeat ? `<p class="k-note">반복 일정은 전체가 함께 수정·삭제돼요.</p>` : ""}
       <label class="chk k-personal"><input type="checkbox" name="allDay" ${e.allDay ? "checked" : ""}>종일</label>
-      <div class="f2 k-personal" id="timeBox" ${e.allDay ? 'style="display:none"' : ""}>
+      <div class="f2 k-personal" id="timeBox">
         <label class="f"><span>시작</span><input type="time" name="start" value="${e.start}"></label>
         <label class="f"><span>종료</span><input type="time" name="end" value="${e.end}"></label>
       </div>
@@ -1085,42 +1108,43 @@ function openEvent(ev) {
       <button class="btn" type="submit">저장</button>
       ${ev ? `<button class="btn danger" type="button" id="delEv">삭제</button>` : `<button class="btn ghost" type="button" data-close>취소</button>`}
     </form>`);
-  let color = e.color, kind = kind0, timeDirty = !!(e.workStart || e.workEnd);
-  const f = $("#evForm");
-  const applyKind = () => {   // 종류를 바꾸면 폼이 바로 바뀜
+  let color = e.color;
+  const f = $("#evForm"), show = (sel, on) => f.querySelectorAll(sel).forEach(x => x.style.display = on ? "" : "none");
+  const fillHalf = (k) => { const d = halfDefault(k, f.date.value); f.workStart.value = d.start; f.workEnd.value = d.end; apply(); };
+  const apply = () => {   // 종류/옵션을 바꾸면 폼이 바로 바뀜
+    const leave = kind === "leave", full = leave && f.fullLeave.checked, part = leave && !full;
     f.querySelectorAll("[data-kind]").forEach(b => b.classList.toggle("on", b.dataset.kind === kind));
-    f.querySelectorAll(".k-personal").forEach(x => x.style.display = kind === "personal" ? "" : "none");
-    f.querySelectorAll(".k-vac").forEach(x => x.style.display = kind === "vacation" ? "" : "none");
-    f.querySelectorAll(".k-half").forEach(x => x.style.display = kind === "am" || kind === "pm" ? "" : "none");
-    if ((kind === "am" || kind === "pm") && !timeDirty) { const dft = halfDefault(kind, f.date.value); f.workStart.value = dft.start; f.workEnd.value = dft.end; }
-    $("#timeBox").style.display = kind === "personal" && !f.allDay.checked ? "" : "none";
-    $("#dLbl").textContent = kind === "vacation" ? "시작일" : "날짜";
-    if (kind !== "personal" && (!f.title.value.trim() || Object.values(EV_KIND).includes(f.title.value.trim()))) f.title.value = EV_KIND[kind];
-    if (kind === "personal" && Object.values(EV_KIND).includes(f.title.value.trim())) f.title.value = "";
-    $("#kNote").textContent = kind === "vacation" ? "휴가 기간에는 정상근무가 빠지고 출근 계산에서 제외돼요. 당직은 원본 당직표 그대로예요."
-      : kind === "am" || kind === "pm" ? "그날 실제 근무 시간을 넣어 주세요. 이 시간으로 메인·진행 막대·다음 출근이 계산돼요. (점심 11:30–13:00 기준 기본값)" : "";
+    show(".k-personal", !leave); show(".k-leave", leave); show(".k-full", full); show(".k-part", part);
+    $("#timeBox").style.display = !leave && !f.allDay.checked ? "" : "none";
+    $("#dLbl").textContent = full ? "시작일" : "날짜";
+    if (part && !f.workStart.value && !f.workEnd.value) { const d = halfDefault("pm", f.date.value); f.workStart.value = d.start; f.workEnd.value = d.end; }
+    if (leave && !f.title.value.trim()) f.title.value = "휴가";
+    if (!leave && f.title.value.trim() === "휴가") f.title.value = "";
+    const ws = f.workStart.value, we = f.workEnd.value;
+    $("#kNote").textContent = full ? "휴가 기간에는 정상근무가 빠지고, 출근·진행 막대 계산에서 제외돼요. 당직은 원본 당직표 그대로예요."
+      : part ? (ws && we && we > ws ? `이날 근무를 ${ws}–${we}로 계산해요. 메인·진행 막대·다음 출근에 바로 반영돼요.` : "근무 시작·종료 시간을 넣어 주세요.") : "";
   };
-  f.querySelectorAll("[data-kind]").forEach(b => b.addEventListener("click", () => { if (kind !== b.dataset.kind) timeDirty = false; kind = b.dataset.kind; applyKind(); }));
-  f.workStart.addEventListener("input", () => timeDirty = true); f.workEnd.addEventListener("input", () => timeDirty = true);
-  f.date.addEventListener("change", () => { if (!timeDirty) applyKind(); });
-  applyKind();
-  f.allDay.addEventListener("change", () => $("#timeBox").style.display = f.allDay.checked ? "none" : "");
+  f.querySelectorAll("[data-kind]").forEach(b => b.addEventListener("click", () => { kind = b.dataset.kind; apply(); }));
+  f.querySelectorAll("[data-half]").forEach(b => b.addEventListener("click", () => fillHalf(b.dataset.half)));
+  ["fullLeave", "allDay"].forEach(n => f[n].addEventListener("change", apply));
+  ["workStart", "workEnd", "date"].forEach(n => f[n].addEventListener("input", apply));
+  apply();
   f.querySelectorAll("[data-color]").forEach(b => b.addEventListener("click", () => { color = b.dataset.color; f.querySelectorAll("[data-color]").forEach(x => x.classList.toggle("on", x === b)); }));
   f.addEventListener("submit", (x) => {
     x.preventDefault();
-    const leave = kind !== "personal";
-    const endDate = kind === "vacation" && f.endDate.value && f.endDate.value > f.date.value ? f.endDate.value : "";
-    const rec = { id: e.id || ("e" + Date.now().toString(36) + Math.random().toString(36).slice(2,6)), kind, title: f.title.value.trim() || EV_KIND[kind], date: f.date.value, endDate,
+    const leave = kind === "leave", full = leave && f.fullLeave.checked;
+    const rec = { id: e.id || ("e" + Date.now().toString(36) + Math.random().toString(36).slice(2,6)), kind, title: f.title.value.trim() || (leave ? "휴가" : ""), date: f.date.value,
+      endDate: full && f.endDate.value && f.endDate.value > f.date.value ? f.endDate.value : "",
       allDay: leave ? true : f.allDay.checked, start: f.start.value || "09:00", end: f.end.value || "", color: leave ? LEAVE_COLOR : color, memo: f.memo.value.trim(),
       repeat: leave ? "" : (f.repeat.value || ""), updatedAt: Date.now() };
-    if (kind === "am" || kind === "pm") {
+    if (leave && !full) {
       if (!f.workStart.value || !f.workEnd.value || f.workEnd.value <= f.workStart.value) return toast("근무 시작·종료 시간을 확인해 주세요");
       rec.workStart = f.workStart.value; rec.workEnd = f.workEnd.value;
     }
     if (!rec.title || !rec.date) return;
     EV = EV.filter(z => z.id !== rec.id).concat(rec); saveEvents();
     S.sel = rec.date; const d = parse(rec.date); S.cal = { y: d.getFullYear(), m: d.getMonth() };
-    closeSheet(); renderAll(); toast(ev ? "수정했어요" : `${EV_KIND[kind]} 추가했어요`);
+    closeSheet(); renderAll(); toast(ev ? "수정했어요" : leave ? `${full ? "휴가" : leaveInfo(rec).label}를 추가했어요` : "일정을 추가했어요");
   });
   const del = $("#delEv"); if (del) del.addEventListener("click", () => { EV = EV.filter(z => z.id !== e.id); saveEvents(); closeSheet(); renderAll(); toast("삭제했어요"); });
 }
