@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
 <title>당직표</title>
-<meta name="theme-color" content="#f2f3f9" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#0a0d1f" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#fff4f5" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#140b0e" media="(prefers-color-scheme: dark)">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -17,22 +17,22 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700;800;900&display=swap">
 <style>
-/* 컨셉: 새벽과 밤하늘. 새벽근무=해 뜨는 하늘, 야간근무=별이 뜬 밤하늘. 날씨가 하늘과 화면 전체에 내린다. */
+/* 컨셉: 회사 빨강 + 하늘. 연한 빨강 바탕, 아침=붉은 일출, 야간=와인빛 밤하늘. 날씨가 화면 전체에 내린다. */
 :root{
-  --bg:#f2f3f9;--card:#ffffff;--card-2:#f6f7fc;--ink:#12162e;--sub:#6b7190;--line:#e6e8f2;
+  --bg:#fff4f5;--card:#ffffff;--card-2:#fff0f2;--ink:#24141a;--sub:#8b7077;--line:#f6dfe3;
   --brand:#e4002b;--brand-ink:#ffffff;--brand-soft:#ffe8ec;
   --dawn:#ff8a4c;--dawn-2:#ffb35c;--dawn-bg:#fff1e7;--dawn-ink:#b9501a;
-  --night:#5b5bf0;--night-2:#8a7dff;--night-bg:#ecebff;--night-ink:#4338ca;
-  --me:#12162e;--me-ink:#fff;
+  --night:#8b3fd9;--night-2:#b67cff;--night-bg:#f4ebff;--night-ink:#6d28c9;
+  --me:#24141a;--me-ink:#fff;
   --sun:#e5484d;--sat:#3e7bfa;
   --r:22px;--safe-b:env(safe-area-inset-bottom,0px);--safe-t:env(safe-area-inset-top,0px);
-  --shadow:0 1px 0 rgba(18,22,46,.03),0 8px 24px -12px rgba(18,22,46,.18);
+  --shadow:0 1px 0 rgba(120,0,30,.03),0 10px 26px -14px rgba(160,0,40,.22);
 }
 @media (prefers-color-scheme:dark){:root{
-  --bg:#0a0d1f;--card:#131833;--card-2:#1a2042;--ink:#edf0ff;--sub:#9198bd;--line:#242b52;
+  --bg:#140b0e;--card:#211419;--card-2:#2b1a20;--ink:#fbedf0;--sub:#b8979f;--line:#3a252c;
   --brand:#ff3d5e;--brand-ink:#ffffff;--brand-soft:#3a1420;
-  --dawn-bg:#33200f;--dawn-ink:#ffb27a;--night-bg:#1f1f4a;--night-ink:#b4adff;
-  --me:#edf0ff;--me-ink:#0a0d1f;--shadow:0 8px 24px -12px rgba(0,0,0,.6);
+  --dawn-bg:#3a2010;--dawn-ink:#ffb27a;--night-bg:#2a1a40;--night-ink:#cfa8ff;
+  --me:#fbedf0;--me-ink:#140b0e;--shadow:0 8px 24px -12px rgba(0,0,0,.6);
 }}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--bg);color:var(--ink);font-family:"Noto Sans KR","Noto Sans CJK KR",-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;font-size:15px;line-height:1.45;letter-spacing:-.2px;overflow-x:clip}
@@ -54,6 +54,8 @@ header.top{position:sticky;top:0;z-index:10;box-shadow:inset 0 -2px 0 var(--bran
 .ttl small{display:block;font-size:12px;color:var(--sub);font-weight:600;white-space:nowrap}
 .ttl b{font-size:22px;font-weight:800;letter-spacing:-.6px;white-space:nowrap}
 .ttl{flex:1 0 auto}
+header.top .logo{width:36px;height:36px;border-radius:10px;box-shadow:0 4px 10px -4px rgba(200,0,40,.5);flex-shrink:0}
+.round.me{padding:0 12px 0 6px!important}.round.me .gear{width:18px;height:18px;color:var(--sub)}
 .wxpill{min-width:0;flex:0 1 auto}
 .wxpill span{overflow:hidden;text-overflow:ellipsis}
 @media (max-width:400px){.wxpill span{display:none}}
@@ -69,16 +71,18 @@ header.top{position:sticky;top:0;z-index:10;box-shadow:inset 0 -2px 0 var(--bran
 .ptr{position:fixed;left:0;right:0;top:calc(64px + var(--safe-t));text-align:center;font-size:13px;color:var(--sub);z-index:5;transform:translateY(-40px);opacity:0;pointer-events:none;font-weight:600}
 </style>
 <header class="top">
+  <img class="logo" src="icons/icon-192.png" alt="" width="36" height="36">
   <div class="ttl"><small id="todayTxt"></small><b>당직표</b></div>
   <div class="wxpill hidden" id="wxPill" data-tab="wx" role="button" aria-label="날씨 자세히"></div>
   <button class="round" id="refreshBtn" aria-label="새로고침"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg></button>
-  <button class="round me" id="meBtn"><span class="av" id="meAv">?</span><span id="meName">선택</span></button>
+  <button class="round me" id="meBtn" aria-label="설정"><span class="av" id="meAv">?</span><svg class="gear" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
 </header>
 <div class="ptr" id="ptr">아래로 당겨서 새로고침</div>
 
 <style>
 main{max-width:760px;margin:0 auto;padding:4px 16px calc(110px + var(--safe-b))}
 .status{font-size:12px;color:var(--sub);text-align:center;margin:0 0 12px;font-weight:500}
+.status:empty{display:none}
 .status.err{color:var(--sun)}
 .status button{color:var(--brand);font-weight:700;text-decoration:underline;font-size:12px}
 .card{background:var(--card);border-radius:var(--r);padding:18px;margin-bottom:14px;box-shadow:var(--shadow)}
@@ -109,6 +113,10 @@ main{max-width:760px;margin:0 auto;padding:4px 16px calc(110px + var(--safe-b))}
 .pbar .pt{display:flex;align-items:center;gap:10px}
 .pbar .pt .trk{flex:1;position:relative;display:block}
 .pbar .pt i{display:block;height:10px;border-radius:9px;background:var(--card-2);overflow:hidden}
+.pbar .lunch{position:absolute;top:50%;height:16px;transform:translateY(-50%);border-radius:6px;background:repeating-linear-gradient(135deg,rgba(255,170,60,.35) 0 4px,rgba(255,170,60,.12) 4px 8px);border:1px dashed rgba(230,120,0,.55);pointer-events:none}
+.pbar .lunch span{position:absolute;top:-17px;left:50%;transform:translateX(-50%);font-size:10px;font-weight:800;color:#d97706;white-space:nowrap}
+.pbar.folded .lunch span{display:none}.pbar.folded .lunch{height:10px}
+.pbar .ln{font-size:12px;font-weight:700;color:#d97706;margin-left:4px}
 .pbar .face{position:absolute;top:50%;width:30px;height:30px;transform:translate(-50%,-50%);filter:drop-shadow(0 2px 3px rgba(0,0,0,.2));transition:left .6s;pointer-events:none}
 .pbar .face svg{width:100%;height:100%}
 .pbar.folded .face{width:22px;height:22px}
@@ -120,8 +128,8 @@ main{max-width:760px;margin:0 auto;padding:4px 16px calc(110px + var(--safe-b))}
 /* 내일 당직 배너 */
 .tmr{border-radius:var(--r);margin-bottom:14px;color:#fff;box-shadow:0 14px 30px -14px rgba(60,40,140,.6);overflow:hidden;animation:pop .35s cubic-bezier(.2,1.4,.4,1)}
 @keyframes pop{from{transform:scale(.96);opacity:0}}
-.tmr.dawn{background:linear-gradient(120deg,#ff7a59,#ffb35c 55%,#ffd27a)}
-.tmr.night{background:linear-gradient(120deg,#2b2f86,#5b5bf0 60%,#8a7dff)}
+.tmr.dawn{background:linear-gradient(120deg,#e4002b,#ff6a4d 55%,#ffb35c)}
+.tmr.night{background:linear-gradient(120deg,#3a0a26,#7a1240 55%,#c4123e)}
 .tmr:not(.folded){padding:16px 18px}
 .tmr-top{display:flex;justify-content:space-between;align-items:center}
 .tmr-k{font-size:12px;font-weight:800;opacity:.9}
@@ -134,7 +142,7 @@ main{max-width:760px;margin:0 auto;padding:4px 16px calc(110px + var(--safe-b))}
 .tmr-mini .dot{width:8px;height:8px;border-radius:50%;background:#fff;box-shadow:0 0 0 4px rgba(255,255,255,.3)}
 .tmr-mini .chev{margin-left:auto;font-size:12px;opacity:.85}
 /* 변경 알림 */
-.alert{background:linear-gradient(135deg,#ffe9d6,#ece8ff);color:#1d1a3a;border-radius:var(--r);padding:16px 18px;margin-bottom:14px;box-shadow:var(--shadow)}
+.alert{background:linear-gradient(135deg,#ffe3e8,#fff0e0);color:#3a0f1a;border-radius:var(--r);padding:16px 18px;margin-bottom:14px;box-shadow:var(--shadow)}
 @media (prefers-color-scheme:dark){.alert{background:linear-gradient(135deg,#3a2414,#26215a);color:var(--ink)}}
 .alert b{display:block;font-size:15px;margin-bottom:6px}
 .alert ul{margin:0 0 10px;padding-left:18px;font-size:14px}
@@ -142,7 +150,7 @@ main{max-width:760px;margin:0 auto;padding:4px 16px calc(110px + var(--safe-b))}
 @media (prefers-color-scheme:dark){.alert .add{color:#5be3a0}}
 
 /* 히어로: 하늘 */
-.hero{position:relative;border-radius:28px;overflow:hidden;margin-bottom:14px;min-height:250px;color:#fff;box-shadow:0 20px 40px -20px rgba(40,30,110,.55);isolation:isolate}
+.hero{position:relative;border-radius:28px;overflow:hidden;margin-bottom:14px;min-height:230px;color:#fff;box-shadow:0 20px 40px -20px rgba(150,0,40,.5);isolation:isolate}
 .hero .sky{position:absolute;inset:0;z-index:-1}
 .hero .sky svg{width:100%;height:100%}
 .hero .in{padding:20px 22px 22px;display:flex;flex-direction:column;min-height:250px;text-shadow:0 1px 12px rgba(0,0,0,.18)}
@@ -209,6 +217,26 @@ button.drow.on{background:var(--card-2)}
 .stiles b{display:block;font-size:22px;font-weight:850;letter-spacing:-.6px}
 .stiles span{font-size:11px;color:var(--sub);font-weight:700}
 .ratio{display:flex;height:10px;border-radius:9px;overflow:hidden;margin-top:14px}
+/* 7일 내 근무 */
+.wrow{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:10px 10px;border-radius:16px;margin:0 -10px;width:calc(100% + 20px);transition:background .15s}
+.wrow:active{background:var(--card-2)}
+.wrow.today{background:var(--brand-soft)}
+.wrow .wd{width:40px;text-align:center;font-size:11px;color:var(--sub);font-weight:700;flex-shrink:0;line-height:1.15}
+.wrow .wd b{display:block;font-size:20px;color:var(--ink);font-weight:800;letter-spacing:-.6px}
+.wrow .wd.sun b,.wrow .wd.sun{color:var(--sun)}.wrow .wd.sat b{color:var(--sat)}
+.wrow .wb{flex:1;min-width:0}
+.wrow .wk{display:flex;align-items:center;gap:7px;font-weight:700;font-size:14.5px}
+.wrow .wk em{font-style:normal;font-weight:600;color:var(--sub);font-size:13px}
+.dot2{width:9px;height:9px;border-radius:50%;flex-shrink:0;background:var(--sub)}
+.wrow.normal .dot2{background:#94a3b8}.wrow.dawn .dot2{background:var(--dawn)}.wrow.night .dot2{background:var(--night)}
+.wrow.half .dot2,.wrow.vac .dot2{background:#10b981}.wrow.off .dot2{background:var(--line)}
+.wrow.off .wk,.wrow.vac .wk{color:var(--sub)}
+.wrow.dawn .wk{color:var(--dawn-ink)}.wrow.night .wk{color:var(--night-ink)}
+.wrow .we{display:flex;gap:5px;margin-top:4px;flex-wrap:wrap}
+.wrow .we span{font-size:11.5px;font-weight:700;padding:2px 8px;border-radius:999px;background:color-mix(in srgb,var(--c,#94a3b8) 16%,transparent);color:color-mix(in srgb,var(--c,#94a3b8) 80%,var(--ink))}
+.wrow .ww{display:flex;align-items:center;gap:2px;font-size:12px;color:var(--sub);font-weight:700}
+.wrow .ww svg{width:24px;height:24px}
+.hero .when:empty{display:none}
 /* 근무 타일 */
 .seg{display:flex;background:var(--card-2);border-radius:999px;padding:3px}
 .seg button{padding:6px 12px;border-radius:999px;font-size:12px;font-weight:700;color:var(--sub)}
@@ -259,16 +287,7 @@ button.drow.on{background:var(--card-2)}
     <div class="alert hidden" id="alertBox"></div>
     <div class="hero" id="hero"><div class="sky" id="heroSky"></div><div class="in" id="heroIn"></div></div>
     <div class="card hidden" id="evCard"></div>
-    </div>
-    <div class="card">
-      <div class="h"><b id="dayLabel">오늘 당직</b>
-        <div class="seg"><button data-off="-1">어제</button><button data-off="0" class="on">오늘</button><button data-off="1">내일</button></div></div>
-      <div id="dayBox"></div>
-    </div>
-    <div class="card wk">
-      <div class="h"><b>이번 주</b></div>
-      <div id="weekList"></div>
-    </div>
+    <div class="card" id="weekCard"><div class="h"><b>앞으로 7일 내 근무</b><button class="link" data-tab="cal">캘린더</button></div><div id="weekList"></div></div>
   </section>
 
 <style>
@@ -342,7 +361,17 @@ button.drow.on{background:var(--card-2)}
       <p style="margin:0 0 12px;font-size:14px;color:var(--sub)">앞으로의 당직과 내 일정을 .ics 파일 하나로 받아 아이폰·갤럭시·구글 캘린더에 넣을 수 있어요. 당직은 전날 저녁 8시 알림이 같이 들어가요. 같은 일정을 다시 가져오면 덮어써요.</p>
       <button class="btn" id="icsBtn">캘린더 파일 받기</button>
     </div>
-  </section>
+    <div class="card" id="myStat"></div>
+    <div class="card">
+      <div class="calbar">
+        <button class="ib" id="sPrev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+        <h2 id="statTitle" style="text-align:center;font-size:18px"></h2>
+        <button class="ib" id="sNext"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M9 5l7 7-7 7"/></svg></button>
+      </div>
+      <div class="legend" style="margin:0 0 6px"><span><i style="background:var(--dawn)"></i>새벽</span><span><i style="background:var(--night)"></i>야간</span></div>
+      <div id="statBox"></div>
+    </div>
+    </section>
 
 <style>
 .bar-row{display:flex;align-items:center;gap:10px;margin:9px 0;font-size:14px}
@@ -357,18 +386,7 @@ button.drow.on{background:var(--card-2)}
 .btn.danger{background:transparent;color:var(--sun)}
 .btn:disabled{opacity:.4}
 </style>
-  <section id="tab-stats" class="hidden">
-    <div class="card" id="myStat"></div>
-    <div class="card">
-      <div class="calbar">
-        <button class="ib" id="sPrev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg></button>
-        <h2 id="statTitle" style="text-align:center;font-size:18px"></h2>
-        <button class="ib" id="sNext"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M9 5l7 7-7 7"/></svg></button>
-      </div>
-      <div class="legend" style="margin:0 0 6px"><span><i style="background:var(--dawn)"></i>새벽</span><span><i style="background:var(--night)"></i>야간</span></div>
-      <div id="statBox"></div>
-    </div>
-  </section>
+
 
   <div class="foot" id="foot"></div>
 </main>
@@ -411,7 +429,6 @@ nav.tabs button.on{color:var(--brand);background:var(--brand-soft)}
   <button data-tab="cal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4.5" width="18" height="16.5" rx="3"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/><circle cx="8" cy="14" r="1" fill="currentColor"/><circle cx="12" cy="14" r="1" fill="currentColor"/><circle cx="16" cy="14" r="1" fill="currentColor"/></svg>캘린더</button>
   <button data-tab="wx"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18h10a4 4 0 0 0 .5-7.97A6 6 0 0 0 6 11a3.5 3.5 0 0 0 1 7z"/></svg>날씨</button>
   <button data-tab="duty"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3v2M12 19v2M4.2 7l1.7 1M18.1 16l1.7 1M3 12h2M19 12h2"/><path d="M16 12a4 4 0 1 1-4-4"/></svg>내 당직</button>
-  <button data-tab="stats"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 20V11M12 20V4M19 20v-6"/></svg>통계</button>
 </nav>
 
 <div class="sheet-bg hidden" id="sheet"><div class="sheet" id="sheetBody"></div></div>
@@ -420,7 +437,7 @@ nav.tabs button.on{color:var(--brand);background:var(--brand-soft)}
 <script>
 {
 /* ================= 설정 ================= */
-const APP_VERSION = "v22";
+const APP_VERSION = "v23";
 const CFG = {
   SOURCE_URL: "https://dangjik.nextrade.co.kr/",
   DEFAULT_ME: "김주호",
@@ -647,10 +664,10 @@ function applyWeather() {
 function skySVG(slot, kind) {
   const wet = ["rain","drizzle","storm"].includes(kind), snow = kind === "snow", grey = wet || snow || kind === "cloud" || kind === "fog";
   const pal = slot === "night"
-    ? (grey ? ["#0d1230","#232a52","#3b4170"] : ["#070b26","#1c1f5e","#4b3c8c"])
-    : (grey ? ["#5d6b9a","#9aa3c4","#d9c9c2"] : ["#4152d8","#ff8f6b","#ffd08a"]);
+    ? (grey ? ["#1c1116","#3a2630","#5a3d48"] : ["#1a0612","#4a0d2a","#9c1a3c"])
+    : (grey ? ["#8a6a73","#c9a7ae","#ecd6d6"] : ["#e4002b","#ff7a6b","#ffd3a8"]);
   let s = `<svg viewBox="0 0 400 260" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="sk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${pal[0]}"/><stop offset=".62" stop-color="${pal[1]}"/><stop offset="1" stop-color="${pal[2]}"/></linearGradient>
-    <radialGradient id="glow" cx=".72" cy=".78" r=".5"><stop offset="0" stop-color="${slot === "night" ? "#8b7cff" : "#fff3c4"}" stop-opacity="${grey ? .25 : .7}"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs>
+    <radialGradient id="glow" cx=".72" cy=".78" r=".5"><stop offset="0" stop-color="${slot === "night" ? "#ff4d73" : "#fff3c4"}" stop-opacity="${grey ? .25 : .7}"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs>
     <rect width="400" height="260" fill="url(#sk)"/><rect width="400" height="260" fill="url(#glow)"/>`;
   if (slot === "night") {
     if (!grey) for (let i = 0; i < 46; i++) { const x = (i * 97) % 400, y = (i * 53) % 170, r = (i % 5 === 0) ? 1.6 : .8; s += `<circle cx="${x}" cy="${y}" r="${r}" fill="#fff" opacity="${.35 + (i % 4) * .15}"/>`; }
@@ -659,7 +676,7 @@ function skySVG(slot, kind) {
     s += `<circle cx="290" cy="212" r="46" fill="#fff1b8" opacity="${grey ? .35 : .95}"/><circle cx="290" cy="212" r="70" fill="#ffe08a" opacity="${grey ? .1 : .25}"/>`;
   }
   // 도시 실루엣 (여의도 스카이라인 느낌)
-  const sil = slot === "night" ? "#060920" : (grey ? "#3e4668" : "#3a2f6e");
+  const sil = slot === "night" ? "#12040b" : (grey ? "#5a3d46" : "#6b0f26");
   s += `<path d="M0 260V214h22v-18h16v24h14v-40h20v40h10v-58l16-10v68h14v-30h22v30h12v-74h10v-14h8v14h10v74h16v-44h20v44h12v-24h18v24h14v-62l18-12 18 12v62h12v-36h22v36h12v-20h20v66z" fill="${sil}" opacity=".92"/>`;
   if (slot === "night") for (let i = 0; i < 26; i++) s += `<rect x="${20 + (i * 37) % 360}" y="${200 + (i * 13) % 40}" width="3" height="3" fill="#ffd77a" opacity="${.4 + (i % 3) * .2}"/>`;
   if (grey) s += `<g fill="#fff" opacity="${slot === "night" ? .08 : .28}"><ellipse cx="80" cy="60" rx="110" ry="30"/><ellipse cx="300" cy="40" rx="140" ry="34"/><ellipse cx="200" cy="96" rx="120" ry="22"/></g>`;
@@ -671,7 +688,7 @@ function renderHeader() {
   const t = new Date();
   $("#todayTxt").textContent = `${t.getMonth()+1}월 ${t.getDate()}일 (${DOW[t.getDay()]})`;
   $("#meAv").textContent = S.me ? S.me.slice(-2, -1) || S.me[0] : "?";
-  $("#meName").textContent = S.me || "선택";
+
 }
 function renderStatus() {
   const el = $("#status");
@@ -680,7 +697,7 @@ function renderStatus() {
   el.classList.toggle("err", fetchState === "err");
   if (fetchState === "loading" && !DUTY.days.length) el.textContent = "원본 사이트에서 가져오는 중…";
   else if (fetchState === "err") el.innerHTML = `갱신 실패(${esc(fetchErr)})${lastFetch ? " · " + hm(lastFetch) + " 저장본" : ""} · <button id="retryBtn">다시 시도</button>`;
-  else el.textContent = lastFetch ? `${hm(lastFetch)} 갱신${PUBLISHED_AT ? " · 원본 업데이트 " + PUBLISHED_AT : ""}` : "";
+  else el.textContent = "";   // 평소 갱신 정보는 설정 화면에서
 }
 function renderAlert() {
   const box = $("#alertBox"); const list = store.json("dangjik.changes", []).filter(c => c.who === S.me);
@@ -738,8 +755,8 @@ function renderHero() {
     sky.innerHTML = skySVG(x.slot, kindOf(ts));
     const after = all.find(y => y.date > ts);
     inn.innerHTML = `${who}<div class="dd">${x.slot === "dawn" ? "아침 당번" : "야간 당번"}</div>
-      <div class="when">오늘 ${sh.start} – ${sh.end}${x.locked ? '<span class="tagw">확정</span>' : ""}${tw.half ? `<span class="tagw">${tw.half}</span>` : ""}${tw.clash ? `<span class="tagw warn">${tw.clash}와 겹침</span>` : ""}</div>
-      ${advice(ts, sh.start, sh.end)}${nextLine(after)}${wxBlock(ts, sh.start, x.slot === "dawn" ? 1 : 0)}`;
+      <div class="when">${x.locked ? '<span class="tagw">확정</span>' : ""}${tw.half ? `<span class="tagw">${tw.half}</span>` : ""}${tw.clash ? `<span class="tagw warn">${tw.clash}와 겹침</span>` : ""}</div>
+      ${advice(ts, sh.start, sh.end)}${nextLine(after)}`;
     return;
   }
   const t = today(), w = workOn(t);
@@ -747,8 +764,8 @@ function renderHero() {
   sky.innerHTML = skySVG(nowH >= 18 || nowH < 6 ? "night" : "dawn", kindOf(ts));
   const why = offReason(t);
   inn.innerHTML = !w
-    ? `${who}<div class="dd">${why === "휴가" ? "휴가" : "휴무"}</div><div class="when">${why === "휴가" ? "푹 쉬세요" : (holMap[ts] ? esc(holMap[ts]) : DOW[t.getDay()] + "요일") + " · 쉬는 날"}</div>${nextLine(next)}${wxBlock(ts, pad(Math.max(nowH, 6)) + ":00", nowH < 18 ? 1 : 0)}`
-    : `${who}<div class="dd">${w.name}</div><div class="when">오늘 ${w.start} – ${w.end}</div>${advice(ts, w.start, w.end)}${nextLine(next)}${wxBlock(ts, w.start, 1)}`;
+    ? `${who}<div class="dd">${why === "휴가" ? "휴가" : "휴무"}</div><div class="when">${why === "휴가" ? "푹 쉬세요" : (holMap[ts] ? esc(holMap[ts]) : DOW[t.getDay()] + "요일") + " · 쉬는 날"}</div>${nextLine(next)}`
+    : `${who}<div class="dd">${w.name}</div>${advice(ts, w.start, w.end)}${nextLine(next)}`;
 }
 /* 오늘 근무 진행 막대 (메인 맨 위, 접기/펼치기는 앱 종료 전까지 유지) */
 function todayWork() { return DUTY.days.length ? workOn(today()) : null; }
@@ -782,11 +799,12 @@ function faceSVG(mood) {
   </svg>`;
 }
 /* 막대: 근무(blue) 연파랑→짙은파랑 + 무표정→웃음 / 휴식(red) 연빨강→짙은빨강 + 웃음→울음 */
-function track(pr, mode, extra) {
+function track(pr, mode, extra, lunch) {
   const L = mode === "work" ? 82 - pr * 44 : 84 - pr * 44, H = mode === "work" ? 212 : 0, S2 = mode === "work" ? 85 : 82;
   const mood = mode === "work" ? Math.max(0, (pr - .15) / .85) : 1 - 2 * pr;
   const pos = Math.max(0, Math.min(100, pr * 100));
   return `<span class="pt"><span class="trk"><i><b style="width:${pos.toFixed(1)}%;background:linear-gradient(90deg,hsl(${H} ${S2}% ${Math.min(92, L + 12)}%),hsl(${H} ${S2}% ${L}%));box-shadow:0 0 10px hsl(${H} ${S2}% ${L}% / .45)"></b></i>
+    ${lunch ? `<span class="lunch" style="left:${(lunch[0] * 100).toFixed(2)}%;width:${((lunch[1] - lunch[0]) * 100).toFixed(2)}%"><span>점심</span></span>` : ""}
     <span class="face" style="left:calc(15px + (100% - 30px) * ${(pos / 100).toFixed(4)})">${faceSVG(mood)}</span></span>${extra || ""}</span>`;
 }
 function renderRest(el, doneName, beforeName) {
@@ -819,11 +837,14 @@ function renderProg() {
   let folded = false; try { folded = sessionStorage.getItem("dangjik.progFold") === "1"; } catch {}
   const before = m < a, pr = before ? 0 : after ? 1 : (m - a) / (b - a), hue = Math.round(360 - pr * 145);
   const fill = before ? "" : `<b style="width:${(pr * 100).toFixed(1)}%;background:linear-gradient(90deg,hsl(${Math.min(360, hue + 20)} 90% 62%),hsl(${hue} 90% 58%));box-shadow:0 0 10px hsl(${hue} 90% 58% / .55)"></b>`;
-  const label = before ? `${w.name} · 출근까지 <b>${dur(a - m)}</b>` : after ? `${w.name} · <b>오늘 근무 끝</b> · 수고했어요` : `${w.name} · 퇴근까지 <b>${dur(b - m)}</b>`;
+  const la = Math.max(a, toM(LUNCH.start)), lb = Math.min(b, toM(LUNCH.end)), hasL = lb > la;
+  const lunch = hasL ? [(la - a) / (b - a), (lb - a) / (b - a)] : null, inL = hasL && m >= la && m < lb;
+  const label = inL ? `${w.name} · <b>점심시간</b> · ${LUNCH.end}까지 ${dur(lb - m)}`
+    : `${w.name} · 퇴근까지 <b>${dur(b - m)}</b>${hasL && m < la ? ` <span class="ln">점심까지 ${dur(la - m)}</span>` : ""}`;
   el.className = `pbar ${folded ? "folded" : ""}`;
   el.innerHTML = `<button id="progToggle" aria-label="근무 진행 ${folded ? "펼치기" : "접기"}">
     ${folded ? "" : `<span class="pl"><span>${label}</span><em>${before ? w.start + " 시작" : after ? "완료" : Math.round(pr * 100) + "%"}</em></span>`}
-    ${track(pr, "work", folded ? `<em>${Math.round(pr * 100)}%</em>` : "")}
+    ${track(pr, "work", folded ? `<em>${inL ? "점심" : Math.round(pr * 100) + "%"}</em>` : "", lunch)}
     ${folded ? "" : `<span class="pr2"><span>${w.start}</span><span>${w.end}</span></span>`}</button>`;
 }
 /* 내일 당직 안내: 앱을 열 때마다 펼침, 접으면 앱 종료 전까지 접힘(sessionStorage) */
@@ -955,25 +976,24 @@ function tile(d, s) {
   return `<div class="tile ${s} ${mine ? "me" : ""}"><div class="k">${SVG_SHIFT[s]}${sh.label} ${sh.start}–${sh.end}</div>
     <div class="n">${c && c.name ? `<button class="pname" data-person="${esc(c.name)}">${esc(c.name)}</button>` : "—"}${c && c.locked ? '<span class="lock">확정</span>' : ""}</div><div class="d">${c && c.dept ? esc(c.dept) : "&nbsp;"}</div></div>`;
 }
-function renderDay() {
-  const t = today(); t.setDate(t.getDate() + S.dayOff);
-  const ds = ymd(t), d = dateMap[ds], hol = holMap[ds];
-  $("#dayLabel").textContent = `${["어제","오늘","내일"][S.dayOff+1]} · ${t.getMonth()+1}/${t.getDate()} ${DOW[t.getDay()]}`;
-  document.querySelectorAll("[data-off]").forEach(b => b.classList.toggle("on", +b.dataset.off === S.dayOff));
-  $("#dayBox").innerHTML = d ? `<div class="tiles">${tile(d,"dawn")}${tile(d,"night")}</div>`
-    : `<div class="empty">${hol ? esc(hol) + " · " : ""}${[0,6].includes(t.getDay()) || hol ? "쉬는 날이에요" : "등록된 당직이 없어요"}</div>`;
-}
+function renderDay() {}   // (메인 개편으로 사용 안 함)
+/* 앞으로 7일 내 근무: 정상/당번/반차/휴가/휴무 + 내 일정, 누르면 캘린더 그 날짜로 */
 function renderWeek() {
-  const t = today(), ts = ymd(t); const mon = new Date(t); mon.setDate(t.getDate() - ((t.getDay()+6)%7));
-  let h = "";
+  const box = $("#weekList"); if (!box) return;
+  const t0 = today(), ts = ymd(t0); let h = "";
   for (let i = 0; i < 7; i++) {
-    const d = new Date(mon); d.setDate(mon.getDate()+i); const ds = ymd(d), r = dateMap[ds], hol = holMap[ds];
-    if (!r && !hol) continue;
-    const body = r ? ["dawn","night"].map(s => { const c = r[s]; return `<span class="who-${s[0]} ${c.name && c.name === S.me ? "m" : ""}">${SVG_SHIFT[s]}${esc(c.name || "공석")}</span>`; }).join("")
-      : `<span style="color:var(--sun)">${esc(hol)}</span>`;
-    h += `<div class="row ${ds < ts ? "past" : ""}"><div class="dt ${hol ? "sun" : ""}"><b>${d.getDate()}</b><span>${DOW[d.getDay()]}${ds === ts ? " · 오늘" : ""}</span></div><div class="bd"><div class="t">${body}</div></div></div>`;
+    const d = new Date(t0); d.setDate(t0.getDate() + i); const ds = ymd(d), w = workOn(d), hol = holMap[ds];
+    const kind = !w ? (offReason(d) === "휴가" ? "vac" : "off") : w.duty ? w.duty : w.half ? "half" : "normal";
+    const label = !w ? offReason(d) : w.name;
+    const time = w ? `${w.start}–${w.end}` : "";
+    const evs = evOn(ds).filter(e => !isLeave(e)), wd = wxDay(ds);
+    h += `<button class="wrow ${kind} ${i === 0 ? "today" : ""}" data-gocal="${ds}">
+      <span class="wd ${d.getDay() === 0 || hol ? "sun" : d.getDay() === 6 ? "sat" : ""}"><b>${d.getDate()}</b>${i === 0 ? "오늘" : i === 1 ? "내일" : DOW[d.getDay()]}</span>
+      <span class="wb"><span class="wk"><i class="dot2"></i>${esc(label)}${time ? `<em>${time}</em>` : ""}</span>
+        ${evs.length ? `<span class="we">${evs.slice(0, 2).map(e => `<span style="--c:${e.color}">${esc(e.title)}</span>`).join("")}${evs.length > 2 ? `<span>+${evs.length - 2}</span>` : ""}</span>` : ""}</span>
+      ${wd ? `<span class="ww">${wxIcon(wmo(wd.code).k)}<span>${T(wd.max)}</span></span>` : ""}</button>`;
   }
-  $("#weekList").innerHTML = h || `<div class="empty">이번 주 당직 정보가 없어요</div>`;
+  box.innerHTML = h;
 }
 
 /* ================= 렌더: 캘린더 (당직 + 내 일정) ================= */
@@ -1232,7 +1252,7 @@ function renderAll() {
   const r = DUTY.days.length ? `${DUTY.days[0].date.replace(/-/g,".")} ~ ${DUTY.days.at(-1).date.replace(/-/g,".")}` : "-";
   $("#foot").innerHTML = `<b>당직표 ${APP_VERSION}</b> · 원본 게시 범위 ${esc(r)} · 날씨 ${esc((WX && WX.source) || "-")}(${CFG.PLACE})<br>조회 전용입니다. 당직 변경·교환은 내부 당직표 시스템에서 하세요.`;
 }
-const TABS = ["home", "cal", "wx", "duty", "stats"];
+const TABS = ["home", "cal", "wx", "duty"];
 function setTab(t) {
   const from = TABS.indexOf(S.tab), to = TABS.indexOf(t), dir = Math.sign(to - from);
   TABS.forEach(k => { const el = $("#tab-" + k); el.classList.toggle("hidden", k !== t); el.style.transform = ""; el.style.opacity = ""; el.style.transition = ""; });
@@ -1313,7 +1333,12 @@ const isStandalone = () => matchMedia("(display-mode: standalone)").matches || n
 const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 let deferredInstall = null;
 function openMe() {
-  sheet(`<div class="grab"></div><h3>누구 기준으로 볼까요?</h3><p>선택한 사람의 당직이 강조되고 캘린더에 자동으로 들어가요.</p>
+  const hm = (t) => { const d = new Date(t); return `${d.getMonth()+1}/${d.getDate()} ${pad(d.getHours())}:${pad(d.getMinutes())}`; };
+  sheet(`<div class="grab"></div><h3>설정</h3><p>당직표 ${APP_VERSION}</p>
+    <div class="sec">당직표 데이터</div>
+    <div class="tip">마지막 갱신 <b>${lastFetch ? hm(lastFetch) : "-"}</b>${PUBLISHED_AT ? `<br>원본 업데이트 <b>${esc(PUBLISHED_AT)}</b>` : ""}${WX && WX.at ? `<br>날씨 갱신 <b>${hm(WX.at)}</b> · ${esc(WX.source || "")}` : ""}</div>
+    <button class="btn ghost" id="refreshBtn2">지금 새로고침</button>
+    <div class="sec">기준 인물</div>
     <div class="names">${names.map(n => `<button data-name="${esc(n)}" class="${n === S.me ? "on" : ""}">${esc(n)}<small>${esc(people[n])}</small></button>`).join("")}</div>
     <div class="sec">날씨 효과</div>
     <div class="seg" style="display:inline-flex">${[["auto","실제 날씨"],["rain","비"],["snow","눈"],["off","끄기"]].map(([k,l]) => `<button data-fx="${k}" class="${S.fx === k ? "on" : ""}">${l}</button>`).join("")}</div>
@@ -1355,6 +1380,7 @@ document.addEventListener("click", (e) => {
   if (t.dataset.mode) { S.calMode = t.dataset.mode; store.set("dangjik.calMode", S.calMode); return renderCal(); }
   if (t.dataset.fx) { S.fx = t.dataset.fx; store.set("dangjik.fx", S.fx); document.querySelectorAll("[data-fx]").forEach(b => b.classList.toggle("on", b === t)); return FX.update(); }
   if (t.dataset.date) { S.sel = t.dataset.date; const d = parse(S.sel); if (d.getMonth() !== S.cal.m) S.cal = { y: d.getFullYear(), m: d.getMonth() }; return renderCal(); }
+  if (t.dataset.gocal) { S.sel = t.dataset.gocal; const d = parse(S.sel); S.cal = { y: d.getFullYear(), m: d.getMonth() }; setTab("cal"); return renderCal(); }
   if (t.dataset.wxday) return wxGoDay(t.dataset.wxday, t.classList.contains("drow"));
   if (t.dataset.newev) return openEvent(null);
   if (t.dataset.editev) { if (t.dataset.evdate) { S.sel = t.dataset.evdate; renderCal(); } return openEvent(EV.find(x => x.id === t.dataset.editev)); }
@@ -1370,6 +1396,7 @@ document.addEventListener("click", (e) => {
       try { const f = sessionStorage.getItem("dangjik.tmrFold") === ds; f ? sessionStorage.removeItem("dangjik.tmrFold") : sessionStorage.setItem("dangjik.tmrFold", ds); } catch {}
       return renderTomorrow(); }
     case "refreshBtn": return refresh(true);
+    case "refreshBtn2": closeSheet(); return refresh(true);
     case "retryBtn": return refresh(true);
     case "ackChanges": { const rest = store.json("dangjik.changes", []).filter(c => c.who !== S.me); store.set("dangjik.changes", JSON.stringify(rest)); return renderAlert(); }
     case "prevM": shiftMonth(S.cal, -1); return renderCal();
