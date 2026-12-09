@@ -401,7 +401,7 @@ nav.tabs button.on{color:var(--ink);background:var(--card-2)}
 <script>
 {
 /* ================= 설정 ================= */
-const APP_VERSION = "v13";
+const APP_VERSION = "v14";
 const CFG = {
   SOURCE_URL: "https://dangjik.nextrade.co.kr/",
   DEFAULT_ME: "김주호",
@@ -742,11 +742,11 @@ function workOn(date) {
   return { ...NORMAL, name: "정상근무" };
 }
 const at = (date, hm) => { const x = new Date(date); const [h, mi] = hm.split(":").map(Number); x.setHours(h, mi, 0, 0); return x; };
-function renderRest(el) {
+function renderRest(el, doneName) {
   // 휴무일: 지난 퇴근 ~ 다음 출근 사이 휴식 진행
   const now = new Date(), t0 = today(); let next = null, prev = null;
-  for (let i = 1; i <= 21 && !next; i++) { const d = new Date(t0); d.setDate(t0.getDate() + i); const w = workOn(d); if (w) next = { w, at: at(d, w.start), d }; }
-  for (let i = 1; i <= 21 && !prev; i++) { const d = new Date(t0); d.setDate(t0.getDate() - i); const w = workOn(d); if (w) prev = at(d, w.end); }
+  for (let i = 0; i <= 21 && !next; i++) { const d = new Date(t0); d.setDate(t0.getDate() + i); const w = workOn(d); if (w && at(d, w.start) > now) next = { w, at: at(d, w.start), d }; }
+  for (let i = 0; i <= 21 && !prev; i++) { const d = new Date(t0); d.setDate(t0.getDate() - i); const w = workOn(d); if (w && at(d, w.end) <= now) prev = at(d, w.end); }
   if (!next) { el.classList.add("hidden"); return; }
   const mins = Math.max(0, Math.round((next.at - now) / 60000));
   const left = mins >= 1440 ? `${Math.floor(mins / 1440)}일${Math.floor(mins % 1440 / 60) ? " " + Math.floor(mins % 1440 / 60) + "시간" : ""}` : mins >= 60 ? `${Math.floor(mins / 60)}시간${mins % 60 ? " " + (mins % 60) + "분" : ""}` : `${mins}분`;
@@ -755,9 +755,9 @@ function renderRest(el) {
   const nd = next.d, when = `${nd.getMonth()+1}/${nd.getDate()}(${DOW[nd.getDay()]}) ${next.w.start} ${next.w.name}`;
   el.className = `pbar rest ${folded ? "folded" : ""}`;
   el.innerHTML = `<button id="progToggle" aria-label="휴식 진행 ${folded ? "펼치기" : "접기"}">
-    ${folded ? "" : `<span class="pl"><span>휴무 · 출근까지 <b>${left}</b></span><em>${Math.round(pr * 100)}%</em></span>`}
+    ${folded ? "" : `<span class="pl"><span>${doneName ? `${doneName} · 근무 끝 · 다음 출근까지` : "휴무 · 출근까지"} <b>${left}</b></span><em>${Math.round(pr * 100)}%</em></span>`}
     <span class="pt"><i><b style="width:${(pr * 100).toFixed(1)}%;background:linear-gradient(90deg,hsl(${Math.min(360, hue + 20)} 90% 62%),hsl(${hue} 90% 58%))"></b></i>${folded ? `<em>출근까지 ${left}</em>` : ""}</span>
-    ${folded ? "" : `<span class="pr2"><span>휴식 중</span><span>다음 출근 ${when}</span></span>`}</button>`;
+    ${folded ? "" : `<span class="pr2"><span>${doneName ? "퇴근 후 휴식" : "휴식 중"}</span><span>다음 출근 ${when}</span></span>`}</button>`;
 }
 function renderProg() {
   const el = $("#progBar"); if (!el) return;
@@ -767,6 +767,7 @@ function renderProg() {
   const dur = (x) => x >= 60 ? `${Math.floor(x / 60)}시간${x % 60 ? " " + (x % 60) + "분" : ""}` : `${x}분`;
   const n = new Date(), m = n.getHours() * 60 + n.getMinutes(), a = toM(w.start), b = toM(w.end);
   const after = m >= b;
+  if (after) return renderRest(el, w.name);
   let folded = false; try { folded = sessionStorage.getItem("dangjik.progFold") === "1"; } catch {}
   const before = m < a, pr = before ? 0 : after ? 1 : (m - a) / (b - a), hue = Math.round(360 - pr * 145);
   const fill = before ? "" : `<b style="width:${(pr * 100).toFixed(1)}%;background:linear-gradient(90deg,hsl(${Math.min(360, hue + 20)} 90% 62%),hsl(${hue} 90% 58%));box-shadow:0 0 10px hsl(${hue} 90% 58% / .55)"></b>`;
