@@ -401,6 +401,7 @@ nav.tabs button.on{color:var(--ink);background:var(--card-2)}
 <script>
 {
 /* ================= 설정 ================= */
+const APP_VERSION = "v13";
 const CFG = {
   SOURCE_URL: "https://dangjik.nextrade.co.kr/",
   DEFAULT_ME: "김주호",
@@ -1113,7 +1114,7 @@ function renderMyStats() {
 function renderAll() {
   renderHeader(); renderStatus(); renderAlert(); renderProg(); renderTomorrow(); renderHero(); renderMyEvents(); renderWeather(); renderUpcoming(); renderDay(); renderWeek(); renderCal(); renderDuty(); renderStats(); renderMyStats();
   const r = DUTY.days.length ? `${DUTY.days[0].date.replace(/-/g,".")} ~ ${DUTY.days.at(-1).date.replace(/-/g,".")}` : "-";
-  $("#foot").innerHTML = `원본 게시 범위 ${esc(r)} · 날씨 ${esc((WX && WX.source) || "-")}(${CFG.PLACE})<br>조회 전용입니다. 당직 변경·교환은 내부 당직표 시스템에서 하세요.`;
+  $("#foot").innerHTML = `<b>당직표 ${APP_VERSION}</b> · 원본 게시 범위 ${esc(r)} · 날씨 ${esc((WX && WX.source) || "-")}(${CFG.PLACE})<br>조회 전용입니다. 당직 변경·교환은 내부 당직표 시스템에서 하세요.`;
 }
 function setTab(t) {
   S.tab = t; ["home","cal","wx","duty","stats"].forEach(k => $("#tab-"+k).classList.toggle("hidden", k !== t));
@@ -1148,6 +1149,7 @@ function openPerson(n) {
       return `<div class="row"><div class="dt"><b>${d.getDate()}</b><span>${d.getMonth()+1}월 ${DOW[d.getDay()]}</span></div>
         <div class="bd"><div class="t"><span class="pill ${x.slot}">${sh.label}</span>${sh.start}–${sh.end}${x.locked ? '<span class="lock">확정</span>' : ""}</div><div class="s">${ddTxt(diffDays(x.date, ts))}</div></div></div>`; }).join("") || `<div class="empty">예정된 당직이 없어요</div>`}
     ${n !== S.me ? `<button class="btn ghost" data-name="${esc(n)}">${esc(n)} 기준으로 보기</button>` : ""}
+    <div class="tip" style="margin-top:14px;text-align:center">앱 버전 <b>${APP_VERSION}</b></div>
     <button class="btn ghost" data-close>닫기</button>`);
 }
 function setMe(n) { S.me = n; store.set("dangjik.me", n); detectChanges(); closeSheet(); renderAll(); toast(`${n} 님 기준으로 볼게요`); }
@@ -1318,7 +1320,15 @@ addEventListener("online", () => refresh(false));
 setInterval(() => { if (!document.hidden) refresh(false); }, CFG.INTERVAL_MIN * 60000);
 setInterval(() => { if (!document.hidden) loadWeather(true); }, 5 * 60000);   // 날씨 실시간(5분)
 setInterval(() => { if (!document.hidden) { renderWeather(); renderHero(); renderProg(); } }, 60000);          // "n분 전" 표시 갱신
-if ("serviceWorker" in navigator && location.protocol === "https:") addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
+/* 새 버전 자동 적용: 열 때·다시 볼 때 업데이트 확인 → 새 버전이 활성화되면 한 번 새로고침 */
+if ("serviceWorker" in navigator && location.protocol === "https:") {
+  const hadController = !!navigator.serviceWorker.controller; let reloaded = false;
+  navigator.serviceWorker.addEventListener("controllerchange", () => { if (hadController && !reloaded) { reloaded = true; location.reload(); } });
+  addEventListener("load", () => navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).then(reg => {
+    reg.update().catch(() => {});
+    document.addEventListener("visibilitychange", () => { if (!document.hidden) reg.update().catch(() => {}); });
+  }).catch(() => {}));
+}
 
 loadCache();
 renderAll();
