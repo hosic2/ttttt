@@ -86,6 +86,18 @@ main{max-width:760px;margin:0 auto;padding:4px 16px calc(110px + var(--safe-b))}
 .link{font-size:13px;color:var(--sub);font-weight:700;padding:6px 10px;border-radius:999px;background:var(--card-2)}
 .empty{color:var(--sub);text-align:center;padding:20px 0;font-size:14px}
 
+/* 근무 진행 막대 */
+.pbar{margin-bottom:12px}
+.pbar button{display:block;width:100%;text-align:left;background:var(--card);border-radius:18px;padding:12px 16px;box-shadow:var(--shadow)}
+.pbar.folded button{padding:8px 14px;border-radius:999px}
+.pbar .pl{display:flex;align-items:baseline;gap:8px;font-size:14px;font-weight:600;margin-bottom:8px}
+.pbar .pl b{font-weight:850}
+.pbar .pl em,.pbar .pt em{font-style:normal;margin-left:auto;font-weight:850;font-size:13px;white-space:nowrap}
+.pbar .pt{display:flex;align-items:center;gap:10px}
+.pbar .pt i{flex:1;display:block;height:10px;border-radius:9px;background:var(--card-2);overflow:hidden}
+.pbar.folded .pt i{height:6px}
+.pbar .pt i b{display:block;height:100%;border-radius:9px;transition:width .6s}
+.pbar .pr2{display:flex;justify-content:space-between;font-size:11px;color:var(--sub);font-weight:700;margin-top:5px}
 /* 내일 당직 배너 */
 .tmr{border-radius:var(--r);margin-bottom:14px;color:#fff;box-shadow:0 14px 30px -14px rgba(60,40,140,.6);overflow:hidden;animation:pop .35s cubic-bezier(.2,1.4,.4,1)}
 @keyframes pop{from{transform:scale(.96);opacity:0}}
@@ -223,6 +235,7 @@ button.drow.on{background:var(--card-2)}
   <div class="status" id="status"></div>
 
   <section id="tab-home">
+    <div class="pbar hidden" id="progBar"></div>
     <div class="tmr hidden" id="tmrCard"></div>
     <div class="alert hidden" id="alertBox"></div>
     <div class="hero" id="hero"><div class="sky" id="heroSky"></div><div class="in" id="heroIn"></div></div>
@@ -702,7 +715,7 @@ function renderHero() {
     const after = all.find(y => y.date > ts);
     inn.innerHTML = `${who}<div class="dd">${x.slot === "dawn" ? "아침 당번" : "야간 당번"}</div>
       <div class="when">오늘 ${sh.start} – ${sh.end}${x.locked ? '<span class="tagw">확정</span>' : ""}</div>
-      ${progress(sh.start, sh.end)}${advice(ts, sh.start, sh.end)}${nextLine(after)}${wxBlock(ts, sh.start, x.slot === "dawn" ? 1 : 0)}`;
+      ${advice(ts, sh.start, sh.end)}${nextLine(after)}${wxBlock(ts, sh.start, x.slot === "dawn" ? 1 : 0)}`;
     return;
   }
   const t = today(), off = [0,6].includes(t.getDay()) || !!holMap[ts];
@@ -710,7 +723,32 @@ function renderHero() {
   sky.innerHTML = skySVG(nowH >= 18 || nowH < 6 ? "night" : "dawn", kindOf(ts));
   inn.innerHTML = off
     ? `${who}<div class="dd">휴무</div><div class="when">${holMap[ts] ? esc(holMap[ts]) : DOW[t.getDay()] + "요일"} · 쉬는 날</div>${nextLine(next)}${wxBlock(ts, pad(Math.max(nowH, 6)) + ":00", nowH < 18 ? 1 : 0)}`
-    : `${who}<div class="dd">${NORMAL.label}</div><div class="when">오늘 ${NORMAL.start} – ${NORMAL.end}</div>${progress(NORMAL.start, NORMAL.end)}${advice(ts, NORMAL.start, NORMAL.end)}${nextLine(next)}${wxBlock(ts, NORMAL.start, 1)}`;
+    : `${who}<div class="dd">${NORMAL.label}</div><div class="when">오늘 ${NORMAL.start} – ${NORMAL.end}</div>${advice(ts, NORMAL.start, NORMAL.end)}${nextLine(next)}${wxBlock(ts, NORMAL.start, 1)}`;
+}
+/* 오늘 근무 진행 막대 (메인 맨 위, 접기/펼치기는 앱 종료 전까지 유지) */
+function todayWork() {
+  const ts = ymd(today()), t = today();
+  const d = S.me ? myDuties().find(x => x.date === ts) : null;
+  if (d) return { ...SHIFT[d.slot], name: d.slot === "dawn" ? "아침 당번" : "야간 당번" };
+  if ([0,6].includes(t.getDay()) || holMap[ts] || !DUTY.days.length) return null;
+  return { ...NORMAL, name: "정상근무" };
+}
+function renderProg() {
+  const el = $("#progBar"); if (!el) return;
+  const w = todayWork(); if (!w) { el.classList.add("hidden"); return; }
+  const toM = (hm) => { const [h, mi] = hm.split(":").map(Number); return h * 60 + mi; };
+  const dur = (x) => x >= 60 ? `${Math.floor(x / 60)}시간${x % 60 ? " " + (x % 60) + "분" : ""}` : `${x}분`;
+  const n = new Date(), m = n.getHours() * 60 + n.getMinutes(), a = toM(w.start), b = toM(w.end);
+  if (m >= b) { el.classList.add("hidden"); return; }
+  let folded = false; try { folded = sessionStorage.getItem("dangjik.progFold") === "1"; } catch {}
+  const before = m < a, pr = before ? 0 : (m - a) / (b - a), hue = Math.round(360 - pr * 145);
+  const fill = before ? "" : `<b style="width:${(pr * 100).toFixed(1)}%;background:linear-gradient(90deg,hsl(${Math.min(360, hue + 20)} 90% 62%),hsl(${hue} 90% 58%));box-shadow:0 0 10px hsl(${hue} 90% 58% / .55)"></b>`;
+  const label = before ? `${w.name} · 출근까지 <b>${dur(a - m)}</b>` : `${w.name} · 퇴근까지 <b>${dur(b - m)}</b>`;
+  el.className = `pbar ${folded ? "folded" : ""}`;
+  el.innerHTML = `<button id="progToggle" aria-label="근무 진행 ${folded ? "펼치기" : "접기"}">
+    ${folded ? "" : `<span class="pl"><span>${label}</span><em>${before ? w.start + " 시작" : Math.round(pr * 100) + "%"}</em></span>`}
+    <span class="pt"><i>${fill}</i>${folded ? `<em>${before ? "출근 전" : Math.round(pr * 100) + "%"}</em>` : ""}</span>
+    ${folded ? "" : `<span class="pr2"><span>${w.start}</span><span>${w.end}</span></span>`}</button>`;
 }
 /* 내일 당직 안내: 앱을 열 때마다 펼침, 접으면 앱 종료 전까지 접힘(sessionStorage) */
 function renderTomorrow() {
@@ -1047,7 +1085,7 @@ function renderMyStats() {
 
 /* ================= 공통 ================= */
 function renderAll() {
-  renderHeader(); renderStatus(); renderAlert(); renderTomorrow(); renderHero(); renderMyEvents(); renderWeather(); renderUpcoming(); renderDay(); renderWeek(); renderCal(); renderDuty(); renderStats(); renderMyStats();
+  renderHeader(); renderStatus(); renderAlert(); renderProg(); renderTomorrow(); renderHero(); renderMyEvents(); renderWeather(); renderUpcoming(); renderDay(); renderWeek(); renderCal(); renderDuty(); renderStats(); renderMyStats();
   const r = DUTY.days.length ? `${DUTY.days[0].date.replace(/-/g,".")} ~ ${DUTY.days.at(-1).date.replace(/-/g,".")}` : "-";
   $("#foot").innerHTML = `원본 게시 범위 ${esc(r)} · 날씨 ${esc((WX && WX.source) || "-")}(${CFG.PLACE})<br>조회 전용입니다. 당직 변경·교환은 내부 당직표 시스템에서 하세요.`;
 }
@@ -1113,6 +1151,7 @@ document.addEventListener("click", (e) => {
     case "bkFile": { const url = URL.createObjectURL(new Blob([backupText()], { type: "application/json" }));
       const a = document.createElement("a"); a.href = url; a.download = `당직표_일정백업_${ymd(new Date())}.json`; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 4000); return; }
     case "bkRestore": return importBackup($("#bkText").value);
+    case "progToggle": { try { sessionStorage.getItem("dangjik.progFold") === "1" ? sessionStorage.removeItem("dangjik.progFold") : sessionStorage.setItem("dangjik.progFold", "1"); } catch {} return renderProg(); }
     case "tmrToggle": { const t1 = today(); t1.setDate(t1.getDate() + 1); const ds = ymd(t1);
       try { const f = sessionStorage.getItem("dangjik.tmrFold") === ds; f ? sessionStorage.removeItem("dangjik.tmrFold") : sessionStorage.setItem("dangjik.tmrFold", ds); } catch {}
       return renderTomorrow(); }
@@ -1252,7 +1291,7 @@ document.addEventListener("visibilitychange", () => {
 addEventListener("online", () => refresh(false));
 setInterval(() => { if (!document.hidden) refresh(false); }, CFG.INTERVAL_MIN * 60000);
 setInterval(() => { if (!document.hidden) loadWeather(true); }, 5 * 60000);   // 날씨 실시간(5분)
-setInterval(() => { if (!document.hidden) { renderWeather(); renderHero(); } }, 60000);          // "n분 전" 표시 갱신
+setInterval(() => { if (!document.hidden) { renderWeather(); renderHero(); renderProg(); } }, 60000);          // "n분 전" 표시 갱신
 if ("serviceWorker" in navigator && location.protocol === "https:") addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
 
 loadCache();
