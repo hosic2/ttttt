@@ -69,7 +69,7 @@ header.top{position:sticky;top:0;z-index:10;padding:calc(10px + var(--safe-t)) 1
 </style>
 <header class="top">
   <div class="ttl"><small id="todayTxt"></small><b>당직표</b></div>
-  <div class="wxpill hidden" id="wxPill"></div>
+  <div class="wxpill hidden" id="wxPill" data-tab="wx" role="button" aria-label="날씨 자세히"></div>
   <button class="round" id="refreshBtn" aria-label="새로고침"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg></button>
   <button class="round me" id="meBtn"><span class="av" id="meAv">?</span><span id="meName">선택</span></button>
 </header>
@@ -141,6 +141,9 @@ button.drow.on{background:var(--card-2)}
 .drow .dmn{color:var(--sub);text-align:right;font-weight:600}.drow .dmx{font-weight:800}
 .drg{position:relative;height:6px;background:var(--card-2);border-radius:9px}
 .drg i{position:absolute;top:0;bottom:0;border-radius:9px;background:linear-gradient(90deg,#4aa3ff,var(--dawn))}
+[data-tab="wx"].wxpill,.hero .wx{cursor:pointer;transition:transform .12s,opacity .12s}
+.wxpill:active,.hero .wx:active{transform:scale(.94);opacity:.8}
+.hero .wx{padding:4px 4px 4px 8px;border-radius:14px}
 /* 근무 타일 */
 .seg{display:flex;background:var(--card-2);border-radius:999px;padding:3px}
 .seg button{padding:6px 12px;border-radius:999px;font-size:12px;font-weight:700;color:var(--sub)}
@@ -188,7 +191,6 @@ button.drow.on{background:var(--card-2)}
   <section id="tab-home">
     <div class="alert hidden" id="alertBox"></div>
     <div class="hero" id="hero"><div class="sky" id="heroSky"></div><div class="in" id="heroIn"></div></div>
-    <div class="card hidden" id="wxCard"></div>
     <div class="card" id="upCard">
       <div class="h"><b id="upTitle">다가오는 당직</b><button class="link" data-tab="duty">전체</button></div>
       <div id="upList"></div>
@@ -258,6 +260,10 @@ button.drow.on{background:var(--card-2)}
       <div class="legend"><span><i style="background:var(--dawn)"></i>새벽 06:30–15:30</span><span><i style="background:var(--night)"></i>야간 13:00–21:30</span><span><i style="background:#14b8a6"></i>내 일정</span></div>
     </div>
     <div class="card" id="selCard"></div>
+  </section>
+
+  <section id="tab-wx" class="hidden">
+    <div class="card hidden" id="wxCard"></div>
   </section>
 
   <section id="tab-duty" class="hidden">
@@ -333,6 +339,7 @@ nav.tabs button.on{color:var(--ink);background:var(--card-2)}
 <nav class="tabs">
   <button data-tab="home" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>홈</button>
   <button data-tab="cal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4.5" width="18" height="16.5" rx="3"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/><circle cx="8" cy="14" r="1" fill="currentColor"/><circle cx="12" cy="14" r="1" fill="currentColor"/><circle cx="16" cy="14" r="1" fill="currentColor"/></svg>캘린더</button>
+  <button data-tab="wx"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18h10a4 4 0 0 0 .5-7.97A6 6 0 0 0 6 11a3.5 3.5 0 0 0 1 7z"/></svg>날씨</button>
   <button data-tab="duty"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3v2M12 19v2M4.2 7l1.7 1M18.1 16l1.7 1M3 12h2M19 12h2"/><path d="M16 12a4 4 0 1 1-4-4"/></svg>내 당직</button>
   <button data-tab="stats"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 20V11M12 20V4M19 20v-6"/></svg>통계</button>
 </nav>
@@ -629,7 +636,7 @@ function renderHero() {
     return `<div class="nextl"><span class="nl-k">다음 당직</span><b>${ddTxt(diffDays(x.date, ts))}</b> · ${d.getMonth()+1}/${d.getDate()}(${DOW[d.getDay()]}) ${sh.label} ${sh.start}–${sh.end}</div>`; };
   const wxBlock = (date, hm, isDay) => { const wd = wxDay(date), wh = wxHour(date, hm);
     if (!wd && !wh) return ""; const o = wh || wd, k = wmo(o.code ?? wd.code).k;
-    return `<div class="wx">${wxIcon(k, isDay)}<b>${wh ? T(wh.temp) : T(wd.max)}</b>${hm} 기준 · ${esc(wxT(wh && wh.t ? wh : wd || wh))}${wd && wd.pop ? ` ${wd.pop}%` : ""}</div>`; };
+    return `<div class="wx" data-tab="wx" role="button">${wxIcon(k, isDay)}<b>${wh ? T(wh.temp) : T(wd.max)}</b>${hm} 기준 · ${esc(wxT(wh && wh.t ? wh : wd || wh))}${wd && wd.pop ? ` ${wd.pop}%` : ""}</div>`; };
   const kindOf = (date) => { const wd = wxDay(date); return wd ? wmo(wd.code).k : "clear"; };
 
   if (todayDuty.length) {                       // 오늘 당번
@@ -778,10 +785,40 @@ function renderSel() {
 function shiftMonth(o, delta) { let m = o.m + delta, y = o.y; if (m < 0) { m = 11; y--; } if (m > 11) { m = 0; y++; } o.y = y; o.m = m; }
 
 /* ================= 개인 일정 편집 ================= */
-const saveEvents = () => store.set("dangjik.events", JSON.stringify(EV));
+/* 일정 저장: localStorage + IndexedDB 이중 저장, 영구 저장 요청, 백업/복원 */
+const IDB = {
+  db: null,
+  open() { return this.db ||= new Promise((res, rej) => { try { const r = indexedDB.open("dangjik", 1);
+    r.onupgradeneeded = () => r.result.createObjectStore("kv"); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); } catch (e) { rej(e); } }); },
+  async get(k) { const db = await this.open(); return new Promise(res => { const q = db.transaction("kv").objectStore("kv").get(k); q.onsuccess = () => res(q.result); q.onerror = () => res(undefined); }); },
+  async set(k, v) { const db = await this.open(); return new Promise(res => { const t = db.transaction("kv", "readwrite"); t.objectStore("kv").put(v, k); t.oncomplete = () => res(true); t.onerror = () => res(false); }); },
+};
+function saveEvents() {
+  store.set("dangjik.events", JSON.stringify(EV));
+  store.set("dangjik.events.savedAt", String(Date.now()));
+  IDB.set("events", JSON.stringify(EV)).catch(() => {});
+}
+async function recoverEvents() {
+  // 한쪽 저장소가 비었으면 다른 쪽에서 되살림 (id 기준 합치기)
+  try {
+    const raw = await IDB.get("events"); const fromIdb = raw ? JSON.parse(raw) : [];
+    const map = new Map(); [...fromIdb, ...EV].forEach(e => e && e.id && map.set(e.id, e));
+    const merged = [...map.values()];
+    if (merged.length !== EV.length) { EV = merged; saveEvents(); renderCal(); if (fromIdb.length > 0) toast(`일정 ${merged.length}개를 복구했어요`); }
+    else if (!raw && EV.length) IDB.set("events", JSON.stringify(EV));
+  } catch {}
+}
+function backupText() { return JSON.stringify({ app: "dangjik", v: 1, at: new Date().toISOString(), me: S.me, events: EV }); }
+function importBackup(text) {
+  let j; try { j = JSON.parse(text.trim()); } catch { return toast("백업 내용을 읽지 못했어요"); }
+  const list = Array.isArray(j) ? j : j.events; if (!Array.isArray(list)) return toast("일정 백업이 아니에요");
+  const map = new Map(EV.map(e => [e.id, e])); let n = 0;
+  list.forEach(e => { if (e && e.id && e.title && /^\d{4}-\d{2}-\d{2}$/.test(e.date)) { if (!map.has(e.id)) n++; map.set(e.id, e); } });
+  EV = [...map.values()]; saveEvents(); renderAll(); toast(`일정 ${n}개를 가져왔어요`);
+}
 function openEvent(ev) {
   const e = ev || { id: "", title: "", date: S.sel || ymd(today()), allDay: true, start: "09:00", end: "10:00", color: EV_COLORS[0], memo: "" };
-  sheet(`<div class="grab"></div><h3>${ev ? "일정 수정" : "새 일정"}</h3><p>이 기기에만 저장돼요. 당직과 함께 캘린더에 표시돼요.</p>
+  sheet(`<div class="grab"></div><h3>${ev ? "일정 수정" : "새 일정"}</h3><p>이 폰에 저장되고 당직과 함께 캘린더에 표시돼요. 홈 화면 아이콘을 지우면 일정도 지워지니, 우측 상단 이름 → <b>내 일정 백업</b>을 이용하세요.</p>
     <form id="evForm">
       <label class="f"><span>제목</span><input name="title" required maxlength="60" value="${esc(e.title)}" placeholder="예: 병원, 회식, 휴가"></label>
       <label class="f"><span>날짜</span><input type="date" name="date" required value="${e.date}"></label>
@@ -802,7 +839,7 @@ function openEvent(ev) {
   f.addEventListener("submit", (x) => {
     x.preventDefault();
     const rec = { id: e.id || ("e" + Date.now().toString(36) + Math.random().toString(36).slice(2,6)), title: f.title.value.trim(), date: f.date.value,
-      allDay: f.allDay.checked, start: f.start.value || "09:00", end: f.end.value || "", color, memo: f.memo.value.trim() };
+      allDay: f.allDay.checked, start: f.start.value || "09:00", end: f.end.value || "", color, memo: f.memo.value.trim(), updatedAt: Date.now() };
     if (!rec.title || !rec.date) return;
     EV = EV.filter(z => z.id !== rec.id).concat(rec); saveEvents();
     S.sel = rec.date; const d = parse(rec.date); S.cal = { y: d.getFullYear(), m: d.getMonth() };
@@ -875,7 +912,7 @@ function renderAll() {
   $("#foot").innerHTML = `원본 게시 범위 ${esc(r)} · 날씨 ${esc((WX && WX.source) || "-")}(${CFG.PLACE})<br>조회 전용입니다. 당직 변경·교환은 내부 당직표 시스템에서 하세요.`;
 }
 function setTab(t) {
-  S.tab = t; ["home","cal","duty","stats"].forEach(k => $("#tab-"+k).classList.toggle("hidden", k !== t));
+  S.tab = t; ["home","cal","wx","duty","stats"].forEach(k => $("#tab-"+k).classList.toggle("hidden", k !== t));
   document.querySelectorAll("nav.tabs button").forEach(b => b.classList.toggle("on", b.dataset.tab === t));
   window.scrollTo({ top: 0 });
 }
@@ -889,6 +926,11 @@ function openMe() {
     <div class="names">${names.map(n => `<button data-name="${esc(n)}" class="${n === S.me ? "on" : ""}">${esc(n)}<small>${esc(people[n])}</small></button>`).join("")}</div>
     <div class="sec">날씨 효과</div>
     <div class="seg" style="display:inline-flex">${[["auto","실제 날씨"],["rain","비"],["snow","눈"],["off","끄기"]].map(([k,l]) => `<button data-fx="${k}" class="${S.fx === k ? "on" : ""}">${l}</button>`).join("")}</div>
+    <div class="sec">내 일정 백업 · ${EV.length}개</div>
+    <div class="tip" style="margin-bottom:10px">일정은 이 폰 안에만 저장돼요. <b>홈 화면 아이콘을 지우면 일정도 같이 지워지니</b>, 지우기 전에 백업해 두세요. 백업 내용을 메모 앱 등에 붙여 두면 나중에 그대로 복원돼요.</div>
+    <div class="f2"><button class="btn ghost" id="bkCopy" style="margin:0">백업 복사</button><button class="btn ghost" id="bkFile" style="margin:0">파일로 저장</button></div>
+    <label class="f" style="margin-top:10px"><span>복원: 백업 내용을 붙여넣기</span><textarea id="bkText" rows="2" placeholder='{"app":"dangjik",...}'></textarea></label>
+    <div class="f2"><button class="btn" id="bkRestore" style="margin:0">붙여넣은 내용으로 복원</button><label class="btn ghost" style="margin:0;cursor:pointer">파일에서 복원<input type="file" id="bkInput" accept=".json,application/json,text/plain" hidden></label></div>
     <div class="sec">앱으로 쓰기</div>
     <div class="tip">${isStandalone() ? "앱으로 실행 중이에요." : isIOS ? "Safari 아래쪽 <b>공유 버튼</b> → <b>홈 화면에 추가</b>" : "Chrome <b>⋮ 메뉴</b> → <b>앱 설치</b> 또는 <b>홈 화면에 추가</b>"}</div>
     ${deferredInstall ? `<button class="btn" id="installBtn">홈 화면에 설치</button>` : ""}
@@ -896,9 +938,12 @@ function openMe() {
 }
 function setMe(n) { S.me = n; store.set("dangjik.me", n); detectChanges(); closeSheet(); renderAll(); toast(`${n} 님 기준으로 볼게요`); }
 
+document.addEventListener("change", (e) => {
+  if (e.target.id === "bkInput" && e.target.files[0]) e.target.files[0].text().then(importBackup);
+});
 document.addEventListener("click", (e) => {
   if (e.target.id === "sheet") return closeSheet();
-  const t = e.target.closest("button, [data-open]"); if (!t) return;
+  const t = e.target.closest("button, [data-open], [data-tab]"); if (!t) return;
   if (t.hasAttribute("data-close")) return closeSheet();
   if (t.dataset.open === "me" || t.id === "meBtn") return openMe();
   if (t.dataset.tab) return setTab(t.dataset.tab);
@@ -911,6 +956,12 @@ document.addEventListener("click", (e) => {
   if (t.dataset.newev) return openEvent(null);
   if (t.dataset.editev) return openEvent(EV.find(x => x.id === t.dataset.editev));
   switch (t.id) {
+    case "bkCopy": { const txt = backupText();
+      (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(() => toast("백업을 복사했어요. 메모 앱에 붙여 두세요"))
+        .catch(() => { const ta = $("#bkText"); ta.value = txt; ta.select(); toast("아래 내용을 길게 눌러 복사하세요"); }); return; }
+    case "bkFile": { const url = URL.createObjectURL(new Blob([backupText()], { type: "application/json" }));
+      const a = document.createElement("a"); a.href = url; a.download = `당직표_일정백업_${ymd(new Date())}.json`; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 4000); return; }
+    case "bkRestore": return importBackup($("#bkText").value);
     case "refreshBtn": return refresh(true);
     case "retryBtn": return refresh(true);
     case "ackChanges": { const rest = store.json("dangjik.changes", []).filter(c => c.who !== S.me); store.set("dangjik.changes", JSON.stringify(rest)); return renderAlert(); }
@@ -1052,6 +1103,8 @@ if ("serviceWorker" in navigator && location.protocol === "https:") addEventList
 
 loadCache();
 renderAll();
+try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch {}
+recoverEvents();
 if (WX) applyWeather();
 refresh(false);
 }
