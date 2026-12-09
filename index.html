@@ -88,6 +88,7 @@ main{max-width:760px;margin:0 auto;padding:4px 16px calc(110px + var(--safe-b))}
 
 .tagw.warn{background:#ffe3a3;color:#6b3d00}
 .tmr-warn{margin-top:8px;font-size:12.5px;font-weight:800;background:#fff3c4;color:#6b3d00;border-radius:10px;padding:6px 10px;display:inline-block}
+.k-half{display:none}
 .kseg{display:flex;width:100%}.kseg button{flex:1;padding:9px 4px;font-size:13px}
 .ch.ev.leave{background:var(--c);color:#fff;border-left:0;border-radius:6px}
 /* 근무 진행 막대 */
@@ -98,9 +99,15 @@ main{max-width:760px;margin:0 auto;padding:4px 16px calc(110px + var(--safe-b))}
 .pbar .pl b{font-weight:850}
 .pbar .pl em,.pbar .pt em{font-style:normal;margin-left:auto;font-weight:850;font-size:13px;white-space:nowrap}
 .pbar .pt{display:flex;align-items:center;gap:10px}
-.pbar .pt i{flex:1;display:block;height:10px;border-radius:9px;background:var(--card-2);overflow:hidden}
+.pbar .pt .trk{flex:1;position:relative;display:block}
+.pbar .pt i{display:block;height:10px;border-radius:9px;background:var(--card-2);overflow:hidden}
+.pbar .face{position:absolute;top:50%;width:30px;height:30px;transform:translate(-50%,-50%);filter:drop-shadow(0 2px 3px rgba(0,0,0,.2));transition:left .6s;pointer-events:none}
+.pbar .face svg{width:100%;height:100%}
+.pbar.folded .face{width:22px;height:22px}
+.pbar .pl{margin-bottom:14px}
+.pbar .pr2{margin-top:10px}
 .pbar.folded .pt i{height:6px}
-.pbar .pt i b{display:block;height:100%;border-radius:9px;transition:width .6s}
+.pbar .pt i b{display:block;height:100%;border-radius:9px;transition:width .6s,background .6s}
 .pbar .pr2{display:flex;justify-content:space-between;font-size:11px;color:var(--sub);font-weight:700;margin-top:5px}
 /* 내일 당직 배너 */
 .tmr{border-radius:var(--r);margin-bottom:14px;color:#fff;box-shadow:0 14px 30px -14px rgba(60,40,140,.6);overflow:hidden;animation:pop .35s cubic-bezier(.2,1.4,.4,1)}
@@ -405,7 +412,7 @@ nav.tabs button.on{color:var(--ink);background:var(--card-2)}
 <script>
 {
 /* ================= 설정 ================= */
-const APP_VERSION = "v15";
+const APP_VERSION = "v17";
 const CFG = {
   SOURCE_URL: "https://dangjik.nextrade.co.kr/",
   DEFAULT_ME: "김주호",
@@ -419,7 +426,8 @@ const SHIFT = {
 };
 const NORMAL = { label: "정상근무", start: "08:00", end: "17:00" };   // 당번 아닌 평일
 const EV_KIND = { personal: "개인 일정", vacation: "휴가", am: "오전 반차", pm: "오후 반차" };
-const HALF = { am: { start: "13:00", end: "17:00" }, pm: { start: "08:00", end: "12:00" } };   // 반차 근무시간
+const HALF = { am: { start: "13:00", end: "17:00" }, pm: { start: "08:00", end: "11:30" } };   // 반차 기본 근무시간 (점심 11:30–13:00)
+const LUNCH = { start: "11:30", end: "13:00" };
 const LEAVE_COLOR = "#10b981";
 const EV_COLORS = ["#14b8a6", "#f43f5e", "#8b5cf6", "#0ea5e9", "#f59e0b", "#64748b"];
 const DOW = ["일","월","화","수","목","금","토"];
@@ -718,11 +726,11 @@ function renderHero() {
     return tips.length ? `<div class="tips">${tips.map(t => `<span>${esc(t)}</span>`).join("")}</div>` : ""; };
 
   if (todayDuty.length) {                       // 오늘 당번
-    const x = todayDuty[0], sh = SHIFT[x.slot];
+    const x = todayDuty[0], tw = workOn(today()), sh = { start: tw.start, end: tw.end };
     sky.innerHTML = skySVG(x.slot, kindOf(ts));
     const after = all.find(y => y.date > ts);
     inn.innerHTML = `${who}<div class="dd">${x.slot === "dawn" ? "아침 당번" : "야간 당번"}</div>
-      <div class="when">오늘 ${sh.start} – ${sh.end}${x.locked ? '<span class="tagw">확정</span>' : ""}${leaveOn(ts) ? `<span class="tagw warn">${EV_KIND[leaveOn(ts)]}와 겹침</span>` : ""}</div>
+      <div class="when">오늘 ${sh.start} – ${sh.end}${x.locked ? '<span class="tagw">확정</span>' : ""}${tw.half ? `<span class="tagw">${EV_KIND[tw.half]}</span>` : ""}${tw.clash ? `<span class="tagw warn">${EV_KIND[tw.clash]}와 겹침</span>` : ""}</div>
       ${advice(ts, sh.start, sh.end)}${nextLine(after)}${wxBlock(ts, sh.start, x.slot === "dawn" ? 1 : 0)}`;
     return;
   }
@@ -738,16 +746,42 @@ function renderHero() {
 function todayWork() { return DUTY.days.length ? workOn(today()) : null; }
 /* 특정 날짜의 내 근무(당직 우선, 아니면 평일 정상근무) */
 function workOn(date) {
-  const ds = ymd(date), d = S.me ? myDuties().find(x => x.date === ds) : null, lv = leaveOn(ds);
-  if (d) return { ...SHIFT[d.slot], name: d.slot === "dawn" ? "아침 당번" : "야간 당번", duty: d.slot, clash: lv };  // 당직은 원본 기준 유지
+  const ds = ymd(date), d = S.me ? myDuties().find(x => x.date === ds) : null, le = leaveEv(ds), lv = le ? le.kind : null;
+  const half = lv === "am" || lv === "pm" ? { start: le.workStart || halfDefault(lv, ds).start, end: le.workEnd || halfDefault(lv, ds).end } : null;
+  if (d) {                                                    // 당번: 반차면 입력한 시간으로, 휴가면 원본 유지+경고
+    const dn = d.slot === "dawn" ? "아침 당번" : "야간 당번";
+    if (half) return { ...SHIFT[d.slot], ...half, name: `${dn} · ${EV_KIND[lv]}`, duty: d.slot, half: lv };
+    return { ...SHIFT[d.slot], name: dn, duty: d.slot, clash: lv };
+  }
   if ([0,6].includes(date.getDay()) || holMap[ds] || lv === "vacation") return null;
-  if (lv === "am" || lv === "pm") return { ...NORMAL, ...HALF[lv], name: EV_KIND[lv] };
+  if (half) return { ...NORMAL, ...half, name: EV_KIND[lv], half: lv };
   return { ...NORMAL, name: "정상근무" };
 }
 /* 쉬는 날 이유 */
 function offReason(date) { const ds = ymd(date); return leaveOn(ds) === "vacation" ? "휴가" : holMap[ds] ? holMap[ds] : "휴무"; }
 const at = (date, hm) => { const x = new Date(date); const [h, mi] = hm.split(":").map(Number); x.setHours(h, mi, 0, 0); return x; };
-function renderRest(el, doneName) {
+/* 진행 얼굴: mood -1(울음) … 0(무표정) … 1(활짝) */
+function faceSVG(mood) {
+  const my = 23 + mood * 5.5, blush = mood > .55 ? (mood - .55) / .45 : 0, tear = mood < -.45 ? (-mood - .45) / .55 : 0;
+  const brow = mood < -.2 ? `<path d="M9 12 L14 ${(11 + mood * 3).toFixed(1)}" stroke="#5a3b00" stroke-width="1.6" stroke-linecap="round"/><path d="M27 12 L22 ${(11 + mood * 3).toFixed(1)}" stroke="#5a3b00" stroke-width="1.6" stroke-linecap="round"/>` : "";
+  const eyes = mood > .75 ? `<path d="M10.5 16 q2.5 -3 5 0 M20.5 16 q2.5 -3 5 0" stroke="#5a3b00" stroke-width="2" fill="none" stroke-linecap="round"/>`
+                          : `<circle cx="13" cy="15.5" r="2"/><circle cx="23" cy="15.5" r="2"/>`;
+  return `<svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="16" fill="#ffd54a" stroke="#e8a900" stroke-width="1.5"/>
+    <g fill="#5a3b00">${eyes}</g>${brow}
+    ${blush ? `<circle cx="9" cy="21" r="3" fill="#ff7a8a" opacity="${(blush * .6).toFixed(2)}"/><circle cx="27" cy="21" r="3" fill="#ff7a8a" opacity="${(blush * .6).toFixed(2)}"/>` : ""}
+    <path d="M11 23 Q18 ${my.toFixed(1)} 25 23" stroke="#5a3b00" stroke-width="2.2" fill="${mood > .6 ? "#7a3b00" : "none"}" stroke-linecap="round"/>
+    ${tear ? `<g fill="#4aa8ff" stroke="#1f7fe0" stroke-width=".6" opacity="${(.55 + tear * .45).toFixed(2)}"><path d="M12.5 17.5 q-2.8 5.5 0 8 q2.8 -2.5 0 -8z" transform="translate(0 ${(tear * 3).toFixed(1)})"/><path d="M23.5 17.5 q-2.8 5.5 0 8 q2.8 -2.5 0 -8z" transform="translate(0 ${(tear * 3).toFixed(1)})"/></g>` : ""}
+  </svg>`;
+}
+/* 막대: 근무(blue) 연파랑→짙은파랑 + 무표정→웃음 / 휴식(red) 연빨강→짙은빨강 + 웃음→울음 */
+function track(pr, mode, extra) {
+  const L = mode === "work" ? 82 - pr * 44 : 84 - pr * 44, H = mode === "work" ? 212 : 0, S2 = mode === "work" ? 85 : 82;
+  const mood = mode === "work" ? Math.max(0, (pr - .15) / .85) : 1 - 2 * pr;
+  const pos = Math.max(0, Math.min(100, pr * 100));
+  return `<span class="pt"><span class="trk"><i><b style="width:${pos.toFixed(1)}%;background:linear-gradient(90deg,hsl(${H} ${S2}% ${Math.min(92, L + 12)}%),hsl(${H} ${S2}% ${L}%));box-shadow:0 0 10px hsl(${H} ${S2}% ${L}% / .45)"></b></i>
+    <span class="face" style="left:calc(15px + (100% - 30px) * ${(pos / 100).toFixed(4)})">${faceSVG(mood)}</span></span>${extra || ""}</span>`;
+}
+function renderRest(el, doneName, beforeName) {
   // 휴무일: 지난 퇴근 ~ 다음 출근 사이 휴식 진행
   const now = new Date(), t0 = today(); let next = null, prev = null;
   for (let i = 0; i <= 21 && !next; i++) { const d = new Date(t0); d.setDate(t0.getDate() + i); const w = workOn(d); if (w && at(d, w.start) > now) next = { w, at: at(d, w.start), d }; }
@@ -760,9 +794,9 @@ function renderRest(el, doneName) {
   const nd = next.d, when = `${nd.getMonth()+1}/${nd.getDate()}(${DOW[nd.getDay()]}) ${next.w.start} ${next.w.name}`;
   el.className = `pbar rest ${folded ? "folded" : ""}`;
   el.innerHTML = `<button id="progToggle" aria-label="휴식 진행 ${folded ? "펼치기" : "접기"}">
-    ${folded ? "" : `<span class="pl"><span>${doneName ? `${doneName} · 근무 끝 · 다음 출근까지` : `${offReason(today())} · 출근까지`} <b>${left}</b></span><em>${Math.round(pr * 100)}%</em></span>`}
-    <span class="pt"><i><b style="width:${(pr * 100).toFixed(1)}%;background:linear-gradient(90deg,hsl(${Math.min(360, hue + 20)} 90% 62%),hsl(${hue} 90% 58%))"></b></i>${folded ? `<em>출근까지 ${left}</em>` : ""}</span>
-    ${folded ? "" : `<span class="pr2"><span>${doneName ? "퇴근 후 휴식" : "휴식 중"}</span><span>다음 출근 ${when}</span></span>`}</button>`;
+    ${folded ? "" : `<span class="pl"><span>${doneName ? `${doneName} · 근무 끝 · 다음 출근까지` : beforeName ? `${beforeName} · 출근까지` : `${offReason(today())} · 출근까지`} <b>${left}</b></span><em>${Math.round(pr * 100)}%</em></span>`}
+    ${track(pr, "rest", folded ? `<em>출근까지 ${left}</em>` : "")}
+    ${folded ? "" : `<span class="pr2"><span>${doneName ? "퇴근 후 휴식" : beforeName ? "출근 전" : "휴식 중"}</span><span>다음 출근 ${when}</span></span>`}</button>`;
 }
 function renderProg() {
   const el = $("#progBar"); if (!el) return;
@@ -773,6 +807,7 @@ function renderProg() {
   const n = new Date(), m = n.getHours() * 60 + n.getMinutes(), a = toM(w.start), b = toM(w.end);
   const after = m >= b;
   if (after) return renderRest(el, w.name);
+  if (m < a) return renderRest(el, null, w.name);
   let folded = false; try { folded = sessionStorage.getItem("dangjik.progFold") === "1"; } catch {}
   const before = m < a, pr = before ? 0 : after ? 1 : (m - a) / (b - a), hue = Math.round(360 - pr * 145);
   const fill = before ? "" : `<b style="width:${(pr * 100).toFixed(1)}%;background:linear-gradient(90deg,hsl(${Math.min(360, hue + 20)} 90% 62%),hsl(${hue} 90% 58%));box-shadow:0 0 10px hsl(${hue} 90% 58% / .55)"></b>`;
@@ -780,7 +815,7 @@ function renderProg() {
   el.className = `pbar ${folded ? "folded" : ""}`;
   el.innerHTML = `<button id="progToggle" aria-label="근무 진행 ${folded ? "펼치기" : "접기"}">
     ${folded ? "" : `<span class="pl"><span>${label}</span><em>${before ? w.start + " 시작" : after ? "완료" : Math.round(pr * 100) + "%"}</em></span>`}
-    <span class="pt"><i>${fill}</i>${folded ? `<em>${before ? "출근 전" : after ? "근무 끝" : Math.round(pr * 100) + "%"}</em>` : ""}</span>
+    ${track(pr, "work", folded ? `<em>${Math.round(pr * 100)}%</em>` : "")}
     ${folded ? "" : `<span class="pr2"><span>${w.start}</span><span>${w.end}</span></span>`}</button>`;
 }
 /* 내일 당직 안내: 앱을 열 때마다 펼침, 접으면 앱 종료 전까지 접힘(sessionStorage) */
@@ -789,8 +824,8 @@ function renderTomorrow() {
   const t1 = today(); t1.setDate(t1.getDate() + 1); const ds = ymd(t1);
   const x = S.me ? myDuties().find(y => y.date === ds) : null;
   if (!x) { card.classList.add("hidden"); return; }
-  const clash = leaveOn(ds);
-  const sh = SHIFT[x.slot], name = x.slot === "dawn" ? "아침 당번" : "야간 당번";
+  const tw = workOn(t1), sh = { start: tw.start, end: tw.end }, name = x.slot === "dawn" ? "아침 당번" : "야간 당번";
+  const clash = tw.clash;
   let folded = false; try { folded = sessionStorage.getItem("dangjik.tmrFold") === ds; } catch {}
   const wh = wxHour(ds, sh.start), wd = wxDay(ds);
   const wxs = wh || wd ? `${wxIcon(wmo((wh || wd).code ?? wd.code).k, x.slot === "dawn" ? 1 : 0)}<span>${sh.start} ${wh ? T(wh.temp) : T(wd.max)} · ${esc(wxT(wh && wh.t ? wh : wd || wh))}${wd && wd.pop ? ` ${wd.pop}%` : ""}</span>` : "";
@@ -799,7 +834,7 @@ function renderTomorrow() {
     ? `<button class="tmr-mini" id="tmrToggle"><span class="dot"></span>내일 ${name} · ${sh.start}–${sh.end}<span class="chev">펼치기</span></button>`
     : `<div class="tmr-top"><span class="tmr-k">내일 ${t1.getMonth()+1}/${t1.getDate()}(${DOW[t1.getDay()]})</span><button class="tmr-x" id="tmrToggle">접기</button></div>
        <div class="tmr-t">내일 ${name}이에요!</div>
-       <div class="tmr-s">${sh.start} – ${sh.end}${x.locked ? " · 확정" : ""}${x.slot === "dawn" ? " · 일찍 주무세요" : ""}</div>
+       <div class="tmr-s">${sh.start} – ${sh.end}${tw.half ? " · " + EV_KIND[tw.half] : ""}${x.locked ? " · 확정" : ""}${x.slot === "dawn" ? " · 일찍 주무세요" : ""}</div>
        ${clash ? `<div class="tmr-warn">내일 ${EV_KIND[clash]}와 당직이 겹쳐요 · 교대 확인 필요</div>` : ""}
        ${wxs ? `<div class="tmr-w">${wxs}</div>` : ""}`;
 }
@@ -809,7 +844,7 @@ function renderMyEvents() {
   if (!groups.length) { card.classList.add("hidden"); return; }
   card.classList.remove("hidden");
   card.innerHTML = `<div class="h"><b>내 일정</b><button class="link" data-tab="cal">캘린더</button></div>` + groups.map(g =>
-    `<div class="mon" style="margin-top:4px">${g.l}</div>` + g.evs.map(e => `<button class="ev-row" data-editev="${e.id}" style="--c:${e.color}"><span class="bar"></span><span><span class="t">${esc(e.title)}</span><br><span class="s">${e.kind && e.kind !== "personal" ? (EV_KIND[e.kind] + (e.endDate ? ` · ${e.date.slice(5).replace("-", "/")}~${e.endDate.slice(5).replace("-", "/")}` : "") + (HALF[e.kind] ? ` · 근무 ${HALF[e.kind].start}–${HALF[e.kind].end}` : "")) : e.allDay ? "종일" : `${e.start} – ${e.end || ""}`}${e.repeat ? " · " + REPEAT[e.repeat] : ""}${e.memo ? " · " + esc(e.memo) : ""}</span></span></button>`).join("")).join("");
+    `<div class="mon" style="margin-top:4px">${g.l}</div>` + g.evs.map(e => `<button class="ev-row" data-editev="${e.id}" style="--c:${e.color}"><span class="bar"></span><span><span class="t">${esc(e.title)}</span><br><span class="s">${e.kind && e.kind !== "personal" ? (EV_KIND[e.kind] + (e.endDate ? ` · ${e.date.slice(5).replace("-", "/")}~${e.endDate.slice(5).replace("-", "/")}` : "") + (HALF[e.kind] ? ` · 근무 ${e.workStart || halfDefault(e.kind, e.date).start}–${e.workEnd || halfDefault(e.kind, e.date).end}` : "")) : e.allDay ? "종일" : `${e.start} – ${e.end || ""}`}${e.repeat ? " · " + REPEAT[e.repeat] : ""}${e.memo ? " · " + esc(e.memo) : ""}</span></span></button>`).join("")).join("");
 }
 function renderUpcoming() {
   const card = $("#upCard"); card.classList.toggle("hidden", !S.me || !DUTY.days.length);
@@ -943,6 +978,17 @@ function occurs(e, ds) {
   if (e.repeat === "yearly") return ds.slice(5) === e.date.slice(5);
   return false;
 }
+/* 그날의 휴가 일정 (휴가 > 반차) */
+function leaveEv(ds) {
+  const l = EV.filter(e => e.kind && e.kind !== "personal" && occurs(e, ds));
+  return l.find(e => e.kind === "vacation") || l.find(e => e.kind === "am") || l.find(e => e.kind === "pm") || null;
+}
+/* 반차 기본 시간: 그날 당번이면 당번 시간 기준, 아니면 정상근무 기준 */
+function halfDefault(kind, ds) {
+  const d = S.me ? myDuties().find(x => x.date === ds) : null, base = d ? SHIFT[d.slot] : NORMAL;
+  if (kind === "am") return { start: base.start < LUNCH.end ? LUNCH.end : base.start, end: base.end };
+  return { start: base.start, end: base.end > LUNCH.start ? LUNCH.start : base.end };
+}
 /* 그날의 휴가 종류: vacation > am/pm (여러 개면 휴가 우선) */
 function leaveOn(ds) {
   const ks = EV.filter(e => e.kind && e.kind !== "personal" && occurs(e, ds)).map(e => e.kind);
@@ -978,7 +1024,7 @@ function renderSel() {
   const mineHere = r && S.me ? ["dawn", "night"].filter(s2 => r[s2] && r[s2].name === S.me) : [];
   card.innerHTML = `<div class="selh"><div class="d"><b>${fmtMD(ds)}</b><span>${hol ? esc(hol) + " · " : ""}${wd ? `${esc(wxT(wd))} ${T(wd.min)} / ${T(wd.max)}${wd.pop ? ` · 강수 ${wd.pop}%` : ""}` : "날씨 예보 범위 밖"}</span></div></div>
     ${S.calMode === "all" ? (r ? `<div class="tiles">${tile(r,"dawn")}${tile(r,"night")}</div>` : "") : mineHere.map(s2 => `<div class="tiles" style="grid-template-columns:1fr">${tile(r, s2)}</div>`).join("")}
-    ${evs.map(e => `<button class="ev-row" data-editev="${e.id}" style="--c:${e.color}"><span class="bar"></span><span><span class="t">${esc(e.title)}</span><br><span class="s">${e.kind && e.kind !== "personal" ? (EV_KIND[e.kind] + (e.endDate ? ` · ${e.date.slice(5).replace("-", "/")}~${e.endDate.slice(5).replace("-", "/")}` : "") + (HALF[e.kind] ? ` · 근무 ${HALF[e.kind].start}–${HALF[e.kind].end}` : "")) : e.allDay ? "종일" : `${e.start} – ${e.end || ""}`}${e.repeat ? " · " + REPEAT[e.repeat] : ""}${e.memo ? " · " + esc(e.memo) : ""}</span></span></button>`).join("")}
+    ${evs.map(e => `<button class="ev-row" data-editev="${e.id}" style="--c:${e.color}"><span class="bar"></span><span><span class="t">${esc(e.title)}</span><br><span class="s">${e.kind && e.kind !== "personal" ? (EV_KIND[e.kind] + (e.endDate ? ` · ${e.date.slice(5).replace("-", "/")}~${e.endDate.slice(5).replace("-", "/")}` : "") + (HALF[e.kind] ? ` · 근무 ${e.workStart || halfDefault(e.kind, e.date).start}–${e.workEnd || halfDefault(e.kind, e.date).end}` : "")) : e.allDay ? "종일" : `${e.start} – ${e.end || ""}`}${e.repeat ? " · " + REPEAT[e.repeat] : ""}${e.memo ? " · " + esc(e.memo) : ""}</span></span></button>`).join("")}
     ${!(S.calMode === "all" ? r : mineHere.length) && !evs.length ? `<div class="empty" style="padding:6px 0">일정이 없어요</div>` : ""}`;
 }
 function shiftMonth(o, delta) { let m = o.m + delta, y = o.y; if (m < 0) { m = 11; y--; } if (m > 11) { m = 0; y++; } o.y = y; o.m = m; }
@@ -1024,6 +1070,8 @@ function openEvent(ev) {
       <label class="f"><span>제목</span><input name="title" required maxlength="60" value="${esc(e.title)}" placeholder="예: 병원, 회식, 휴가"></label>
       <div class="f2"><label class="f"><span id="dLbl">날짜</span><input type="date" name="date" required value="${e.date}"></label>
         <label class="f k-vac"><span>종료일</span><input type="date" name="endDate" value="${e.endDate || ""}"></label></div>
+      <div class="f2 k-half"><label class="f"><span>근무 시작</span><input type="time" name="workStart" value="${e.workStart || ""}"></label>
+        <label class="f"><span>근무 종료</span><input type="time" name="workEnd" value="${e.workEnd || ""}"></label></div>
       <p class="k-note" id="kNote" style="margin:-4px 0 12px;font-size:12px"></p>
       <label class="f k-personal"><span>반복</span><select name="repeat" class="sel">${[["", "반복 안 함"], ["weekly", "매주"], ["monthly", "매월"], ["yearly", "매년"]].map(([v, l]) => `<option value="${v}" ${(e.repeat || "") === v ? "selected" : ""}>${l}</option>`).join("")}</select></label>
       ${ev && ev.repeat ? `<p style="margin:-4px 0 12px;font-size:12px">반복 일정은 전체가 함께 수정·삭제돼요.</p>` : ""}
@@ -1037,20 +1085,24 @@ function openEvent(ev) {
       <button class="btn" type="submit">저장</button>
       ${ev ? `<button class="btn danger" type="button" id="delEv">삭제</button>` : `<button class="btn ghost" type="button" data-close>취소</button>`}
     </form>`);
-  let color = e.color, kind = kind0;
+  let color = e.color, kind = kind0, timeDirty = !!(e.workStart || e.workEnd);
   const f = $("#evForm");
   const applyKind = () => {   // 종류를 바꾸면 폼이 바로 바뀜
     f.querySelectorAll("[data-kind]").forEach(b => b.classList.toggle("on", b.dataset.kind === kind));
     f.querySelectorAll(".k-personal").forEach(x => x.style.display = kind === "personal" ? "" : "none");
     f.querySelectorAll(".k-vac").forEach(x => x.style.display = kind === "vacation" ? "" : "none");
+    f.querySelectorAll(".k-half").forEach(x => x.style.display = kind === "am" || kind === "pm" ? "" : "none");
+    if ((kind === "am" || kind === "pm") && !timeDirty) { const dft = halfDefault(kind, f.date.value); f.workStart.value = dft.start; f.workEnd.value = dft.end; }
     $("#timeBox").style.display = kind === "personal" && !f.allDay.checked ? "" : "none";
     $("#dLbl").textContent = kind === "vacation" ? "시작일" : "날짜";
     if (kind !== "personal" && (!f.title.value.trim() || Object.values(EV_KIND).includes(f.title.value.trim()))) f.title.value = EV_KIND[kind];
     if (kind === "personal" && Object.values(EV_KIND).includes(f.title.value.trim())) f.title.value = "";
     $("#kNote").textContent = kind === "vacation" ? "휴가 기간에는 정상근무가 빠지고 출근 계산에서 제외돼요. 당직은 원본 당직표 그대로예요."
-      : kind === "am" ? `오전 반차: 그날 근무가 ${HALF.am.start}–${HALF.am.end}로 바뀌어요.` : kind === "pm" ? `오후 반차: 그날 근무가 ${HALF.pm.start}–${HALF.pm.end}로 바뀌어요.` : "";
+      : kind === "am" || kind === "pm" ? "그날 실제 근무 시간을 넣어 주세요. 이 시간으로 메인·진행 막대·다음 출근이 계산돼요. (점심 11:30–13:00 기준 기본값)" : "";
   };
-  f.querySelectorAll("[data-kind]").forEach(b => b.addEventListener("click", () => { kind = b.dataset.kind; applyKind(); }));
+  f.querySelectorAll("[data-kind]").forEach(b => b.addEventListener("click", () => { if (kind !== b.dataset.kind) timeDirty = false; kind = b.dataset.kind; applyKind(); }));
+  f.workStart.addEventListener("input", () => timeDirty = true); f.workEnd.addEventListener("input", () => timeDirty = true);
+  f.date.addEventListener("change", () => { if (!timeDirty) applyKind(); });
   applyKind();
   f.allDay.addEventListener("change", () => $("#timeBox").style.display = f.allDay.checked ? "none" : "");
   f.querySelectorAll("[data-color]").forEach(b => b.addEventListener("click", () => { color = b.dataset.color; f.querySelectorAll("[data-color]").forEach(x => x.classList.toggle("on", x === b)); }));
@@ -1061,6 +1113,10 @@ function openEvent(ev) {
     const rec = { id: e.id || ("e" + Date.now().toString(36) + Math.random().toString(36).slice(2,6)), kind, title: f.title.value.trim() || EV_KIND[kind], date: f.date.value, endDate,
       allDay: leave ? true : f.allDay.checked, start: f.start.value || "09:00", end: f.end.value || "", color: leave ? LEAVE_COLOR : color, memo: f.memo.value.trim(),
       repeat: leave ? "" : (f.repeat.value || ""), updatedAt: Date.now() };
+    if (kind === "am" || kind === "pm") {
+      if (!f.workStart.value || !f.workEnd.value || f.workEnd.value <= f.workStart.value) return toast("근무 시작·종료 시간을 확인해 주세요");
+      rec.workStart = f.workStart.value; rec.workEnd = f.workEnd.value;
+    }
     if (!rec.title || !rec.date) return;
     EV = EV.filter(z => z.id !== rec.id).concat(rec); saveEvents();
     S.sel = rec.date; const d = parse(rec.date); S.cal = { y: d.getFullYear(), m: d.getMonth() };
