@@ -1,7 +1,7 @@
 {
-  "name": "IT전략본부 당직표",
-  "short_name": "당직표",
-  "description": "NEXTRADE IT전략본부 당직표 조회",
+  "name": "NexTime",
+  "short_name": "NexTime",
+  "description": "IT전략본부 당직·근무 시간 관리",
   "lang": "ko",
   "start_url": "./",
   "scope": "./",

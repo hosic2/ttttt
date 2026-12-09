@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
-<title>당직표</title>
+<title>NexTime</title>
 <meta name="theme-color" content="#fff4f5" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#140b0e" media="(prefers-color-scheme: dark)">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="당직표">
+<meta name="apple-mobile-web-app-title" content="NexTime">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -75,7 +75,7 @@ header.top .logo{width:36px;height:36px;border-radius:10px;box-shadow:0 4px 10px
 </style>
 <header class="top">
   <div class="hbrand"><img class="logo" src="icons/icon-192.png" alt="" width="36" height="36">
-  <div class="ttl"><b id="appName">당직표</b><small id="todayTxt"></small></div></div>
+  <div class="ttl"><b id="appName">NexTime</b><small id="todayTxt"></small></div></div>
   <div class="hbar">
   <div class="wxpill hidden" id="wxPill" data-tab="wx" role="button" aria-label="날씨 자세히"></div>
   <button class="round" id="refreshBtn" aria-label="새로고침"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg></button>
@@ -561,7 +561,8 @@ header.top .logo{width:38px;height:38px;border-radius:11px;box-shadow:0 6px 14px
 .hbrand{display:flex;align-items:center;gap:9px;background:var(--glass);border:1px solid var(--glass-line);border-radius:999px;padding:3px 16px 3px 3px;box-shadow:var(--shadow);min-width:0}
 .hbrand .logo{width:36px!important;height:36px!important;border-radius:50%!important;box-shadow:none!important}
 .hbrand .ttl{flex:0 1 auto;min-width:0}
-.hbrand .ttl b{font-size:16px;font-weight:900;color:var(--ink);letter-spacing:-.3px}
+.hbrand .ttl b{font-size:16px;font-weight:900;color:var(--ink);letter-spacing:-.2px}
+.hbrand .ttl b::first-letter{color:var(--brand)}
 .hbrand .ttl small{font-size:11px;font-weight:700;color:var(--sub);margin-top:0}
 header.top{justify-content:space-between}
 @media (prefers-color-scheme:dark){.hbrand,.hbar{background:rgba(30,18,24,.82)}}
@@ -578,7 +579,7 @@ header.top{justify-content:space-between}
 <script>
 {
 /* ================= 설정 ================= */
-const APP_VERSION = "v28";
+const APP_VERSION = "v29";
 const CFG = {
   SOURCE_URL: "https://dangjik.nextrade.co.kr/",
   DEFAULT_ME: "김주호",
@@ -1382,7 +1383,8 @@ function renderDuty() {
   $("#icsBtn").disabled = !S.me;
   if (!S.me) { list.innerHTML = `<div class="empty">먼저 이름을 선택해 주세요</div>`; return; }
   const all = myDuties(), items = all.filter(x => S.showPast || x.date >= ts);
-  $("#mineTitle").textContent = `${S.me} 님 당직 · 남은 ${all.filter(x => x.date >= ts).length}회`;
+  const mo = ts.slice(0, 7), thisM = all.filter(x => x.date.startsWith(mo));
+  $("#mineTitle").textContent = `${S.me} 님 · 이번 달 ${thisM.length}회 · 남은 ${thisM.filter(x => x.date >= ts).length}회`;
   $("#pastToggle").textContent = S.showPast ? "지난 일정 숨김" : "지난 일정";
   const groups = []; items.forEach(x => { const mo = x.date.slice(0, 7); let g = groups[groups.length - 1]; if (!g || g.mo !== mo) groups.push(g = { mo, xs: [] }); g.xs.push(x); });
   const t0 = today(), open1 = ymd(t0).slice(0, 7), n1 = new Date(t0.getFullYear(), t0.getMonth() + 1, 1), open2 = ymd(n1).slice(0, 7);
@@ -1400,7 +1402,7 @@ function buildICS() {
     return `${u.getUTCFullYear()}${pad(u.getUTCMonth()+1)}${pad(u.getUTCDate())}T${pad(u.getUTCHours())}${pad(u.getUTCMinutes())}00Z`; };
   const icsEsc = (s) => String(s).replace(/[\\;,]/g, m => "\\" + m).replace(/\n/g, "\\n");
   const n = new Date(), stamp = utc(ymd(n), `${pad(n.getHours())}:${pad(n.getMinutes())}`);
-  const L = ["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//dangjik-app//KO","CALSCALE:GREGORIAN","METHOD:PUBLISH",`X-WR-CALNAME:당직표 (${S.me})`];
+  const L = ["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//dangjik-app//KO","CALSCALE:GREGORIAN","METHOD:PUBLISH",`X-WR-CALNAME:NexTime 당직 (${S.me})`];
   myDuties().filter(x => x.date >= ts).forEach(x => { const sh = SHIFT[x.slot];
     L.push("BEGIN:VEVENT", `UID:duty-${x.date}-${x.slot}@dangjik-app`, `DTSTAMP:${stamp}`, `DTSTART:${utc(x.date, sh.start)}`, `DTEND:${utc(x.date, sh.end)}`,
       `SUMMARY:${sh.label} 당직`, `DESCRIPTION:${sh.label}근무 ${sh.start}~${sh.end}`,
@@ -1455,7 +1457,7 @@ function renderMyStats() {
 function renderAll() {
   renderHeader(); renderStatus(); renderAlert(); renderProg(); renderTomorrow(); renderHero(); renderMyEvents(); renderWeather(); renderUpcoming(); renderDay(); renderWeek(); renderCal(); renderDuty(); renderStats(); renderMyStats();
   const r = DUTY.days.length ? `${DUTY.days[0].date.replace(/-/g,".")} ~ ${DUTY.days.at(-1).date.replace(/-/g,".")}` : "-";
-  $("#foot").innerHTML = `<b>당직표 ${APP_VERSION}</b> · 원본 게시 범위 ${esc(r)} · 날씨 ${esc((WX && WX.source) || "-")}(${CFG.PLACE})<br>조회 전용입니다. 당직 변경·교환은 내부 당직표 시스템에서 하세요.`;
+  $("#foot").innerHTML = `<b>NexTime ${APP_VERSION}</b> · 원본 게시 범위 ${esc(r)} · 날씨 ${esc((WX && WX.source) || "-")}(${CFG.PLACE})<br>조회 전용입니다. 당직 변경·교환은 내부 당직표 시스템에서 하세요.`;
 }
 const TABS = ["home", "cal", "wx", "duty"];
 function setTab(t) {
@@ -1539,7 +1541,7 @@ const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platfo
 let deferredInstall = null;
 function openMe() {
   const hm = (t) => { const d = new Date(t); return `${d.getMonth()+1}/${d.getDate()} ${pad(d.getHours())}:${pad(d.getMinutes())}`; };
-  sheet(`<div class="grab"></div><h3>설정</h3><p>당직표 ${APP_VERSION}</p>
+  sheet(`<div class="grab"></div><h3>설정</h3><p>NexTime ${APP_VERSION}</p>
     <div class="sec">당직표 데이터</div>
     <div class="tip">마지막 갱신 <b>${lastFetch ? hm(lastFetch) : "-"}</b>${PUBLISHED_AT ? `<br>원본 업데이트 <b>${esc(PUBLISHED_AT)}</b>` : ""}${WX && WX.at ? `<br>날씨 갱신 <b>${hm(WX.at)}</b> · ${esc(WX.source || "")}` : ""}</div>
     <button class="btn ghost" id="refreshBtn2">지금 새로고침</button>
