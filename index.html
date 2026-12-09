@@ -1,0 +1,948 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>당직표</title>
+<meta name="theme-color" content="#f2f3f9" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0a0d1f" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="당직표">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+/* 컨셉: 새벽과 밤하늘. 새벽근무=해 뜨는 하늘, 야간근무=별이 뜬 밤하늘. 날씨가 하늘과 화면 전체에 내린다. */
+:root{
+  --bg:#f2f3f9;--card:#ffffff;--card-2:#f6f7fc;--ink:#12162e;--sub:#6b7190;--line:#e6e8f2;
+  --brand:#3d4bd6;--brand-ink:#ffffff;
+  --dawn:#ff8a4c;--dawn-2:#ffb35c;--dawn-bg:#fff1e7;--dawn-ink:#b9501a;
+  --night:#5b5bf0;--night-2:#8a7dff;--night-bg:#ecebff;--night-ink:#4338ca;
+  --me:#12162e;--me-ink:#fff;
+  --sun:#e5484d;--sat:#3e7bfa;
+  --r:22px;--safe-b:env(safe-area-inset-bottom,0px);--safe-t:env(safe-area-inset-top,0px);
+  --shadow:0 1px 0 rgba(18,22,46,.03),0 8px 24px -12px rgba(18,22,46,.18);
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#0a0d1f;--card:#131833;--card-2:#1a2042;--ink:#edf0ff;--sub:#9198bd;--line:#242b52;
+  --brand:#8d97ff;--brand-ink:#0a0d1f;
+  --dawn-bg:#33200f;--dawn-ink:#ffb27a;--night-bg:#1f1f4a;--night-ink:#b4adff;
+  --me:#edf0ff;--me-ink:#0a0d1f;--shadow:0 8px 24px -12px rgba(0,0,0,.6);
+}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:"Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;font-size:15px;line-height:1.45;letter-spacing:-.2px;overflow-x:clip}
+button,input,textarea,select{font:inherit;color:inherit}
+button{background:none;border:0;cursor:pointer;padding:0}
+svg{display:block}
+.hidden{display:none!important}
+.wx-canvas{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:15}
+.flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:16}
+</style>
+</head>
+<body>
+<canvas class="wx-canvas" id="wxCanvas"></canvas>
+<div class="flash" id="flash"></div>
+
+<style>
+header.top{position:sticky;top:0;z-index:10;padding:calc(10px + var(--safe-t)) 18px 10px;display:flex;align-items:center;gap:10px;background:color-mix(in srgb,var(--bg) 82%,transparent);-webkit-backdrop-filter:saturate(1.6) blur(18px);backdrop-filter:saturate(1.6) blur(18px)}
+.ttl{flex:1}
+.ttl small{display:block;font-size:12px;color:var(--sub);font-weight:600;white-space:nowrap}
+.ttl b{font-size:22px;font-weight:800;letter-spacing:-.6px}
+.wxpill{display:flex;align-items:center;gap:6px;padding:6px 11px 6px 8px;border-radius:999px;background:var(--card);box-shadow:var(--shadow);font-size:13px;font-weight:700;white-space:nowrap}
+.wxpill svg{width:22px;height:22px}
+.wxpill span{color:var(--sub);font-weight:600}
+.round{width:40px;height:40px;border-radius:50%;background:var(--card);box-shadow:var(--shadow);display:grid;place-items:center}
+.round svg{width:20px;height:20px}
+.round.me{width:auto;padding:0 14px 0 6px;border-radius:999px;gap:6px;display:flex;align-items:center;font-weight:700;font-size:13px}
+.av{width:28px;height:28px;border-radius:50%;background:linear-gradient(135deg,var(--dawn),var(--night));color:#fff;display:grid;place-items:center;font-size:12px;font-weight:800}
+@keyframes spin{to{transform:rotate(360deg)}}
+.spin svg{animation:spin .8s linear infinite}
+.ptr{position:fixed;left:0;right:0;top:calc(64px + var(--safe-t));text-align:center;font-size:13px;color:var(--sub);z-index:5;transform:translateY(-40px);opacity:0;pointer-events:none;font-weight:600}
+</style>
+<header class="top">
+  <div class="ttl"><small id="todayTxt"></small><b>당직표</b></div>
+  <div class="wxpill hidden" id="wxPill"></div>
+  <button class="round" id="refreshBtn" aria-label="새로고침"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg></button>
+  <button class="round me" id="meBtn"><span class="av" id="meAv">?</span><span id="meName">선택</span></button>
+</header>
+<div class="ptr" id="ptr">아래로 당겨서 새로고침</div>
+
+<style>
+main{max-width:760px;margin:0 auto;padding:4px 16px calc(110px + var(--safe-b))}
+.status{font-size:12px;color:var(--sub);text-align:center;margin:0 0 12px;font-weight:500}
+.status.err{color:var(--sun)}
+.status button{color:var(--brand);font-weight:700;text-decoration:underline;font-size:12px}
+.card{background:var(--card);border-radius:var(--r);padding:18px;margin-bottom:14px;box-shadow:var(--shadow)}
+.h{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;gap:8px}
+.h b{font-size:16px;font-weight:800;letter-spacing:-.4px}
+.link{font-size:13px;color:var(--sub);font-weight:700;padding:6px 10px;border-radius:999px;background:var(--card-2)}
+.empty{color:var(--sub);text-align:center;padding:20px 0;font-size:14px}
+
+/* 변경 알림 */
+.alert{background:linear-gradient(135deg,#ffe9d6,#ece8ff);color:#1d1a3a;border-radius:var(--r);padding:16px 18px;margin-bottom:14px;box-shadow:var(--shadow)}
+@media (prefers-color-scheme:dark){.alert{background:linear-gradient(135deg,#3a2414,#26215a);color:var(--ink)}}
+.alert b{display:block;font-size:15px;margin-bottom:6px}
+.alert ul{margin:0 0 10px;padding-left:18px;font-size:14px}
+.alert .add{color:#0f7b4a;font-weight:700}.alert .del{color:var(--sun);font-weight:700;text-decoration:line-through}
+@media (prefers-color-scheme:dark){.alert .add{color:#5be3a0}}
+
+/* 히어로: 하늘 */
+.hero{position:relative;border-radius:28px;overflow:hidden;margin-bottom:14px;min-height:250px;color:#fff;box-shadow:0 20px 40px -20px rgba(40,30,110,.55);isolation:isolate}
+.hero .sky{position:absolute;inset:0;z-index:-1}
+.hero .sky svg{width:100%;height:100%}
+.hero .in{padding:20px 22px 22px;display:flex;flex-direction:column;min-height:250px;text-shadow:0 1px 12px rgba(0,0,0,.18)}
+.hero .who{font-size:13px;font-weight:700;opacity:.9;display:flex;justify-content:space-between}
+.hero .dd{font-size:clamp(54px,17vw,78px);font-weight:850;letter-spacing:-3px;line-height:1;margin-top:auto}
+.hero .when{font-size:19px;font-weight:800;margin-top:6px;letter-spacing:-.4px}
+.hero .sub{font-size:14px;opacity:.92;margin-top:2px;font-weight:500}
+.hero .wx{position:absolute;right:20px;top:46px;text-align:right;font-size:13px;font-weight:600}
+.hero .wx svg{width:44px;height:44px;margin-left:auto;filter:drop-shadow(0 2px 6px rgba(0,0,0,.2))}
+.hero .wx b{display:block;font-size:22px;font-weight:800}
+.hero .cta{margin-top:14px;align-self:flex-start;background:rgba(255,255,255,.22);padding:10px 16px;border-radius:999px;font-weight:700;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.tagw{display:inline-block;background:rgba(255,255,255,.22);padding:3px 9px;border-radius:999px;font-size:12px;font-weight:700;margin-left:6px;vertical-align:3px;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+
+/* 근무 타일 */
+.seg{display:flex;background:var(--card-2);border-radius:999px;padding:3px}
+.seg button{padding:6px 12px;border-radius:999px;font-size:12px;font-weight:700;color:var(--sub)}
+.seg button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 4px rgba(0,0,0,.1)}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tile{border-radius:18px;padding:14px;position:relative;overflow:hidden}
+.tile.dawn{background:linear-gradient(160deg,var(--dawn-bg),color-mix(in srgb,var(--dawn-bg) 60%,var(--card)))}
+.tile.night{background:linear-gradient(160deg,var(--night-bg),color-mix(in srgb,var(--night-bg) 60%,var(--card)))}
+.tile .k{font-size:12px;font-weight:700;display:flex;align-items:center;gap:5px}
+.tile.dawn .k{color:var(--dawn-ink)}.tile.night .k{color:var(--night-ink)}
+.tile .k svg{width:16px;height:16px}
+.tile .n{font-size:22px;font-weight:800;margin-top:8px;letter-spacing:-.6px}
+.tile .d{font-size:12px;color:var(--sub);font-weight:500}
+.tile.me{outline:2.5px solid var(--me);outline-offset:-2.5px}
+.tile.me::after{content:"나";position:absolute;top:12px;right:12px;background:var(--me);color:var(--me-ink);font-size:11px;font-weight:800;border-radius:999px;padding:2px 8px}
+.lock{font-size:11px;font-weight:700;color:var(--sub);background:var(--card);border-radius:6px;padding:1px 6px;margin-left:4px;vertical-align:2px}
+
+/* 리스트 */
+.row{display:flex;align-items:center;gap:14px;padding:12px 0;border-top:1px solid var(--line)}
+.row:first-child{border-top:0;padding-top:2px}
+.dt{width:46px;text-align:center;flex-shrink:0}
+.dt b{display:block;font-size:22px;font-weight:800;line-height:1.05;letter-spacing:-.8px}
+.dt span{font-size:11px;color:var(--sub);font-weight:600}
+.dt.sun span,.dt.sun b{color:var(--sun)}
+.bd{flex:1}
+.bd .t{font-weight:700;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.bd .s{font-size:13px;color:var(--sub);margin-top:1px}
+.dot{width:9px;height:9px;border-radius:50%;flex-shrink:0}
+.pill{font-size:12px;font-weight:800;padding:4px 10px;border-radius:999px;white-space:nowrap}
+.pill.dawn{background:var(--dawn-bg);color:var(--dawn-ink)}.pill.night{background:var(--night-bg);color:var(--night-ink)}
+.pill.today{background:var(--me);color:var(--me-ink)}
+.mwx{display:flex;align-items:center;gap:4px;font-size:12px;color:var(--sub);font-weight:600;white-space:nowrap}
+.mwx svg{width:22px;height:22px}
+.row.past{opacity:.4}
+.mon{font-size:13px;font-weight:800;color:var(--sub);margin:16px 0 4px}
+.wk .row .bd .t{font-weight:600;gap:10px}
+.who-d,.who-n{display:inline-flex;align-items:center;gap:4px}
+.who-d svg,.who-n svg{width:15px;height:15px}
+.who-d.m,.who-n.m{font-weight:800;color:var(--ink);background:var(--card-2);padding:1px 8px;border-radius:999px}
+</style>
+
+<main>
+  <div class="status" id="status"></div>
+
+  <section id="tab-home">
+    <div class="alert hidden" id="alertBox"></div>
+    <div class="hero" id="hero"><div class="sky" id="heroSky"></div><div class="in" id="heroIn"></div></div>
+    <div class="card" id="upCard">
+      <div class="h"><b id="upTitle">다가오는 당직</b><button class="link" data-tab="duty">전체</button></div>
+      <div id="upList"></div>
+    </div>
+    <div class="card">
+      <div class="h"><b id="dayLabel">오늘 당직</b>
+        <div class="seg"><button data-off="-1">어제</button><button data-off="0" class="on">오늘</button><button data-off="1">내일</button></div></div>
+      <div id="dayBox"></div>
+    </div>
+    <div class="card wk">
+      <div class="h"><b>이번 주</b></div>
+      <div id="weekList"></div>
+    </div>
+  </section>
+
+<style>
+.calbar{display:flex;align-items:center;gap:8px;margin-bottom:14px}
+.calbar h2{flex:1;margin:0;font-size:22px;font-weight:850;letter-spacing:-.8px}
+.ib{width:38px;height:38px;border-radius:12px;background:var(--card-2);display:grid;place-items:center}
+.ib svg{width:18px;height:18px}
+.grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.dow{font-size:12px;text-align:center;color:var(--sub);font-weight:700;padding:2px 0 6px}
+.dow.sun{color:var(--sun)}.dow.sat{color:var(--sat)}
+.cell{min-height:78px;border-radius:14px;padding:5px 4px;font-size:11px;display:flex;flex-direction:column;gap:2px;text-align:left;align-items:stretch;background:transparent;transition:background .15s}
+.cell:hover{background:var(--card-2)}
+.cell .n{font-weight:700;font-size:13px;width:24px;height:24px;display:grid;place-items:center;border-radius:50%;margin-bottom:1px}
+.cell.sun .n,.cell.hol .n{color:var(--sun)}.cell.sat .n{color:var(--sat)}
+.cell.out{opacity:.25}
+.cell.today .n{background:var(--brand);color:var(--brand-ink)!important}
+.cell.sel{background:var(--card-2);box-shadow:inset 0 0 0 1.5px var(--line)}
+.cell .hn{color:var(--sun);font-size:10px;font-weight:700;line-height:1.15;padding-left:2px}
+.ch{border-radius:6px;padding:1px 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:700;line-height:1.4;font-size:10.5px}
+.ch.dawn{background:var(--dawn-bg);color:var(--dawn-ink)}
+.ch.night{background:var(--night-bg);color:var(--night-ink)}
+.ch.me.dawn{background:linear-gradient(90deg,var(--dawn),var(--dawn-2));color:#fff}
+.ch.me.night{background:linear-gradient(90deg,var(--night),var(--night-2));color:#fff}
+.ch.dim{opacity:.4}
+.ch.ev{background:color-mix(in srgb,var(--c) 16%,transparent);color:color-mix(in srgb,var(--c) 75%,var(--ink));border-left:2.5px solid var(--c);border-radius:3px 6px 6px 3px}
+.more{font-size:10px;color:var(--sub);font-weight:700;padding-left:3px}
+@media (max-width:420px){.cell{min-height:70px;padding:4px 2px}.ch{font-size:9.5px;padding:1px 3px}}
+.legend{display:flex;gap:12px;font-size:12px;color:var(--sub);margin-top:12px;flex-wrap:wrap;font-weight:600}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.selh{display:flex;align-items:flex-start;gap:10px;margin-bottom:12px}
+.selh .d{flex:1}
+.selh .d b{font-size:18px;font-weight:850;letter-spacing:-.5px;display:block}
+.selh .d span{font-size:13px;color:var(--sub);font-weight:600}
+.addbtn{display:flex;align-items:center;gap:6px;background:var(--me);color:var(--me-ink);padding:9px 14px;border-radius:999px;font-weight:800;font-size:13px;white-space:nowrap}
+.addbtn svg{width:16px;height:16px}
+.ev-row{display:flex;gap:12px;align-items:stretch;padding:11px 12px;border-radius:14px;background:var(--card-2);margin-top:8px;text-align:left;width:100%}
+.ev-row .bar{width:4px;border-radius:4px;background:var(--c)}
+.ev-row .t{font-weight:700}
+.ev-row .s{font-size:12px;color:var(--sub)}
+</style>
+  <section id="tab-cal" class="hidden">
+    <div class="card">
+      <div class="calbar">
+        <h2 id="calTitle"></h2>
+        <div class="seg" id="calMode"><button data-mode="mine" class="on">내 캘린더</button><button data-mode="all">전체 당직</button></div>
+      </div>
+      <div class="calbar" style="margin-top:-6px">
+        <button class="ib" id="prevM" aria-label="이전 달"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+        <button class="link" id="todayM">오늘</button>
+        <span style="flex:1"></span>
+        <button class="ib" id="nextM" aria-label="다음 달"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M9 5l7 7-7 7"/></svg></button>
+      </div>
+      <div class="grid" id="calGrid"></div>
+      <div class="legend"><span><i style="background:var(--dawn)"></i>새벽 06:30–15:30</span><span><i style="background:var(--night)"></i>야간 13:00–21:30</span><span><i style="background:#14b8a6"></i>내 일정</span></div>
+    </div>
+    <div class="card" id="selCard"></div>
+  </section>
+
+  <section id="tab-duty" class="hidden">
+    <div class="card">
+      <div class="h"><b id="mineTitle">내 당직</b><button class="link" id="pastToggle">지난 일정</button></div>
+      <div id="mineList"></div>
+    </div>
+    <div class="card">
+      <div class="h"><b>폰 캘린더로 보내기</b></div>
+      <p style="margin:0 0 12px;font-size:14px;color:var(--sub)">앞으로의 당직과 내 일정을 .ics 파일 하나로 받아 아이폰·갤럭시·구글 캘린더에 넣을 수 있어요. 당직은 전날 저녁 8시 알림이 같이 들어가요. 같은 일정을 다시 가져오면 덮어써요.</p>
+      <button class="btn" id="icsBtn">캘린더 파일 받기</button>
+    </div>
+  </section>
+
+<style>
+.bar-row{display:flex;align-items:center;gap:10px;margin:9px 0;font-size:14px}
+.bar-row .nm{width:56px;flex-shrink:0;font-weight:700}
+.bar-row .bar{flex:1;height:12px;background:var(--card-2);border-radius:999px;overflow:hidden;display:flex}
+.bar-row .bar i{display:block;height:100%}
+.bar-row .ct{width:28px;text-align:right;color:var(--sub);font-variant-numeric:tabular-nums;font-weight:700}
+.bar-row.mine .nm{color:var(--brand)}
+.foot{text-align:center;font-size:12px;color:var(--sub);margin-top:18px;line-height:1.6}
+.btn{display:block;width:100%;padding:14px;border-radius:16px;background:var(--me);color:var(--me-ink);font-weight:800;text-align:center;margin-top:10px}
+.btn.ghost{background:var(--card-2);color:var(--ink)}
+.btn.danger{background:transparent;color:var(--sun)}
+.btn:disabled{opacity:.4}
+</style>
+  <section id="tab-stats" class="hidden">
+    <div class="card">
+      <div class="calbar">
+        <button class="ib" id="sPrev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+        <h2 id="statTitle" style="text-align:center;font-size:18px"></h2>
+        <button class="ib" id="sNext"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M9 5l7 7-7 7"/></svg></button>
+      </div>
+      <div class="legend" style="margin:0 0 6px"><span><i style="background:var(--dawn)"></i>새벽</span><span><i style="background:var(--night)"></i>야간</span></div>
+      <div id="statBox"></div>
+    </div>
+  </section>
+
+  <div class="foot" id="foot"></div>
+</main>
+
+<style>
+nav.tabs{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(12px + var(--safe-b));z-index:20;width:min(440px,calc(100% - 28px));background:color-mix(in srgb,var(--card) 80%,transparent);-webkit-backdrop-filter:saturate(1.8) blur(20px);backdrop-filter:saturate(1.8) blur(20px);border-radius:26px;display:flex;padding:6px;box-shadow:0 12px 36px -10px rgba(18,22,46,.35);border:1px solid color-mix(in srgb,var(--line) 70%,transparent)}
+nav.tabs button{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 0 6px;font-size:11px;color:var(--sub);font-weight:700;border-radius:20px;transition:background .2s,color .2s}
+nav.tabs svg{width:22px;height:22px}
+nav.tabs button.on{color:var(--ink);background:var(--card-2)}
+.sheet-bg{position:fixed;inset:0;background:rgba(8,10,25,.45);z-index:30;display:flex;align-items:flex-end;justify-content:center;-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
+.sheet{background:var(--card);width:100%;max-width:560px;border-radius:28px 28px 0 0;padding:10px 20px calc(20px + var(--safe-b));max-height:90vh;overflow:auto;animation:up .25s ease-out}
+@keyframes up{from{transform:translateY(40px);opacity:.5}}
+.grab{width:40px;height:5px;border-radius:9px;background:var(--line);margin:0 auto 14px}
+.sheet h3{margin:0 0 4px;font-size:20px;font-weight:850;letter-spacing:-.5px}
+.sheet p{margin:0 0 14px;color:var(--sub);font-size:14px}
+.names{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.names button{padding:12px 4px;border-radius:14px;background:var(--card-2);font-weight:700}
+.names button.on{background:var(--me);color:var(--me-ink)}
+.names button small{display:block;font-size:11px;font-weight:500;opacity:.7}
+.sec{font-size:13px;font-weight:800;color:var(--sub);margin:20px 0 8px}
+.tip{font-size:13px;color:var(--sub);background:var(--card-2);border-radius:14px;padding:12px 14px;line-height:1.65}
+.f{display:block;margin-bottom:12px}
+.f>span{display:block;font-size:12px;font-weight:700;color:var(--sub);margin-bottom:6px}
+.f input,.f textarea{width:100%;padding:13px 14px;border-radius:14px;border:1.5px solid var(--line);background:var(--card-2);font-size:16px;outline:none}
+.f input:focus,.f textarea:focus{border-color:var(--brand)}
+.f2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.chk{display:flex;align-items:center;gap:8px;font-weight:700;font-size:14px;margin:0 0 12px}
+.chk input{width:20px;height:20px;accent-color:var(--brand)}
+.colors{display:flex;gap:10px;margin-bottom:14px}
+.colors button{width:34px;height:34px;border-radius:50%;background:var(--c);box-shadow:0 0 0 3px var(--card),0 0 0 3px transparent}
+.colors button.on{box-shadow:0 0 0 3px var(--card),0 0 0 5.5px var(--c)}
+.toast{position:fixed;left:50%;bottom:calc(96px + var(--safe-b));transform:translateX(-50%) translateY(10px);background:var(--me);color:var(--me-ink);padding:11px 18px;border-radius:999px;font-size:14px;font-weight:700;z-index:40;opacity:0;transition:.2s;pointer-events:none;white-space:nowrap}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+</style>
+<nav class="tabs">
+  <button data-tab="home" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>홈</button>
+  <button data-tab="cal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4.5" width="18" height="16.5" rx="3"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/><circle cx="8" cy="14" r="1" fill="currentColor"/><circle cx="12" cy="14" r="1" fill="currentColor"/><circle cx="16" cy="14" r="1" fill="currentColor"/></svg>캘린더</button>
+  <button data-tab="duty"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3v2M12 19v2M4.2 7l1.7 1M18.1 16l1.7 1M3 12h2M19 12h2"/><path d="M16 12a4 4 0 1 1-4-4"/></svg>내 당직</button>
+  <button data-tab="stats"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 20V11M12 20V4M19 20v-6"/></svg>통계</button>
+</nav>
+
+<div class="sheet-bg hidden" id="sheet"><div class="sheet" id="sheetBody"></div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+{
+/* ================= 설정 ================= */
+const CFG = {
+  SOURCE_URL: "https://dangjik.nextrade.co.kr/",
+  DEFAULT_ME: "김주호",
+  AUTO_REFRESH_MIN: 5,   // 앱이 다시 보일 때 이 시간이 지났으면 재조회
+  INTERVAL_MIN: 30,      // 켜져 있는 동안 주기 갱신
+  PLACE: "여의도", LAT: 37.5219, LON: 126.9245,
+};
+const SHIFT = {
+  dawn:  { label: "새벽", start: "06:30", end: "15:30" },
+  night: { label: "야간", start: "13:00", end: "21:30" },
+};
+const EV_COLORS = ["#14b8a6", "#f43f5e", "#8b5cf6", "#0ea5e9", "#f59e0b", "#64748b"];
+const DOW = ["일","월","화","수","목","금","토"];
+
+/* ================= 유틸 ================= */
+const $ = (s) => document.querySelector(s);
+const pad = (n) => String(n).padStart(2, "0");
+const ymd = (d) => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const parse = (s) => { const [y,m,d] = s.split("-").map(Number); return new Date(y, m-1, d); };
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const store = {
+  get(k){ try { return localStorage.getItem(k); } catch { return null; } },
+  set(k,v){ try { v==null ? localStorage.removeItem(k) : localStorage.setItem(k,v); } catch {} },
+  json(k, d){ try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } },
+};
+const today = () => { const t = new Date(); t.setHours(0,0,0,0); return t; };
+const diffDays = (a, b) => Math.round((parse(a) - parse(b)) / 86400000);
+const fmtMD = (s) => { const d = parse(s); return `${d.getMonth()+1}월 ${d.getDate()}일 ${DOW[d.getDay()]}요일`; };
+const ddTxt = (n) => n === 0 ? "오늘" : n === 1 ? "내일" : n === 2 ? "모레" : n > 0 ? `D-${n}` : "완료";
+const toast = (msg) => { const t = $("#toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove("show"), 2000); };
+
+/* ================= 아이콘 ================= */
+const IC = {
+  sun: `<svg viewBox="0 0 48 48"><defs><radialGradient id="gs" cx=".4" cy=".35"><stop offset="0" stop-color="#ffe17a"/><stop offset="1" stop-color="#ff9f2e"/></radialGradient></defs><g stroke="#ffb53d" stroke-width="3" stroke-linecap="round"><path d="M24 4v5M24 39v5M4 24h5M39 24h5M9.9 9.9l3.5 3.5M34.6 34.6l3.5 3.5M9.9 38.1l3.5-3.5M34.6 13.4l3.5-3.5"/></g><circle cx="24" cy="24" r="10" fill="url(#gs)"/></svg>`,
+  moon: `<svg viewBox="0 0 48 48"><path d="M30 8a16 16 0 1 0 10 26A14 14 0 0 1 30 8z" fill="#ffe7a3"/></svg>`,
+  cloud: (c="#dfe5f5") => `<path d="M14 38h22a8 8 0 0 0 0-16 11 11 0 0 0-21-2 9 9 0 0 0-1 18z" fill="${c}"/>`,
+};
+function wxIcon(kind, isDay = 1) {
+  const base = isDay ? `<g transform="translate(-6 -6) scale(.8)">${IC.sun.replace(/<\/?svg[^>]*>/g,"")}</g>` : `<g transform="translate(-4 -6) scale(.75)"><path d="M30 8a16 16 0 1 0 10 26A14 14 0 0 1 30 8z" fill="#ffe7a3"/></g>`;
+  const drops = `<g stroke="#4aa3ff" stroke-width="3" stroke-linecap="round"><path d="M17 41l-2 5M25 41l-2 5M33 41l-2 5"/></g>`;
+  const flakes = `<g fill="#9ccfff"><circle cx="16" cy="44" r="2.2"/><circle cx="24" cy="46" r="2.2"/><circle cx="32" cy="44" r="2.2"/></g>`;
+  const bolt = `<path d="M25 33l-5 9h5l-3 6 8-10h-5l3-5z" fill="#ffc83d"/>`;
+  const fog = `<g stroke="#b5bdd3" stroke-width="3" stroke-linecap="round"><path d="M10 40h28M14 45h22"/></g>`;
+  const k = {
+    clear: isDay ? IC.sun.replace(/<\/?svg[^>]*>/g,"") : `<path d="M30 8a16 16 0 1 0 10 26A14 14 0 0 1 30 8z" fill="#ffe7a3"/>`,
+    partly: base + IC.cloud(),
+    cloud: `<g transform="translate(-4 -8)">${IC.cloud("#c4cbe0")}</g>` + IC.cloud(),
+    fog: IC.cloud("#cfd5e6").replace('d="M14 38','d="M14 32') + fog,
+    drizzle: IC.cloud("#c9d2ea") + `<g stroke="#4aa3ff" stroke-width="3" stroke-linecap="round"><path d="M19 42l-1 3M29 42l-1 3"/></g>`,
+    rain: IC.cloud("#b9c3df") + drops,
+    snow: IC.cloud("#dde3f3") + flakes,
+    storm: IC.cloud("#9aa5c4") + bolt,
+  }[kind] || IC.cloud();
+  return `<svg viewBox="0 0 48 52">${k}</svg>`;
+}
+function wmo(code) {
+  if (code == null) return { k: "cloud", t: "-" };
+  if (code === 0) return { k: "clear", t: "맑음" };
+  if (code <= 2) return { k: "partly", t: code === 1 ? "대체로 맑음" : "구름 조금" };
+  if (code === 3) return { k: "cloud", t: "흐림" };
+  if (code <= 48) return { k: "fog", t: "안개" };
+  if (code <= 57) return { k: "drizzle", t: "이슬비" };
+  if (code <= 67) return { k: "rain", t: code >= 66 ? "어는 비" : "비" };
+  if (code <= 77) return { k: "snow", t: "눈" };
+  if (code <= 82) return { k: "rain", t: "소나기" };
+  if (code <= 86) return { k: "snow", t: "소낙눈" };
+  return { k: "storm", t: "뇌우" };
+}
+const SVG_SHIFT = {
+  dawn: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M3 18h18M7 18a5 5 0 0 1 10 0M12 6v3M5.6 10.6l1.6 1.2M18.4 10.6l-1.6 1.2"/></svg>`,
+  night: `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M14.5 3a8.5 8.5 0 1 0 6.5 13.6A7 7 0 0 1 14.5 3z"/></svg>`,
+};
+
+/* ================= 상태 ================= */
+let DUTY = { days: [], holidays: [] }, PUBLISHED_AT = "";
+let dateMap = {}, holMap = {}, people = {}, names = [];
+let lastFetch = 0, fetchState = "idle", fetchErr = "";
+let WX = store.json("dangjik.wx", null);
+let EV = store.json("dangjik.events", []);
+const now0 = new Date();
+const S = {
+  me: store.get("dangjik.me") ?? CFG.DEFAULT_ME,
+  tab: "home", dayOff: 0,
+  cal: { y: now0.getFullYear(), m: now0.getMonth() },
+  stat: { y: now0.getFullYear(), m: now0.getMonth() },
+  sel: ymd(now0), showPast: false,
+  calMode: store.get("dangjik.calMode") || "mine",
+  fx: store.get("dangjik.fx") ?? "auto",   // auto | off | rain | snow
+};
+
+function setData(data, published) {
+  DUTY = data; PUBLISHED_AT = published || "";
+  dateMap = Object.fromEntries(DUTY.days.map(d => [d.date, d]));
+  holMap = Object.fromEntries((DUTY.holidays || []).map(h => [h.date, h.name]));
+  people = {};
+  DUTY.days.forEach(d => ["dawn","night"].forEach(s => { if (d[s] && d[s].name) people[d[s].name] = d[s].dept; }));
+  names = Object.keys(people).sort((a,b) => a.localeCompare(b, "ko"));
+}
+function myDuties(who = S.me) {
+  if (!who) return [];
+  const out = [];
+  DUTY.days.forEach(d => ["dawn","night"].forEach(s => { if (d[s] && d[s].name === who) out.push({ date: d.date, slot: s, locked: !!d[s].locked }); }));
+  return out.sort((a,b) => a.date.localeCompare(b.date) || (a.slot === "dawn" ? -1 : 1));
+}
+
+/* ================= 원본 사이트 파싱 ================= */
+function extractDutyData(html) {
+  const m = /DUTY_DATA\s*=\s*\{/.exec(html);
+  if (!m) throw new Error("원본 페이지에서 DUTY_DATA를 찾지 못했어요");
+  let i = m.index + m[0].length - 1, depth = 0, inStr = false, q = "";
+  const start = i;
+  for (; i < html.length; i++) {
+    const c = html[i];
+    if (inStr) { if (c === "\\") i++; else if (c === q) inStr = false; continue; }
+    if (c === '"' || c === "'") { inStr = true; q = c; }
+    else if (c === "{") depth++;
+    else if (c === "}" && --depth === 0) break;
+  }
+  const data = JSON.parse(html.slice(start, i + 1));
+  if (!Array.isArray(data.days)) throw new Error("DUTY_DATA 형식이 예상과 달라요");
+  const pm = /발행\s*시각\s*[:：]\s*([0-9]{4}-[0-9]{2}-[0-9]{2}\s+[0-9]{1,2}:[0-9]{2})/.exec(html.replace(/<[^>]+>/g, " "));
+  return { data, published: pm ? pm[1] : "" };
+}
+function loadCache() {
+  const c = store.json("dangjik.cache", null);
+  if (c && c.data && Array.isArray(c.data.days)) { setData(c.data, c.published); lastFetch = c.fetchedAt || 0; return true; }
+  return false;
+}
+/* 내 당직 변경 감지: 지난번 받은 내 당직과 비교 */
+function detectChanges() {
+  if (!S.me || !DUTY.days.length) return;
+  const ts = ymd(today());
+  const key = "dangjik.sig." + S.me;
+  const cur = myDuties().filter(x => x.date >= ts).map(x => x.date + "|" + x.slot);
+  const prevRaw = store.get(key);
+  store.set(key, JSON.stringify(cur));
+  if (prevRaw == null) return;
+  const prev = JSON.parse(prevRaw).filter(k => k.split("|")[0] >= ts);
+  const added = cur.filter(k => !prev.includes(k)), removed = prev.filter(k => !cur.includes(k));
+  if (!added.length && !removed.length) return;
+  const pend = store.json("dangjik.changes", []);
+  pend.push({ at: Date.now(), who: S.me, added, removed });
+  store.set("dangjik.changes", JSON.stringify(pend.slice(-5)));
+  toast("내 당직이 변경됐어요");
+}
+async function refresh(manual) {
+  if (fetchState === "loading") return;
+  fetchState = "loading"; renderStatus();
+  loadWeather(manual);
+  try {
+    const ctl = new AbortController(); const to = setTimeout(() => ctl.abort(), 12000);
+    const res = await fetch(CFG.SOURCE_URL + "?t=" + Date.now(), { cache: "no-store", signal: ctl.signal });
+    clearTimeout(to);
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    const { data, published } = extractDutyData(await res.text());
+    const changed = JSON.stringify(data) !== JSON.stringify(DUTY);
+    setData(data, published); lastFetch = Date.now(); fetchState = "ok"; fetchErr = "";
+    store.set("dangjik.cache", JSON.stringify({ data, published, fetchedAt: lastFetch }));
+    if (S.me && !people[S.me]) S.me = "";
+    detectChanges();
+    renderAll();
+    if (manual) toast(changed ? "당직표를 새로 받았어요" : "이미 최신이에요");
+  } catch (e) {
+    fetchState = "err"; fetchErr = e.name === "AbortError" ? "시간 초과" : (e.message || "연결 실패");
+    renderStatus(); renderHero();
+    if (manual) toast("갱신 실패 · 저장본 표시 중");
+  }
+}
+
+/* ================= 날씨: 기상청(/api/weather, 네이버 날씨와 같은 동네예보) 우선 + Open-Meteo 보완 ================= */
+async function fetchOpenMeteo() {
+  const u = `https://api.open-meteo.com/v1/forecast?latitude=${CFG.LAT}&longitude=${CFG.LON}` +
+    `&current=temperature_2m,apparent_temperature,weather_code,is_day,wind_speed_10m` +
+    `&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max` +
+    `&hourly=temperature_2m,weather_code&timezone=Asia%2FSeoul&forecast_days=16`;
+  const j = await (await fetch(u)).json();
+  const daily = {}; j.daily.time.forEach((t, i) => daily[t] = { code: j.daily.weather_code[i], max: j.daily.temperature_2m_max[i], min: j.daily.temperature_2m_min[i], pop: j.daily.precipitation_probability_max[i] });
+  const hourly = {}; j.hourly.time.forEach((t, i) => hourly[t.slice(0,13)] = { temp: j.hourly.temperature_2m[i], code: j.hourly.weather_code[i] });
+  return { source: "open-meteo", cur: j.current, daily, hourly };
+}
+async function fetchKMA() {
+  if (!/^https?:$/.test(location.protocol)) throw new Error("no server");
+  const r = await fetch("api/weather", { cache: "no-store" });
+  if (!r.ok) throw new Error("kma " + r.status);
+  const j = await r.json(); if (j.source !== "kma") throw new Error("kma");
+  return j;
+}
+async function loadWeather(force) {
+  if (!force && WX && Date.now() - WX.at < 10 * 60000) { applyWeather(); return; }
+  const [k, o] = await Promise.allSettled([fetchKMA(), fetchOpenMeteo()]);
+  const kma = k.status === "fulfilled" ? k.value : null, om = o.status === "fulfilled" ? o.value : null;
+  if (kma || om) {
+    // 기상청 값이 있는 날짜/시각은 기상청, 나머지(3일 이후 등)는 Open-Meteo로 채움
+    WX = { at: Date.now(), source: kma ? "기상청" : "Open-Meteo",
+      cur: kma ? kma.cur : om.cur,
+      daily: { ...(om ? om.daily : {}), ...(kma ? kma.daily : {}) },
+      hourly: { ...(om ? om.hourly : {}), ...(kma ? kma.hourly : {}) } };
+    store.set("dangjik.wx", JSON.stringify(WX));
+  }
+  applyWeather();
+}
+const wxT = (o) => (o && o.t) || wmo(o && (o.code ?? o.weather_code)).t;
+const wxDay = (date) => WX && WX.daily && WX.daily[date];
+const wxHour = (date, hm) => WX && WX.hourly && WX.hourly[`${date}T${hm.slice(0,2)}`];
+const T = (v) => v == null ? "-" : `${Math.round(v)}°`;
+function applyWeather() {
+  const p = $("#wxPill");
+  if (WX && WX.cur) {
+    const w = wmo(WX.cur.weather_code);
+    p.innerHTML = `${wxIcon(w.k, WX.cur.is_day)}${T(WX.cur.temperature_2m)} <span>${CFG.PLACE} ${esc(wxT(WX.cur))}</span>`;
+    p.title = `체감 ${T(WX.cur.apparent_temperature)} · 풍속 ${Math.round(WX.cur.wind_speed_10m ?? 0)}km/h`;
+    p.classList.remove("hidden");
+  }
+  renderHero(); renderUpcoming(); renderSel();
+  FX.update();
+}
+
+/* ================= 하늘 그림 ================= */
+function skySVG(slot, kind) {
+  const wet = ["rain","drizzle","storm"].includes(kind), snow = kind === "snow", grey = wet || snow || kind === "cloud" || kind === "fog";
+  const pal = slot === "night"
+    ? (grey ? ["#0d1230","#232a52","#3b4170"] : ["#070b26","#1c1f5e","#4b3c8c"])
+    : (grey ? ["#5d6b9a","#9aa3c4","#d9c9c2"] : ["#4152d8","#ff8f6b","#ffd08a"]);
+  let s = `<svg viewBox="0 0 400 260" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="sk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${pal[0]}"/><stop offset=".62" stop-color="${pal[1]}"/><stop offset="1" stop-color="${pal[2]}"/></linearGradient>
+    <radialGradient id="glow" cx=".72" cy=".78" r=".5"><stop offset="0" stop-color="${slot === "night" ? "#8b7cff" : "#fff3c4"}" stop-opacity="${grey ? .25 : .7}"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs>
+    <rect width="400" height="260" fill="url(#sk)"/><rect width="400" height="260" fill="url(#glow)"/>`;
+  if (slot === "night") {
+    if (!grey) for (let i = 0; i < 46; i++) { const x = (i * 97) % 400, y = (i * 53) % 170, r = (i % 5 === 0) ? 1.6 : .8; s += `<circle cx="${x}" cy="${y}" r="${r}" fill="#fff" opacity="${.35 + (i % 4) * .15}"/>`; }
+    s += `<circle cx="300" cy="74" r="26" fill="#fff4cf" opacity="${grey ? .35 : 1}"/><circle cx="312" cy="66" r="24" fill="${pal[0]}" opacity="${grey ? .35 : 1}"/>`;
+  } else {
+    s += `<circle cx="290" cy="212" r="46" fill="#fff1b8" opacity="${grey ? .35 : .95}"/><circle cx="290" cy="212" r="70" fill="#ffe08a" opacity="${grey ? .1 : .25}"/>`;
+  }
+  // 도시 실루엣 (여의도 스카이라인 느낌)
+  const sil = slot === "night" ? "#060920" : (grey ? "#3e4668" : "#3a2f6e");
+  s += `<path d="M0 260V214h22v-18h16v24h14v-40h20v40h10v-58l16-10v68h14v-30h22v30h12v-74h10v-14h8v14h10v74h16v-44h20v44h12v-24h18v24h14v-62l18-12 18 12v62h12v-36h22v36h12v-20h20v66z" fill="${sil}" opacity=".92"/>`;
+  if (slot === "night") for (let i = 0; i < 26; i++) s += `<rect x="${20 + (i * 37) % 360}" y="${200 + (i * 13) % 40}" width="3" height="3" fill="#ffd77a" opacity="${.4 + (i % 3) * .2}"/>`;
+  if (grey) s += `<g fill="#fff" opacity="${slot === "night" ? .08 : .28}"><ellipse cx="80" cy="60" rx="110" ry="30"/><ellipse cx="300" cy="40" rx="140" ry="34"/><ellipse cx="200" cy="96" rx="120" ry="22"/></g>`;
+  return s + `</svg>`;
+}
+
+/* ================= 렌더: 홈 ================= */
+function renderHeader() {
+  const t = new Date();
+  $("#todayTxt").textContent = `${t.getMonth()+1}월 ${t.getDate()}일 (${DOW[t.getDay()]})`;
+  $("#meAv").textContent = S.me ? S.me.slice(-2, -1) || S.me[0] : "?";
+  $("#meName").textContent = S.me || "선택";
+}
+function renderStatus() {
+  const el = $("#status");
+  $("#refreshBtn").classList.toggle("spin", fetchState === "loading");
+  const hm = (t) => { const d = new Date(t); return `${d.getMonth()+1}/${d.getDate()} ${pad(d.getHours())}:${pad(d.getMinutes())}`; };
+  el.classList.toggle("err", fetchState === "err");
+  if (fetchState === "loading" && !DUTY.days.length) el.textContent = "원본 사이트에서 가져오는 중…";
+  else if (fetchState === "err") el.innerHTML = `갱신 실패(${esc(fetchErr)})${lastFetch ? " · " + hm(lastFetch) + " 저장본" : ""} · <button id="retryBtn">다시 시도</button>`;
+  else el.textContent = lastFetch ? `${hm(lastFetch)} 갱신${PUBLISHED_AT ? " · 원본 발행 " + PUBLISHED_AT : ""}` : "";
+}
+function renderAlert() {
+  const box = $("#alertBox"); const list = store.json("dangjik.changes", []).filter(c => c.who === S.me);
+  if (!list.length) { box.classList.add("hidden"); return; }
+  const fmt = (k) => { const [d, s] = k.split("|"); const x = parse(d); return `${x.getMonth()+1}/${x.getDate()}(${DOW[x.getDay()]}) ${SHIFT[s].label}`; };
+  const items = list.flatMap(c => [...c.added.map(k => `<li class="add">추가 · ${fmt(k)}</li>`), ...c.removed.map(k => `<li class="del">${fmt(k)}</li>`)]);
+  box.innerHTML = `<b>당직표에서 내 일정이 바뀌었어요</b><ul>${items.join("")}</ul><button class="link" id="ackChanges">확인했어요</button>`;
+  box.classList.remove("hidden");
+}
+function renderHero() {
+  const sky = $("#heroSky"), inn = $("#heroIn"); const ts = ymd(today());
+  if (!DUTY.days.length) {
+    sky.innerHTML = skySVG("dawn", "cloud");
+    inn.innerHTML = `<div class="who"><span>${esc(S.me || "당직표")}</span></div><div class="dd" style="font-size:34px;letter-spacing:-1px">${fetchState === "err" ? "불러오지 못했어요" : "불러오는 중…"}</div><div class="sub">원본 사이트에서 당직표를 가져오고 있어요</div>`;
+    return;
+  }
+  if (!S.me) {
+    sky.innerHTML = skySVG("dawn", "clear");
+    inn.innerHTML = `<div class="who"><span>시작하기</span></div><div class="dd" style="font-size:36px;letter-spacing:-1px">누구 기준으로 볼까요?</div><button class="cta" data-open="me">이름 선택하기</button>`;
+    return;
+  }
+  const all = myDuties(); const next = all.find(x => x.date >= ts);
+  const monthCnt = all.filter(x => x.date.slice(0,7) === ts.slice(0,7)).length;
+  if (!next) { sky.innerHTML = skySVG("night", "clear"); inn.innerHTML = `<div class="who"><span>${esc(S.me)} · ${esc(people[S.me])}</span></div><div class="dd" style="font-size:34px">예정된 당직 없음</div>`; return; }
+  const sh = SHIFT[next.slot], dd = diffDays(next.date, ts);
+  const wd = wxDay(next.date), wh = wxHour(next.date, sh.start);
+  const kind = wd ? wmo(wd.code).k : "clear";
+  sky.innerHTML = skySVG(next.slot, kind);
+  const other = dateMap[next.date][next.slot === "dawn" ? "night" : "dawn"];
+  inn.innerHTML = `<div class="who"><span>${esc(S.me)} · ${esc(people[S.me])}</span><span>이번 달 ${monthCnt}회</span></div>
+    <div class="dd">${ddTxt(dd)}</div>
+    <div class="when">${fmtMD(next.date).replace(/요일$/, "")} · ${sh.label}근무${next.locked ? '<span class="tagw">확정</span>' : ""}</div>
+    <div class="sub">${sh.start} – ${sh.end} · 같이 ${esc(other.name || "공석")}</div>
+    ${wd ? `<div class="wx">${wxIcon(kind, next.slot === "dawn" ? 1 : 0)}<b>${wh ? T(wh.temp) : T(wd.max)}</b>${sh.start} 기준 · ${esc(wxT(wd))}${wd.pop ? ` ${wd.pop}%` : ""}</div>` : ""}`;
+}
+function renderUpcoming() {
+  const card = $("#upCard"); card.classList.toggle("hidden", !S.me || !DUTY.days.length);
+  if (!S.me) return;
+  const ts = ymd(today()); const up = myDuties().filter(x => x.date >= ts).slice(1, 6);
+  $("#upTitle").textContent = "그다음 당직";
+  $("#upList").innerHTML = up.length ? up.map(x => {
+    const d = parse(x.date), sh = SHIFT[x.slot], wd = wxDay(x.date);
+    const other = dateMap[x.date][x.slot === "dawn" ? "night" : "dawn"];
+    return `<div class="row"><div class="dt"><b>${d.getDate()}</b><span>${d.getMonth()+1}월 ${DOW[d.getDay()]}</span></div>
+      <div class="bd"><div class="t"><span class="pill ${x.slot}">${sh.label}</span>${sh.start}–${sh.end}${x.locked ? '<span class="lock">확정</span>' : ""}</div><div class="s">같이 ${esc(other.name || "공석")}</div></div>
+      ${wd ? `<div class="mwx">${wxIcon(wmo(wd.code).k)}${T(wd.min)}/${T(wd.max)}</div>` : `<span class="pill" style="background:var(--card-2);color:var(--sub)">${ddTxt(diffDays(x.date, ts))}</span>`}</div>`;
+  }).join("") : `<div class="empty">이후 예정된 당직이 없어요</div>`;
+}
+function tile(d, s) {
+  const c = d ? d[s] : null, sh = SHIFT[s], mine = c && c.name && c.name === S.me;
+  return `<div class="tile ${s} ${mine ? "me" : ""}"><div class="k">${SVG_SHIFT[s]}${sh.label} ${sh.start}–${sh.end}</div>
+    <div class="n">${c && c.name ? esc(c.name) : "—"}${c && c.locked ? '<span class="lock">확정</span>' : ""}</div><div class="d">${c && c.dept ? esc(c.dept) : "&nbsp;"}</div></div>`;
+}
+function renderDay() {
+  const t = today(); t.setDate(t.getDate() + S.dayOff);
+  const ds = ymd(t), d = dateMap[ds], hol = holMap[ds];
+  $("#dayLabel").textContent = `${["어제","오늘","내일"][S.dayOff+1]} · ${t.getMonth()+1}/${t.getDate()} ${DOW[t.getDay()]}`;
+  document.querySelectorAll("[data-off]").forEach(b => b.classList.toggle("on", +b.dataset.off === S.dayOff));
+  $("#dayBox").innerHTML = d ? `<div class="tiles">${tile(d,"dawn")}${tile(d,"night")}</div>`
+    : `<div class="empty">${hol ? esc(hol) + " · " : ""}${[0,6].includes(t.getDay()) || hol ? "쉬는 날이에요" : "등록된 당직이 없어요"}</div>`;
+}
+function renderWeek() {
+  const t = today(), ts = ymd(t); const mon = new Date(t); mon.setDate(t.getDate() - ((t.getDay()+6)%7));
+  let h = "";
+  for (let i = 0; i < 7; i++) {
+    const d = new Date(mon); d.setDate(mon.getDate()+i); const ds = ymd(d), r = dateMap[ds], hol = holMap[ds];
+    if (!r && !hol) continue;
+    const body = r ? ["dawn","night"].map(s => { const c = r[s]; return `<span class="who-${s[0]} ${c.name && c.name === S.me ? "m" : ""}">${SVG_SHIFT[s]}${esc(c.name || "공석")}</span>`; }).join("")
+      : `<span style="color:var(--sun)">${esc(hol)}</span>`;
+    h += `<div class="row ${ds < ts ? "past" : ""}"><div class="dt ${hol ? "sun" : ""}"><b>${d.getDate()}</b><span>${DOW[d.getDay()]}${ds === ts ? " · 오늘" : ""}</span></div><div class="bd"><div class="t">${body}</div></div></div>`;
+  }
+  $("#weekList").innerHTML = h || `<div class="empty">이번 주 당직 정보가 없어요</div>`;
+}
+
+/* ================= 렌더: 캘린더 (당직 + 내 일정) ================= */
+const evOn = (ds) => EV.filter(e => e.date === ds).sort((a,b) => (a.allDay ? "" : a.start).localeCompare(b.allDay ? "" : b.start));
+function renderCal() {
+  const { y, m } = S.cal, ts = ymd(today());
+  $("#calTitle").textContent = `${y}년 ${m+1}월`;
+  document.querySelectorAll("[data-mode]").forEach(b => b.classList.toggle("on", b.dataset.mode === S.calMode));
+  let h = DOW.map((d,i) => `<div class="dow ${i===0?"sun":""} ${i===6?"sat":""}">${d}</div>`).join("");
+  const first = new Date(y, m, 1), startD = new Date(first); startD.setDate(1 - first.getDay());
+  const weeks = Math.ceil((first.getDay() + new Date(y, m+1, 0).getDate()) / 7);
+  for (let i = 0; i < weeks * 7; i++) {
+    const d = new Date(startD); d.setDate(startD.getDate() + i);
+    const ds = ymd(d), dw = d.getDay(), r = dateMap[ds], hol = holMap[ds], out = d.getMonth() !== m;
+    let inner = `<span class="n">${d.getDate()}</span>`, lines = 0;
+    if (hol && !out) { inner += `<span class="hn">${esc(hol)}</span>`; lines++; }
+    if (r) ["dawn","night"].forEach(s => { const c = r[s], mine = S.me && c.name === S.me;
+      if (S.calMode === "mine" ? mine : true) { inner += `<span class="ch ${s} ${mine ? "me" : (S.me && S.calMode === "all" ? "dim" : "")}">${S.calMode === "mine" ? SHIFT[s].label + " 당직" : esc(c.name || "공석")}</span>`; lines++; } });
+    const evs = evOn(ds), room = Math.max(0, 3 - lines);
+    evs.slice(0, room).forEach(e => inner += `<span class="ch ev" style="--c:${e.color}">${esc(e.title)}</span>`);
+    if (evs.length > room) inner += `<span class="more">+${evs.length - room}</span>`;
+    const cls = ["cell", dw===0?"sun":"", dw===6?"sat":"", hol?"hol":"", ds===ts?"today":"", ds===S.sel?"sel":"", out?"out":""].join(" ");
+    h += `<button class="${cls}" data-date="${ds}">${inner}</button>`;
+  }
+  $("#calGrid").innerHTML = h;
+  renderSel();
+}
+function renderSel() {
+  const card = $("#selCard"); if (!card) return;
+  const ds = S.sel || ymd(today()), r = dateMap[ds], hol = holMap[ds], wd = wxDay(ds), evs = evOn(ds);
+  card.innerHTML = `<div class="selh"><div class="d"><b>${fmtMD(ds)}</b><span>${hol ? esc(hol) + " · " : ""}${wd ? `${esc(wxT(wd))} ${T(wd.min)} / ${T(wd.max)}${wd.pop ? ` · 강수 ${wd.pop}%` : ""}` : "날씨 예보 범위 밖"}</span></div>
+      <button class="addbtn" data-newev="${ds}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>일정</button></div>
+    ${r ? `<div class="tiles">${tile(r,"dawn")}${tile(r,"night")}</div>` : ""}
+    ${evs.map(e => `<button class="ev-row" data-editev="${e.id}" style="--c:${e.color}"><span class="bar"></span><span><span class="t">${esc(e.title)}</span><br><span class="s">${e.allDay ? "종일" : `${e.start} – ${e.end || ""}`}${e.memo ? " · " + esc(e.memo) : ""}</span></span></button>`).join("")}
+    ${!r && !evs.length ? `<div class="empty" style="padding:6px 0">일정이 없어요</div>` : ""}`;
+}
+function shiftMonth(o, delta) { let m = o.m + delta, y = o.y; if (m < 0) { m = 11; y--; } if (m > 11) { m = 0; y++; } o.y = y; o.m = m; }
+
+/* ================= 개인 일정 편집 ================= */
+const saveEvents = () => store.set("dangjik.events", JSON.stringify(EV));
+function openEvent(ev) {
+  const e = ev || { id: "", title: "", date: S.sel || ymd(today()), allDay: true, start: "09:00", end: "10:00", color: EV_COLORS[0], memo: "" };
+  sheet(`<div class="grab"></div><h3>${ev ? "일정 수정" : "새 일정"}</h3><p>이 기기에만 저장돼요. 당직과 함께 캘린더에 표시돼요.</p>
+    <form id="evForm">
+      <label class="f"><span>제목</span><input name="title" required maxlength="60" value="${esc(e.title)}" placeholder="예: 병원, 회식, 휴가"></label>
+      <label class="f"><span>날짜</span><input type="date" name="date" required value="${e.date}"></label>
+      <label class="chk"><input type="checkbox" name="allDay" ${e.allDay ? "checked" : ""}>종일</label>
+      <div class="f2" id="timeBox" ${e.allDay ? 'style="display:none"' : ""}>
+        <label class="f"><span>시작</span><input type="time" name="start" value="${e.start}"></label>
+        <label class="f"><span>종료</span><input type="time" name="end" value="${e.end}"></label>
+      </div>
+      <div class="f"><span>색</span><div class="colors">${EV_COLORS.map(c => `<button type="button" data-color="${c}" style="--c:${c}" class="${c === e.color ? "on" : ""}" aria-label="색 ${c}"></button>`).join("")}</div></div>
+      <label class="f"><span>메모</span><textarea name="memo" rows="2" maxlength="200">${esc(e.memo)}</textarea></label>
+      <button class="btn" type="submit">저장</button>
+      ${ev ? `<button class="btn danger" type="button" id="delEv">삭제</button>` : `<button class="btn ghost" type="button" data-close>취소</button>`}
+    </form>`);
+  let color = e.color;
+  const f = $("#evForm");
+  f.allDay.addEventListener("change", () => $("#timeBox").style.display = f.allDay.checked ? "none" : "");
+  f.querySelectorAll("[data-color]").forEach(b => b.addEventListener("click", () => { color = b.dataset.color; f.querySelectorAll("[data-color]").forEach(x => x.classList.toggle("on", x === b)); }));
+  f.addEventListener("submit", (x) => {
+    x.preventDefault();
+    const rec = { id: e.id || ("e" + Date.now().toString(36) + Math.random().toString(36).slice(2,6)), title: f.title.value.trim(), date: f.date.value,
+      allDay: f.allDay.checked, start: f.start.value || "09:00", end: f.end.value || "", color, memo: f.memo.value.trim() };
+    if (!rec.title || !rec.date) return;
+    EV = EV.filter(z => z.id !== rec.id).concat(rec); saveEvents();
+    S.sel = rec.date; const d = parse(rec.date); S.cal = { y: d.getFullYear(), m: d.getMonth() };
+    closeSheet(); renderCal(); toast(ev ? "수정했어요" : "일정을 추가했어요");
+  });
+  const del = $("#delEv"); if (del) del.addEventListener("click", () => { EV = EV.filter(z => z.id !== e.id); saveEvents(); closeSheet(); renderCal(); toast("삭제했어요"); });
+}
+
+/* ================= 내 당직 / 내보내기 ================= */
+function renderDuty() {
+  const list = $("#mineList"), ts = ymd(today());
+  $("#icsBtn").disabled = !S.me;
+  if (!S.me) { list.innerHTML = `<div class="empty">먼저 이름을 선택해 주세요</div>`; return; }
+  const all = myDuties(), items = all.filter(x => S.showPast || x.date >= ts);
+  $("#mineTitle").textContent = `${S.me} 님 당직 · 남은 ${all.filter(x => x.date >= ts).length}회`;
+  $("#pastToggle").textContent = S.showPast ? "지난 일정 숨김" : "지난 일정";
+  let h = "", lm = "";
+  items.forEach(x => {
+    const d = parse(x.date), mo = x.date.slice(0,7), sh = SHIFT[x.slot], dd = diffDays(x.date, ts);
+    if (mo !== lm) { h += `<div class="mon">${d.getFullYear()}년 ${d.getMonth()+1}월</div>`; lm = mo; }
+    h += `<div class="row ${dd < 0 ? "past" : ""}"><div class="dt"><b>${d.getDate()}</b><span>${DOW[d.getDay()]}</span></div>
+      <div class="bd"><div class="t"><span class="pill ${x.slot}">${sh.label}</span>${sh.start}–${sh.end}${x.locked ? '<span class="lock">확정</span>' : ""}</div></div>
+      <span class="pill ${dd === 0 ? "today" : ""}" style="${dd === 0 ? "" : "background:var(--card-2);color:var(--sub)"}">${ddTxt(dd)}</span></div>`;
+  });
+  list.innerHTML = h || `<div class="empty">예정된 당직이 없어요</div>`;
+}
+function buildICS() {
+  const ts = ymd(today());
+  const utc = (date, hm) => { const [y,mo,d] = date.split("-").map(Number); const [h,mi] = hm.split(":").map(Number); const u = new Date(Date.UTC(y, mo-1, d, h - 9, mi));
+    return `${u.getUTCFullYear()}${pad(u.getUTCMonth()+1)}${pad(u.getUTCDate())}T${pad(u.getUTCHours())}${pad(u.getUTCMinutes())}00Z`; };
+  const icsEsc = (s) => String(s).replace(/[\\;,]/g, m => "\\" + m).replace(/\n/g, "\\n");
+  const n = new Date(), stamp = utc(ymd(n), `${pad(n.getHours())}:${pad(n.getMinutes())}`);
+  const L = ["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//dangjik-app//KO","CALSCALE:GREGORIAN","METHOD:PUBLISH",`X-WR-CALNAME:당직표 (${S.me})`];
+  myDuties().filter(x => x.date >= ts).forEach(x => { const sh = SHIFT[x.slot];
+    L.push("BEGIN:VEVENT", `UID:duty-${x.date}-${x.slot}@dangjik-app`, `DTSTAMP:${stamp}`, `DTSTART:${utc(x.date, sh.start)}`, `DTEND:${utc(x.date, sh.end)}`,
+      `SUMMARY:${sh.label} 당직`, `DESCRIPTION:${sh.label}근무 ${sh.start}~${sh.end}`,
+      "BEGIN:VALARM","ACTION:DISPLAY","DESCRIPTION:내일 당직",`TRIGGER:-PT${x.slot === "dawn" ? "10H30M" : "17H"}`,"END:VALARM","END:VEVENT"); });
+  EV.filter(e => e.date >= ts).forEach(e => {
+    L.push("BEGIN:VEVENT", `UID:${e.id}@dangjik-app`, `DTSTAMP:${stamp}`);
+    if (e.allDay) { const nx = parse(e.date); nx.setDate(nx.getDate()+1); L.push(`DTSTART;VALUE=DATE:${e.date.replace(/-/g,"")}`, `DTEND;VALUE=DATE:${ymd(nx).replace(/-/g,"")}`); }
+    else L.push(`DTSTART:${utc(e.date, e.start)}`, `DTEND:${utc(e.date, e.end && e.end > e.start ? e.end : e.start)}`);
+    L.push(`SUMMARY:${icsEsc(e.title)}`); if (e.memo) L.push(`DESCRIPTION:${icsEsc(e.memo)}`); L.push("END:VEVENT");
+  });
+  L.push("END:VCALENDAR"); return L.join("\r\n");
+}
+function downloadICS() {
+  if (!S.me) return;
+  const url = URL.createObjectURL(new Blob([buildICS()], { type: "text/calendar;charset=utf-8" }));
+  const a = document.createElement("a"); a.href = url; a.download = `당직표_${S.me}.ics`; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 4000); toast("캘린더 파일을 받았어요");
+}
+
+/* ================= 통계 ================= */
+function renderStats() {
+  const { y, m } = S.stat, key = `${y}-${pad(m+1)}`;
+  $("#statTitle").textContent = `${y}년 ${m+1}월`;
+  const cnt = Object.fromEntries(names.map(n => [n, { dawn: 0, night: 0 }]));
+  DUTY.days.filter(d => d.date.startsWith(key)).forEach(d => ["dawn","night"].forEach(s => { if (d[s].name && cnt[d[s].name]) cnt[d[s].name][s]++; }));
+  const rows = names.map(n => ({ n, ...cnt[n], t: cnt[n].dawn + cnt[n].night })).sort((a,b) => b.t - a.t || a.n.localeCompare(b.n, "ko"));
+  const max = Math.max(1, ...rows.map(r => r.t));
+  $("#statBox").innerHTML = rows.some(r => r.t) ? rows.map(r => `<div class="bar-row ${r.n === S.me ? "mine" : ""}"><span class="nm">${esc(r.n)}</span>
+    <span class="bar"><i style="width:${r.dawn/max*100}%;background:linear-gradient(90deg,var(--dawn),var(--dawn-2))"></i><i style="width:${r.night/max*100}%;background:linear-gradient(90deg,var(--night),var(--night-2))"></i></span><span class="ct">${r.t}</span></div>`).join("")
+    : `<div class="empty">이 달 당직 데이터가 없어요</div>`;
+}
+
+/* ================= 공통 ================= */
+function renderAll() {
+  renderHeader(); renderStatus(); renderAlert(); renderHero(); renderUpcoming(); renderDay(); renderWeek(); renderCal(); renderDuty(); renderStats();
+  const r = DUTY.days.length ? `${DUTY.days[0].date.replace(/-/g,".")} ~ ${DUTY.days.at(-1).date.replace(/-/g,".")}` : "-";
+  $("#foot").innerHTML = `원본 게시 범위 ${esc(r)} · 날씨 ${esc((WX && WX.source) || "-")}(${CFG.PLACE})<br>조회 전용입니다. 당직 변경·교환은 내부 당직표 시스템에서 하세요.`;
+}
+function setTab(t) {
+  S.tab = t; ["home","cal","duty","stats"].forEach(k => $("#tab-"+k).classList.toggle("hidden", k !== t));
+  document.querySelectorAll("nav.tabs button").forEach(b => b.classList.toggle("on", b.dataset.tab === t));
+  window.scrollTo({ top: 0 });
+}
+function sheet(html) { $("#sheetBody").innerHTML = html; $("#sheet").classList.remove("hidden"); }
+function closeSheet() { $("#sheet").classList.add("hidden"); }
+const isStandalone = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+let deferredInstall = null;
+function openMe() {
+  sheet(`<div class="grab"></div><h3>누구 기준으로 볼까요?</h3><p>선택한 사람의 당직이 강조되고 캘린더에 자동으로 들어가요.</p>
+    <div class="names">${names.map(n => `<button data-name="${esc(n)}" class="${n === S.me ? "on" : ""}">${esc(n)}<small>${esc(people[n])}</small></button>`).join("")}</div>
+    <div class="sec">날씨 효과</div>
+    <div class="seg" style="display:inline-flex">${[["auto","실제 날씨"],["rain","비"],["snow","눈"],["off","끄기"]].map(([k,l]) => `<button data-fx="${k}" class="${S.fx === k ? "on" : ""}">${l}</button>`).join("")}</div>
+    <div class="sec">앱으로 쓰기</div>
+    <div class="tip">${isStandalone() ? "앱으로 실행 중이에요." : isIOS ? "Safari 아래쪽 <b>공유 버튼</b> → <b>홈 화면에 추가</b>" : "Chrome <b>⋮ 메뉴</b> → <b>앱 설치</b> 또는 <b>홈 화면에 추가</b>"}</div>
+    ${deferredInstall ? `<button class="btn" id="installBtn">홈 화면에 설치</button>` : ""}
+    <button class="btn ghost" data-close>닫기</button>`);
+}
+function setMe(n) { S.me = n; store.set("dangjik.me", n); detectChanges(); closeSheet(); renderAll(); toast(`${n} 님 기준으로 볼게요`); }
+
+document.addEventListener("click", (e) => {
+  if (e.target.id === "sheet") return closeSheet();
+  const t = e.target.closest("button, [data-open]"); if (!t) return;
+  if (t.hasAttribute("data-close")) return closeSheet();
+  if (t.dataset.open === "me" || t.id === "meBtn") return openMe();
+  if (t.dataset.tab) return setTab(t.dataset.tab);
+  if (t.dataset.off !== undefined) { S.dayOff = +t.dataset.off; return renderDay(); }
+  if (t.dataset.name !== undefined) return setMe(t.dataset.name);
+  if (t.dataset.mode) { S.calMode = t.dataset.mode; store.set("dangjik.calMode", S.calMode); return renderCal(); }
+  if (t.dataset.fx) { S.fx = t.dataset.fx; store.set("dangjik.fx", S.fx); document.querySelectorAll("[data-fx]").forEach(b => b.classList.toggle("on", b === t)); return FX.update(); }
+  if (t.dataset.date) { S.sel = t.dataset.date; const d = parse(S.sel); if (d.getMonth() !== S.cal.m) S.cal = { y: d.getFullYear(), m: d.getMonth() }; return renderCal(); }
+  if (t.dataset.newev) return openEvent(null);
+  if (t.dataset.editev) return openEvent(EV.find(x => x.id === t.dataset.editev));
+  switch (t.id) {
+    case "refreshBtn": return refresh(true);
+    case "retryBtn": return refresh(true);
+    case "ackChanges": { const rest = store.json("dangjik.changes", []).filter(c => c.who !== S.me); store.set("dangjik.changes", JSON.stringify(rest)); return renderAlert(); }
+    case "prevM": shiftMonth(S.cal, -1); return renderCal();
+    case "nextM": shiftMonth(S.cal, 1); return renderCal();
+    case "todayM": { const n = new Date(); S.cal = { y: n.getFullYear(), m: n.getMonth() }; S.sel = ymd(n); return renderCal(); }
+    case "sPrev": shiftMonth(S.stat, -1); return renderStats();
+    case "sNext": shiftMonth(S.stat, 1); return renderStats();
+    case "pastToggle": S.showPast = !S.showPast; return renderDuty();
+    case "icsBtn": return downloadICS();
+    case "installBtn": if (deferredInstall) { deferredInstall.prompt(); deferredInstall = null; closeSheet(); } return;
+  }
+});
+
+/* 캘린더 스와이프 + 당겨서 새로고침 */
+{
+  let x0 = null, y0 = null, onGrid = false, pull = false, dy = 0; const p = $("#ptr");
+  document.addEventListener("touchstart", e => {
+    if (!$("#sheet").classList.contains("hidden")) return;
+    x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; onGrid = $("#calGrid").contains(e.target); pull = window.scrollY <= 0; dy = 0;
+  }, { passive: true });
+  document.addEventListener("touchmove", e => {
+    if (y0 === null || !pull) return; dy = e.touches[0].clientY - y0;
+    if (dy <= 0 || window.scrollY > 0) { p.style.opacity = 0; return; }
+    const k = Math.min(dy, 120); p.style.transform = `translateY(${k/3 - 10}px)`; p.style.opacity = Math.min(1, k/80);
+    p.textContent = k >= 90 ? "놓으면 새로고침" : "아래로 당겨서 새로고침";
+  }, { passive: true });
+  document.addEventListener("touchend", e => {
+    if (y0 === null) return;
+    const dx = e.changedTouches[0].clientX - x0, ddy = e.changedTouches[0].clientY - y0;
+    if (onGrid && Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(ddy) * 1.5) { shiftMonth(S.cal, dx < 0 ? 1 : -1); renderCal(); }
+    else if (pull && dy >= 90 && window.scrollY <= 0) refresh(true);
+    x0 = y0 = null; dy = 0; p.style.opacity = 0; p.style.transform = "translateY(-40px)";
+  }, { passive: true });
+}
+
+/* ================= 날씨 효과 (비 / 눈 / 번개) ================= */
+const FX = (() => {
+  const cv = $("#wxCanvas"), ctx = cv.getContext("2d"), flash = $("#flash");
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)");
+  let mode = "none", parts = [], splashes = [], raf = 0, W = 0, H = 0, dpr = 1, wind = 0, intensity = 1, nextBolt = 0, last = 0;
+  const resize = () => { dpr = Math.min(2, devicePixelRatio || 1); W = innerWidth; H = innerHeight; cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); };
+  addEventListener("resize", resize); resize();
+  const rnd = (a, b) => a + Math.random() * (b - a);
+  function spawnRain(init) {
+    const z = Math.random();                       // 0=멀리 1=가까이
+    return { x: rnd(-W * .2, W * 1.1), y: init ? rnd(-H, H) : rnd(-H * .3, -20), z,
+      len: 10 + z * 26, sp: 9 + z * 16, w: .6 + z * 1.4, a: .12 + z * .35 };
+  }
+  function spawnSnow(init) {
+    const z = Math.random();
+    return { x: rnd(0, W), y: init ? rnd(-H, H) : rnd(-60, -10), z, r: .8 + z * z * 3.6, sp: .35 + z * 1.3,
+      ph: rnd(0, 6.28), sw: rnd(.4, 1.4), a: .35 + z * .55 };
+  }
+  function target() {
+    if (reduce.matches || S.fx === "off") return { m: "none" };
+    if (S.fx === "rain") return { m: "rain", i: 1, storm: false, wind: 8 };
+    if (S.fx === "snow") return { m: "snow", i: 1, wind: 4 };
+    if (!WX || !WX.cur) return { m: "none" };
+    const c = WX.cur.weather_code, k = wmo(c).k, wnd = WX.cur.wind_speed_10m || 0;
+    if (k === "snow") return { m: "snow", i: c >= 75 || c === 86 ? 1.4 : c <= 71 ? .6 : 1, wind: wnd / 4 };
+    if (k === "rain" || k === "drizzle" || k === "storm") return { m: "rain", i: k === "drizzle" ? .45 : (c === 65 || c === 82 || k === "storm") ? 1.5 : 1, storm: k === "storm", wind: wnd / 3 };
+    return { m: "none" };
+  }
+  let storm = false;
+  function update() {
+    const t = target();
+    storm = !!t.storm; wind = Math.max(-14, Math.min(14, t.wind || 0)); intensity = t.i || 1;
+    if (t.m !== mode) {
+      mode = t.m; parts = []; splashes = [];
+      const n = mode === "rain" ? Math.round((W * H) / 5200 * intensity) : mode === "snow" ? Math.round((W * H) / 9000 * intensity) : 0;
+      for (let i = 0; i < n; i++) parts.push(mode === "rain" ? spawnRain(true) : spawnSnow(true));
+      cancelAnimationFrame(raf); ctx.clearRect(0, 0, W, H);
+      if (mode !== "none") { last = performance.now(); raf = requestAnimationFrame(loop); nextBolt = last + rnd(4000, 9000); }
+    }
+  }
+  function bolt(now) {
+    flash.style.transition = "none"; flash.style.opacity = .55;
+    requestAnimationFrame(() => { flash.style.transition = "opacity .6s ease-out"; flash.style.opacity = 0;
+      setTimeout(() => { flash.style.transition = "none"; flash.style.opacity = .3; requestAnimationFrame(() => { flash.style.transition = "opacity .9s"; flash.style.opacity = 0; }); }, 140); });
+    nextBolt = now + rnd(5000, 12000);
+  }
+  function loop(now) {
+    const dt = Math.min(2.5, (now - last) / 16.67); last = now;
+    if (document.hidden) { raf = requestAnimationFrame(loop); return; }
+    ctx.clearRect(0, 0, W, H);
+    if (mode === "rain") {
+      const slant = wind * .06;
+      ctx.lineCap = "round";
+      for (const p of parts) {
+        p.y += p.sp * dt; p.x += p.sp * slant * dt;
+        const g = ctx.createLinearGradient(p.x, p.y - p.len, p.x + slant * p.len, p.y);
+        g.addColorStop(0, "rgba(170,200,255,0)"); g.addColorStop(1, `rgba(190,215,255,${p.a})`);
+        ctx.strokeStyle = g; ctx.lineWidth = p.w;
+        ctx.beginPath(); ctx.moveTo(p.x - slant * p.len, p.y - p.len); ctx.lineTo(p.x, p.y); ctx.stroke();
+        const floor = H - 6 - (1 - p.z) * H * .25;
+        if (p.y > floor) {
+          if (p.z > .55 && Math.random() < .5) for (let k = 0; k < 2 + (p.z * 2 | 0); k++) splashes.push({ x: p.x, y: floor, vx: rnd(-1.6, 1.6) + slant, vy: rnd(-3.2, -1.2) * p.z, life: 1, r: .6 + p.z });
+          Object.assign(p, spawnRain(false));
+        }
+      }
+      for (let i = splashes.length - 1; i >= 0; i--) {
+        const s = splashes[i]; s.x += s.vx * dt; s.y += s.vy * dt; s.vy += .22 * dt; s.life -= .045 * dt;
+        if (s.life <= 0) { splashes.splice(i, 1); continue; }
+        ctx.fillStyle = `rgba(200,222,255,${s.life * .55})`; ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, 6.28); ctx.fill();
+      }
+      if (storm && now > nextBolt) bolt(now);
+    } else if (mode === "snow") {
+      for (const p of parts) {
+        p.ph += .018 * dt * p.sw; p.y += p.sp * dt; p.x += (Math.sin(p.ph) * .6 * p.sw + wind * .05 * p.z) * dt;
+        if (p.y > H + 10 || p.x < -20 || p.x > W + 20) Object.assign(p, spawnSnow(false));
+        const g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r * 1.8);
+        g.addColorStop(0, `rgba(255,255,255,${p.a})`); g.addColorStop(.55, `rgba(240,246,255,${p.a * .7})`); g.addColorStop(1, "rgba(235,242,255,0)");
+        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(p.x, p.y, p.r * 1.8, 0, 6.28); ctx.fill();
+      }
+    }
+    raf = requestAnimationFrame(loop);
+  }
+  reduce.addEventListener?.("change", update);
+  return { update };
+})();
+
+/* ================= 시작 / 자동 갱신 ================= */
+addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); deferredInstall = e; });
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) return;
+  renderAll();
+  if (Date.now() - lastFetch > CFG.AUTO_REFRESH_MIN * 60000) refresh(false);
+});
+addEventListener("online", () => refresh(false));
+setInterval(() => { if (!document.hidden) refresh(false); }, CFG.INTERVAL_MIN * 60000);
+if ("serviceWorker" in navigator && location.protocol === "https:") addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
+
+loadCache();
+renderAll();
+if (WX) applyWeather();
+refresh(false);
+}
+</script>
+</body>
+</html>
