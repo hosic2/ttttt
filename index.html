@@ -127,6 +127,13 @@ main{max-width:760px;margin:0 auto;padding:4px 16px calc(110px + var(--safe-b))}
 .hchart .ht{font-size:12px;font-weight:800;fill:var(--ink)}
 .hchart .hp{font-size:9.5px;font-weight:700;fill:#3b8fe8}
 .hchart .hh{font-size:11px;font-weight:600;fill:var(--sub)}
+.wchips{display:flex;gap:6px;overflow-x:auto;margin:4px -18px 6px;padding:0 18px;scrollbar-width:none}
+.wchips::-webkit-scrollbar{display:none}
+.wchip{flex:none;padding:6px 11px;border-radius:12px;background:var(--card-2);font-size:13px;font-weight:700;text-align:center;line-height:1.2}
+.wchip small{display:block;font-size:10px;color:var(--sub);font-weight:600}
+.wchip.on{background:var(--me);color:var(--me-ink)}.wchip.on small{color:inherit;opacity:.75}
+button.drow{width:100%;text-align:left;border-radius:12px;padding:6px 8px;margin:0 -8px;width:calc(100% + 16px)}
+button.drow.on{background:var(--card-2)}
 .drow{display:grid;grid-template-columns:44px 28px 34px 34px minmax(0,1fr) 34px;align-items:center;gap:6px;padding:6px 0;font-size:14px}
 .drow .dn{font-weight:700;line-height:1.1}.drow .dn small{display:block;font-size:10px;color:var(--sub);font-weight:600}
 .drow .di svg{width:26px;height:26px}
@@ -422,7 +429,7 @@ const S = {
   tab: "home", dayOff: 0,
   cal: { y: now0.getFullYear(), m: now0.getMonth() },
   stat: { y: now0.getFullYear(), m: now0.getMonth() },
-  sel: ymd(now0), showPast: false,
+  sel: ymd(now0), showPast: false, wxDay: null,
   calMode: store.get("dangjik.calMode") || "mine",
   fx: store.get("dangjik.fx") ?? "auto",   // auto | off | rain | snow
 };
@@ -663,8 +670,11 @@ function renderWeather() {
   card.classList.remove("hidden");
   const c = WX.cur, w = wmo(c.weather_code), obs = c.time ? c.time.slice(11, 16) : "";
   const ago = Math.round((Date.now() - WX.at) / 60000);
-  const now = new Date(); const hours = [];
-  for (let i = 0; i < 24; i++) { const d = new Date(now); d.setMinutes(0,0,0); d.setHours(now.getHours() + i);
+  const now = new Date(), tsd = ymd(today()); const hours = [];
+  const days = Object.keys(WX.daily || {}).filter(d => d >= tsd).sort().slice(0, 7).map(d => ({ d, ...WX.daily[d] }));
+  if (!S.wxDay || !days.some(x => x.d === S.wxDay)) S.wxDay = tsd;
+  const isToday = S.wxDay === tsd;
+  for (let i = 0; i < 24; i++) { const d = isToday ? new Date(now) : parse(S.wxDay); d.setMinutes(0,0,0); d.setHours(isToday ? now.getHours() + i : i);
     const key = `${ymd(d)}T${pad(d.getHours())}`; const h = WX.hourly && WX.hourly[key]; if (h) hours.push({ d, ...h }); }
   // 24시간 그래프 (SVG, 칸 너비 고정 + 가로 스크롤)
   const CW = 46, H = 150, top = 34, bot = 92, n = hours.length;
@@ -679,25 +689,30 @@ function renderWeather() {
       <path d="${area}" fill="url(#tg)"/>
       <polyline points="${pts}" fill="none" stroke="var(--dawn)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
       ${hours.map((h, i) => { const x = i * CW + CW / 2, yy = y(h.temp), pop = h.pop || 0;
-        return `<circle cx="${x}" cy="${yy}" r="${i === 0 ? 4.5 : 2.5}" fill="${i === 0 ? "var(--ink)" : "var(--dawn)"}"/>
+        return `<circle cx="${x}" cy="${yy}" r="${isToday && i === 0 ? 4.5 : 2.5}" fill="${isToday && i === 0 ? "var(--ink)" : "var(--dawn)"}"/>
           <text x="${x}" y="${yy - 9}" text-anchor="middle" class="ht">${Math.round(h.temp)}°</text>
           <rect x="${x - 9}" y="${H - 18 - pop * .32}" width="18" height="${pop * .32}" rx="3" fill="#4aa3ff" opacity="${pop ? .75 : 0}"/>
           ${pop >= 10 ? `<text x="${x}" y="${H - 22 - pop * .32}" text-anchor="middle" class="hp">${pop}%</text>` : ""}
-          <text x="${x}" y="${H - 4}" text-anchor="middle" class="hh">${i === 0 ? "지금" : h.d.getHours() + "시"}</text>`; }).join("")}
+          <text x="${x}" y="${H - 4}" text-anchor="middle" class="hh">${isToday && i === 0 ? "지금" : (!isToday || h.d.getHours() === 0 ? (h.d.getHours() === 0 && isToday ? (h.d.getMonth()+1) + "/" + h.d.getDate() : h.d.getHours() + "시") : h.d.getHours() + "시")}</text>`; }).join("")}
     </svg>`;
   }
   // 7일 동향
-  const days = Object.keys(WX.daily || {}).filter(d => d >= ymd(today())).sort().slice(0, 7).map(d => ({ d, ...WX.daily[d] }));
   const gmn = Math.min(...days.map(x => x.min)), gmx = Math.max(...days.map(x => x.max)), gr = Math.max(1, gmx - gmn);
   const daily = days.map((x, i) => { const dd = parse(x.d);
-    return `<div class="drow"><span class="dn">${i === 0 ? "오늘" : DOW[dd.getDay()]}<small>${dd.getMonth()+1}/${dd.getDate()}</small></span>
+    return `<button class="drow ${x.d === S.wxDay ? "on" : ""}" data-wxday="${x.d}"><span class="dn">${i === 0 ? "오늘" : DOW[dd.getDay()]}<small>${dd.getMonth()+1}/${dd.getDate()}</small></span>
       <span class="di">${wxIcon(wmo(x.code).k)}</span><span class="dp">${x.pop ? x.pop + "%" : ""}</span>
-      <span class="dmn">${T(x.min)}</span><span class="drg"><i style="left:${(x.min - gmn) / gr * 100}%;right:${(gmx - x.max) / gr * 100}%"></i></span><span class="dmx">${T(x.max)}</span></div>`; }).join("");
+      <span class="dmn">${T(x.min)}</span><span class="drg"><i style="left:${(x.min - gmn) / gr * 100}%;right:${(gmx - x.max) / gr * 100}%"></i></span><span class="dmx">${T(x.max)}</span></button>`; }).join("");
+  const chips = days.map((x, i) => { const dd = parse(x.d); return `<button class="wchip ${x.d === S.wxDay ? "on" : ""}" data-wxday="${x.d}">${i === 0 ? "오늘" : i === 1 ? "내일" : DOW[dd.getDay()]}<small>${dd.getMonth()+1}/${dd.getDate()}</small></button>`; }).join("");
+  const sd = parse(S.wxDay);
+  const oldHs = $("#hscroll"), keep = oldHs && renderWeather._day === S.wxDay ? oldHs.scrollLeft : null;
   card.innerHTML = `<div class="h"><b>${CFG.PLACE} 날씨</b><span class="obs">${obs ? obs + " 관측 · " : ""}${ago <= 0 ? "방금" : ago + "분 전"} 갱신</span></div>
     <div class="wnow">${wxIcon(w.k, c.is_day)}<div><div class="wt">${T(c.temperature_2m)}<span>${esc(wxT(c))}</span></div>
       <div class="wd">체감 ${T(c.apparent_temperature)}${c.relative_humidity_2m != null ? ` · 습도 ${c.relative_humidity_2m}%` : ""} · 바람 ${((c.wind_speed_10m || 0) / 3.6).toFixed(1)}m/s${c.precipitation ? ` · 강수 ${c.precipitation}mm` : ""}</div></div></div>
-    <div class="sec2">24시간</div><div class="hscroll">${chart}</div>
-    <div class="sec2">7일</div>${daily}`;
+    <div class="sec2">시간별 · ${isToday ? "지금부터 24시간" : `${sd.getMonth()+1}/${sd.getDate()}(${DOW[sd.getDay()]}) 0–23시`}</div>
+    <div class="wchips">${chips}</div><div class="hscroll" id="hscroll">${chart || '<div class="empty">시간별 예보가 없는 날이에요</div>'}</div>
+    <div class="sec2">7일 · 누르면 시간별로 보여요</div>${daily}`;
+  $("#hscroll").scrollLeft = keep != null ? keep : (isToday ? 0 : 7 * CW - 10);   // 다른 날은 7시부터 보이게, 1분 갱신 때는 스크롤 유지
+  renderWeather._day = S.wxDay;
 }
 
 function tile(d, s) {
@@ -892,6 +907,7 @@ document.addEventListener("click", (e) => {
   if (t.dataset.mode) { S.calMode = t.dataset.mode; store.set("dangjik.calMode", S.calMode); return renderCal(); }
   if (t.dataset.fx) { S.fx = t.dataset.fx; store.set("dangjik.fx", S.fx); document.querySelectorAll("[data-fx]").forEach(b => b.classList.toggle("on", b === t)); return FX.update(); }
   if (t.dataset.date) { S.sel = t.dataset.date; const d = parse(S.sel); if (d.getMonth() !== S.cal.m) S.cal = { y: d.getFullYear(), m: d.getMonth() }; return renderCal(); }
+  if (t.dataset.wxday) { S.wxDay = t.dataset.wxday; renderWeather(); const c = $("#wxCard"); if (t.classList.contains("drow")) c.scrollIntoView({ behavior: "smooth", block: "start" }); return; }
   if (t.dataset.newev) return openEvent(null);
   if (t.dataset.editev) return openEvent(EV.find(x => x.id === t.dataset.editev));
   switch (t.id) {
