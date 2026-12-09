@@ -144,6 +144,20 @@ button.drow.on{background:var(--card-2)}
 [data-tab="wx"].wxpill,.hero .wx{cursor:pointer;transition:transform .12s,opacity .12s}
 .wxpill:active,.hero .wx:active{transform:scale(.94);opacity:.8}
 .hero .wx{padding:4px 4px 4px 8px;border-radius:14px}
+.hero .prog{margin-top:10px;font-size:14px;font-weight:600;max-width:320px}
+.hero .prog b{font-weight:850}
+.hero .prog i{display:block;height:6px;border-radius:9px;background:rgba(255,255,255,.25);margin-top:6px;overflow:hidden}
+.hero .prog i b{display:block;height:100%;background:#fff;border-radius:9px}
+.hero .tips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.hero .tips span{font-size:12px;font-weight:700;background:rgba(255,255,255,.92);color:#1d2142;padding:4px 10px;border-radius:999px}
+.pname{font:inherit;font-weight:inherit;color:inherit;text-decoration:underline;text-decoration-color:color-mix(in srgb,currentColor 30%,transparent);text-underline-offset:3px}
+.bar-row .nm.pname{text-align:left;font-size:14px;font-weight:700}
+.sel{width:100%;padding:13px 14px;border-radius:14px;border:1.5px solid var(--line);background:var(--card-2);font-size:16px;-webkit-appearance:none;appearance:none}
+.stiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.stiles div{background:var(--card-2);border-radius:14px;padding:10px 6px;text-align:center}
+.stiles b{display:block;font-size:22px;font-weight:850;letter-spacing:-.6px}
+.stiles span{font-size:11px;color:var(--sub);font-weight:700}
+.ratio{display:flex;height:10px;border-radius:9px;overflow:hidden;margin-top:14px}
 /* 근무 타일 */
 .seg{display:flex;background:var(--card-2);border-radius:999px;padding:3px}
 .seg button{padding:6px 12px;border-radius:999px;font-size:12px;font-weight:700;color:var(--sub)}
@@ -191,6 +205,7 @@ button.drow.on{background:var(--card-2)}
   <section id="tab-home">
     <div class="alert hidden" id="alertBox"></div>
     <div class="hero" id="hero"><div class="sky" id="heroSky"></div><div class="in" id="heroIn"></div></div>
+    <div class="card hidden" id="evCard"></div>
     <div class="card" id="upCard">
       <div class="h"><b id="upTitle">다가오는 당직</b><button class="link" data-tab="duty">전체</button></div>
       <div id="upList"></div>
@@ -292,6 +307,7 @@ button.drow.on{background:var(--card-2)}
 .btn:disabled{opacity:.4}
 </style>
   <section id="tab-stats" class="hidden">
+    <div class="card" id="myStat"></div>
     <div class="card">
       <div class="calbar">
         <button class="ib" id="sPrev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg></button>
@@ -639,13 +655,31 @@ function renderHero() {
     return `<div class="wx" data-tab="wx" role="button">${wxIcon(k, isDay)}<b>${wh ? T(wh.temp) : T(wd.max)}</b>${hm} 기준 · ${esc(wxT(wh && wh.t ? wh : wd || wh))}${wd && wd.pop ? ` ${wd.pop}%` : ""}</div>`; };
   const kindOf = (date) => { const wd = wxDay(date); return wd ? wmo(wd.code).k : "clear"; };
 
+  const toM = (hm) => { const [h, mi] = hm.split(":").map(Number); return h * 60 + mi; };
+  const dur = (d) => d >= 60 ? `${Math.floor(d / 60)}시간${d % 60 ? " " + (d % 60) + "분" : ""}` : `${d}분`;
+  const progress = (st, en) => { const n = new Date(), m = n.getHours() * 60 + n.getMinutes(), a = toM(st), b = toM(en);
+    if (m < a) return `<div class="prog"><span>출근까지 <b>${dur(a - m)}</b></span></div>`;
+    if (m < b) return `<div class="prog"><span>근무 중 · 퇴근까지 <b>${dur(b - m)}</b></span><i><b style="width:${((m - a) / (b - a) * 100).toFixed(1)}%"></b></i></div>`;
+    return `<div class="prog"><span>오늘 근무 끝 · 수고했어요</span></div>`; };
+  const advice = (date, st, en) => {
+    if (!WX || !WX.hourly) return "";
+    const hs = []; for (let h = +st.slice(0, 2); h <= +en.slice(0, 2); h++) { const x = WX.hourly[`${date}T${pad(h)}`]; if (x) hs.push(x); }
+    if (!hs.length) return "";
+    const pop = Math.max(...hs.map(x => x.pop || 0)), mn = Math.min(...hs.map(x => x.temp)), mx = Math.max(...hs.map(x => x.temp));
+    const snow = hs.some(x => wmo(x.code).k === "snow"), tips = [];
+    if (snow) tips.push("눈 예보 · 미끄럼 주의");
+    else if (pop >= 50) tips.push(`우산 챙기세요 · 강수 ${pop}%`);
+    if (mn <= -5) tips.push(`한파 ${T(mn)} · 단단히`); else if (mn <= 0) tips.push(`영하권 ${T(mn)}`);
+    if (mx >= 33) tips.push(`폭염 ${T(mx)} · 물 챙기기`);
+    return tips.length ? `<div class="tips">${tips.map(t => `<span>${esc(t)}</span>`).join("")}</div>` : ""; };
+
   if (todayDuty.length) {                       // 오늘 당번
     const x = todayDuty[0], sh = SHIFT[x.slot];
     sky.innerHTML = skySVG(x.slot, kindOf(ts));
     const after = all.find(y => y.date > ts);
     inn.innerHTML = `${who}<div class="dd">${x.slot === "dawn" ? "아침 당번" : "야간 당번"}</div>
       <div class="when">오늘 ${sh.start} – ${sh.end}${x.locked ? '<span class="tagw">확정</span>' : ""}</div>
-      ${nextLine(after)}${wxBlock(ts, sh.start, x.slot === "dawn" ? 1 : 0)}`;
+      ${progress(sh.start, sh.end)}${advice(ts, sh.start, sh.end)}${nextLine(after)}${wxBlock(ts, sh.start, x.slot === "dawn" ? 1 : 0)}`;
     return;
   }
   const t = today(), off = [0,6].includes(t.getDay()) || !!holMap[ts];
@@ -653,7 +687,15 @@ function renderHero() {
   sky.innerHTML = skySVG(nowH >= 18 || nowH < 6 ? "night" : "dawn", kindOf(ts));
   inn.innerHTML = off
     ? `${who}<div class="dd">휴무</div><div class="when">${holMap[ts] ? esc(holMap[ts]) : DOW[t.getDay()] + "요일"} · 쉬는 날</div>${nextLine(next)}${wxBlock(ts, pad(Math.max(nowH, 6)) + ":00", nowH < 18 ? 1 : 0)}`
-    : `${who}<div class="dd">${NORMAL.label}</div><div class="when">오늘 ${NORMAL.start} – ${NORMAL.end}</div>${nextLine(next)}${wxBlock(ts, NORMAL.start, 1)}`;
+    : `${who}<div class="dd">${NORMAL.label}</div><div class="when">오늘 ${NORMAL.start} – ${NORMAL.end}</div>${progress(NORMAL.start, NORMAL.end)}${advice(ts, NORMAL.start, NORMAL.end)}${nextLine(next)}${wxBlock(ts, NORMAL.start, 1)}`;
+}
+function renderMyEvents() {
+  const card = $("#evCard"); const t0 = today(), t1 = new Date(t0); t1.setDate(t0.getDate() + 1);
+  const groups = [[ymd(t0), "오늘"], [ymd(t1), "내일"]].map(([d, l]) => ({ d, l, evs: evOn(d) })).filter(g => g.evs.length);
+  if (!groups.length) { card.classList.add("hidden"); return; }
+  card.classList.remove("hidden");
+  card.innerHTML = `<div class="h"><b>내 일정</b><button class="link" data-tab="cal">캘린더</button></div>` + groups.map(g =>
+    `<div class="mon" style="margin-top:4px">${g.l}</div>` + g.evs.map(e => `<button class="ev-row" data-editev="${e.id}" style="--c:${e.color}"><span class="bar"></span><span><span class="t">${esc(e.title)}</span><br><span class="s">${e.allDay ? "종일" : `${e.start} – ${e.end || ""}`}${e.repeat ? " · " + REPEAT[e.repeat] : ""}${e.memo ? " · " + esc(e.memo) : ""}</span></span></button>`).join("")).join("");
 }
 function renderUpcoming() {
   const card = $("#upCard"); card.classList.toggle("hidden", !S.me || !DUTY.days.length);
@@ -725,7 +767,7 @@ function renderWeather() {
 function tile(d, s) {
   const c = d ? d[s] : null, sh = SHIFT[s], mine = c && c.name && c.name === S.me;
   return `<div class="tile ${s} ${mine ? "me" : ""}"><div class="k">${SVG_SHIFT[s]}${sh.label} ${sh.start}–${sh.end}</div>
-    <div class="n">${c && c.name ? esc(c.name) : "—"}${c && c.locked ? '<span class="lock">확정</span>' : ""}</div><div class="d">${c && c.dept ? esc(c.dept) : "&nbsp;"}</div></div>`;
+    <div class="n">${c && c.name ? `<button class="pname" data-person="${esc(c.name)}">${esc(c.name)}</button>` : "—"}${c && c.locked ? '<span class="lock">확정</span>' : ""}</div><div class="d">${c && c.dept ? esc(c.dept) : "&nbsp;"}</div></div>`;
 }
 function renderDay() {
   const t = today(); t.setDate(t.getDate() + S.dayOff);
@@ -749,7 +791,16 @@ function renderWeek() {
 }
 
 /* ================= 렌더: 캘린더 (당직 + 내 일정) ================= */
-const evOn = (ds) => EV.filter(e => e.date === ds).sort((a,b) => (a.allDay ? "" : a.start).localeCompare(b.allDay ? "" : b.start));
+const REPEAT = { weekly: "매주", monthly: "매월", yearly: "매년" };
+function occurs(e, ds) {
+  if (e.date === ds) return true;
+  if (!e.repeat || ds < e.date || (e.until && ds > e.until)) return false;
+  if (e.repeat === "weekly") return diffDays(ds, e.date) % 7 === 0;
+  if (e.repeat === "monthly") return ds.slice(8) === e.date.slice(8);
+  if (e.repeat === "yearly") return ds.slice(5) === e.date.slice(5);
+  return false;
+}
+const evOn = (ds) => EV.filter(e => occurs(e, ds)).sort((a,b) => (a.allDay ? "" : a.start).localeCompare(b.allDay ? "" : b.start));
 function renderCal() {
   const { y, m } = S.cal, ts = ymd(today());
   $("#calTitle").textContent = `${y}년 ${m+1}월`;
@@ -779,7 +830,7 @@ function renderSel() {
   card.innerHTML = `<div class="selh"><div class="d"><b>${fmtMD(ds)}</b><span>${hol ? esc(hol) + " · " : ""}${wd ? `${esc(wxT(wd))} ${T(wd.min)} / ${T(wd.max)}${wd.pop ? ` · 강수 ${wd.pop}%` : ""}` : "날씨 예보 범위 밖"}</span></div>
       <button class="addbtn" data-newev="${ds}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>일정</button></div>
     ${r ? `<div class="tiles">${tile(r,"dawn")}${tile(r,"night")}</div>` : ""}
-    ${evs.map(e => `<button class="ev-row" data-editev="${e.id}" style="--c:${e.color}"><span class="bar"></span><span><span class="t">${esc(e.title)}</span><br><span class="s">${e.allDay ? "종일" : `${e.start} – ${e.end || ""}`}${e.memo ? " · " + esc(e.memo) : ""}</span></span></button>`).join("")}
+    ${evs.map(e => `<button class="ev-row" data-editev="${e.id}" style="--c:${e.color}"><span class="bar"></span><span><span class="t">${esc(e.title)}</span><br><span class="s">${e.allDay ? "종일" : `${e.start} – ${e.end || ""}`}${e.repeat ? " · " + REPEAT[e.repeat] : ""}${e.memo ? " · " + esc(e.memo) : ""}</span></span></button>`).join("")}
     ${!r && !evs.length ? `<div class="empty" style="padding:6px 0">일정이 없어요</div>` : ""}`;
 }
 function shiftMonth(o, delta) { let m = o.m + delta, y = o.y; if (m < 0) { m = 11; y--; } if (m > 11) { m = 0; y++; } o.y = y; o.m = m; }
@@ -822,6 +873,8 @@ function openEvent(ev) {
     <form id="evForm">
       <label class="f"><span>제목</span><input name="title" required maxlength="60" value="${esc(e.title)}" placeholder="예: 병원, 회식, 휴가"></label>
       <label class="f"><span>날짜</span><input type="date" name="date" required value="${e.date}"></label>
+      <label class="f"><span>반복</span><select name="repeat" class="sel">${[["", "반복 안 함"], ["weekly", "매주"], ["monthly", "매월"], ["yearly", "매년"]].map(([v, l]) => `<option value="${v}" ${(e.repeat || "") === v ? "selected" : ""}>${l}</option>`).join("")}</select></label>
+      ${ev && ev.repeat ? `<p style="margin:-4px 0 12px;font-size:12px">반복 일정은 전체가 함께 수정·삭제돼요.</p>` : ""}
       <label class="chk"><input type="checkbox" name="allDay" ${e.allDay ? "checked" : ""}>종일</label>
       <div class="f2" id="timeBox" ${e.allDay ? 'style="display:none"' : ""}>
         <label class="f"><span>시작</span><input type="time" name="start" value="${e.start}"></label>
@@ -839,13 +892,13 @@ function openEvent(ev) {
   f.addEventListener("submit", (x) => {
     x.preventDefault();
     const rec = { id: e.id || ("e" + Date.now().toString(36) + Math.random().toString(36).slice(2,6)), title: f.title.value.trim(), date: f.date.value,
-      allDay: f.allDay.checked, start: f.start.value || "09:00", end: f.end.value || "", color, memo: f.memo.value.trim(), updatedAt: Date.now() };
+      allDay: f.allDay.checked, start: f.start.value || "09:00", end: f.end.value || "", color, memo: f.memo.value.trim(), repeat: f.repeat.value || "", updatedAt: Date.now() };
     if (!rec.title || !rec.date) return;
     EV = EV.filter(z => z.id !== rec.id).concat(rec); saveEvents();
     S.sel = rec.date; const d = parse(rec.date); S.cal = { y: d.getFullYear(), m: d.getMonth() };
-    closeSheet(); renderCal(); toast(ev ? "수정했어요" : "일정을 추가했어요");
+    closeSheet(); renderCal(); renderMyEvents(); toast(ev ? "수정했어요" : "일정을 추가했어요");
   });
-  const del = $("#delEv"); if (del) del.addEventListener("click", () => { EV = EV.filter(z => z.id !== e.id); saveEvents(); closeSheet(); renderCal(); toast("삭제했어요"); });
+  const del = $("#delEv"); if (del) del.addEventListener("click", () => { EV = EV.filter(z => z.id !== e.id); saveEvents(); closeSheet(); renderCal(); renderMyEvents(); toast("삭제했어요"); });
 }
 
 /* ================= 내 당직 / 내보내기 ================= */
@@ -877,10 +930,11 @@ function buildICS() {
     L.push("BEGIN:VEVENT", `UID:duty-${x.date}-${x.slot}@dangjik-app`, `DTSTAMP:${stamp}`, `DTSTART:${utc(x.date, sh.start)}`, `DTEND:${utc(x.date, sh.end)}`,
       `SUMMARY:${sh.label} 당직`, `DESCRIPTION:${sh.label}근무 ${sh.start}~${sh.end}`,
       "BEGIN:VALARM","ACTION:DISPLAY","DESCRIPTION:내일 당직",`TRIGGER:-PT${x.slot === "dawn" ? "10H30M" : "17H"}`,"END:VALARM","END:VEVENT"); });
-  EV.filter(e => e.date >= ts).forEach(e => {
+  EV.filter(e => e.date >= ts || e.repeat).forEach(e => {
     L.push("BEGIN:VEVENT", `UID:${e.id}@dangjik-app`, `DTSTAMP:${stamp}`);
     if (e.allDay) { const nx = parse(e.date); nx.setDate(nx.getDate()+1); L.push(`DTSTART;VALUE=DATE:${e.date.replace(/-/g,"")}`, `DTEND;VALUE=DATE:${ymd(nx).replace(/-/g,"")}`); }
     else L.push(`DTSTART:${utc(e.date, e.start)}`, `DTEND:${utc(e.date, e.end && e.end > e.start ? e.end : e.start)}`);
+    if (e.repeat) L.push(`RRULE:FREQ=${e.repeat.toUpperCase()}`);
     L.push(`SUMMARY:${icsEsc(e.title)}`); if (e.memo) L.push(`DESCRIPTION:${icsEsc(e.memo)}`); L.push("END:VEVENT");
   });
   L.push("END:VCALENDAR"); return L.join("\r\n");
@@ -900,14 +954,31 @@ function renderStats() {
   DUTY.days.filter(d => d.date.startsWith(key)).forEach(d => ["dawn","night"].forEach(s => { if (d[s].name && cnt[d[s].name]) cnt[d[s].name][s]++; }));
   const rows = names.map(n => ({ n, ...cnt[n], t: cnt[n].dawn + cnt[n].night })).sort((a,b) => b.t - a.t || a.n.localeCompare(b.n, "ko"));
   const max = Math.max(1, ...rows.map(r => r.t));
-  $("#statBox").innerHTML = rows.some(r => r.t) ? rows.map(r => `<div class="bar-row ${r.n === S.me ? "mine" : ""}"><span class="nm">${esc(r.n)}</span>
+  $("#statBox").innerHTML = rows.some(r => r.t) ? rows.map(r => `<div class="bar-row ${r.n === S.me ? "mine" : ""}"><button class="nm pname" data-person="${esc(r.n)}">${esc(r.n)}</button>
     <span class="bar"><i style="width:${r.dawn/max*100}%;background:linear-gradient(90deg,var(--dawn),var(--dawn-2))"></i><i style="width:${r.night/max*100}%;background:linear-gradient(90deg,var(--night),var(--night-2))"></i></span><span class="ct">${r.t}</span></div>`).join("")
     : `<div class="empty">이 달 당직 데이터가 없어요</div>`;
 }
 
+function renderMyStats() {
+  const box = $("#myStat"); if (!S.me) { box.classList.add("hidden"); return; } box.classList.remove("hidden");
+  const y = S.stat.y, ts = ymd(today()), mine = myDuties().filter(x => x.date.startsWith(y + "-"));
+  const dawn = mine.filter(x => x.slot === "dawn").length, night = mine.length - dawn;
+  const done = mine.filter(x => x.date < ts).length, left = mine.length - done;
+  const avg = names.length ? (DUTY.days.filter(d => d.date.startsWith(y + "-")).length * 2 / names.length) : 0;
+  box.innerHTML = `<div class="h"><b>${esc(S.me)} 님 ${y}년</b><span class="obs">게시된 당직표 기준</span></div>
+    <div class="stiles">
+      <div><b>${mine.length}</b><span>전체</span></div>
+      <div><b>${done}</b><span>완료</span></div>
+      <div><b>${left}</b><span>남음</span></div>
+      <div><b>${avg ? (mine.length - avg >= 0 ? "+" : "") + (mine.length - avg).toFixed(1) : "-"}</b><span>평균 대비</span></div>
+    </div>
+    <div class="ratio"><i style="width:${mine.length ? dawn / mine.length * 100 : 50}%;background:linear-gradient(90deg,var(--dawn),var(--dawn-2))"></i><i style="flex:1;background:linear-gradient(90deg,var(--night),var(--night-2))"></i></div>
+    <div class="legend" style="margin-top:8px"><span><i style="background:var(--dawn)"></i>새벽 ${dawn}회</span><span><i style="background:var(--night)"></i>야간 ${night}회</span></div>`;
+}
+
 /* ================= 공통 ================= */
 function renderAll() {
-  renderHeader(); renderStatus(); renderAlert(); renderHero(); renderWeather(); renderUpcoming(); renderDay(); renderWeek(); renderCal(); renderDuty(); renderStats();
+  renderHeader(); renderStatus(); renderAlert(); renderHero(); renderMyEvents(); renderWeather(); renderUpcoming(); renderDay(); renderWeek(); renderCal(); renderDuty(); renderStats(); renderMyStats();
   const r = DUTY.days.length ? `${DUTY.days[0].date.replace(/-/g,".")} ~ ${DUTY.days.at(-1).date.replace(/-/g,".")}` : "-";
   $("#foot").innerHTML = `원본 게시 범위 ${esc(r)} · 날씨 ${esc((WX && WX.source) || "-")}(${CFG.PLACE})<br>조회 전용입니다. 당직 변경·교환은 내부 당직표 시스템에서 하세요.`;
 }
@@ -936,6 +1007,16 @@ function openMe() {
     ${deferredInstall ? `<button class="btn" id="installBtn">홈 화면에 설치</button>` : ""}
     <button class="btn ghost" data-close>닫기</button>`);
 }
+function openPerson(n) {
+  const ts = ymd(today()), all = myDuties(n), left = all.filter(x => x.date >= ts);
+  const mon = all.filter(x => x.date.slice(0, 7) === ts.slice(0, 7)).length;
+  sheet(`<div class="grab"></div><h3>${esc(n)}</h3><p>${esc(people[n] || "")} · 이번 달 ${mon}회 · 앞으로 ${left.length}회</p>
+    ${left.slice(0, 12).map(x => { const d = parse(x.date), sh = SHIFT[x.slot];
+      return `<div class="row"><div class="dt"><b>${d.getDate()}</b><span>${d.getMonth()+1}월 ${DOW[d.getDay()]}</span></div>
+        <div class="bd"><div class="t"><span class="pill ${x.slot}">${sh.label}</span>${sh.start}–${sh.end}${x.locked ? '<span class="lock">확정</span>' : ""}</div><div class="s">${ddTxt(diffDays(x.date, ts))}</div></div></div>`; }).join("") || `<div class="empty">예정된 당직이 없어요</div>`}
+    ${n !== S.me ? `<button class="btn ghost" data-name="${esc(n)}">${esc(n)} 기준으로 보기</button>` : ""}
+    <button class="btn ghost" data-close>닫기</button>`);
+}
 function setMe(n) { S.me = n; store.set("dangjik.me", n); detectChanges(); closeSheet(); renderAll(); toast(`${n} 님 기준으로 볼게요`); }
 
 document.addEventListener("change", (e) => {
@@ -948,6 +1029,7 @@ document.addEventListener("click", (e) => {
   if (t.dataset.open === "me" || t.id === "meBtn") return openMe();
   if (t.dataset.tab) return setTab(t.dataset.tab);
   if (t.dataset.off !== undefined) { S.dayOff = +t.dataset.off; return renderDay(); }
+  if (t.dataset.person) { e.stopPropagation(); return openPerson(t.dataset.person); }
   if (t.dataset.name !== undefined) return setMe(t.dataset.name);
   if (t.dataset.mode) { S.calMode = t.dataset.mode; store.set("dangjik.calMode", S.calMode); return renderCal(); }
   if (t.dataset.fx) { S.fx = t.dataset.fx; store.set("dangjik.fx", S.fx); document.querySelectorAll("[data-fx]").forEach(b => b.classList.toggle("on", b === t)); return FX.update(); }
@@ -968,8 +1050,8 @@ document.addEventListener("click", (e) => {
     case "prevM": shiftMonth(S.cal, -1); return renderCal();
     case "nextM": shiftMonth(S.cal, 1); return renderCal();
     case "todayM": { const n = new Date(); S.cal = { y: n.getFullYear(), m: n.getMonth() }; S.sel = ymd(n); return renderCal(); }
-    case "sPrev": shiftMonth(S.stat, -1); return renderStats();
-    case "sNext": shiftMonth(S.stat, 1); return renderStats();
+    case "sPrev": shiftMonth(S.stat, -1); renderMyStats(); return renderStats();
+    case "sNext": shiftMonth(S.stat, 1); renderMyStats(); return renderStats();
     case "pastToggle": S.showPast = !S.showPast; return renderDuty();
     case "icsBtn": return downloadICS();
     case "installBtn": if (deferredInstall) { deferredInstall.prompt(); deferredInstall = null; closeSheet(); } return;
@@ -1098,7 +1180,7 @@ document.addEventListener("visibilitychange", () => {
 addEventListener("online", () => refresh(false));
 setInterval(() => { if (!document.hidden) refresh(false); }, CFG.INTERVAL_MIN * 60000);
 setInterval(() => { if (!document.hidden) loadWeather(true); }, 5 * 60000);   // 날씨 실시간(5분)
-setInterval(() => { if (!document.hidden) renderWeather(); }, 60000);          // "n분 전" 표시 갱신
+setInterval(() => { if (!document.hidden) { renderWeather(); renderHero(); } }, 60000);          // "n분 전" 표시 갱신
 if ("serviceWorker" in navigator && location.protocol === "https:") addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
 
 loadCache();
