@@ -14,12 +14,13 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700;800;900&display=swap">
 <style>
 /* 컨셉: 새벽과 밤하늘. 새벽근무=해 뜨는 하늘, 야간근무=별이 뜬 밤하늘. 날씨가 하늘과 화면 전체에 내린다. */
 :root{
   --bg:#f2f3f9;--card:#ffffff;--card-2:#f6f7fc;--ink:#12162e;--sub:#6b7190;--line:#e6e8f2;
-  --brand:#3d4bd6;--brand-ink:#ffffff;
+  --brand:#e4002b;--brand-ink:#ffffff;--brand-soft:#ffe8ec;
   --dawn:#ff8a4c;--dawn-2:#ffb35c;--dawn-bg:#fff1e7;--dawn-ink:#b9501a;
   --night:#5b5bf0;--night-2:#8a7dff;--night-bg:#ecebff;--night-ink:#4338ca;
   --me:#12162e;--me-ink:#fff;
@@ -29,12 +30,12 @@
 }
 @media (prefers-color-scheme:dark){:root{
   --bg:#0a0d1f;--card:#131833;--card-2:#1a2042;--ink:#edf0ff;--sub:#9198bd;--line:#242b52;
-  --brand:#8d97ff;--brand-ink:#0a0d1f;
+  --brand:#ff3d5e;--brand-ink:#ffffff;--brand-soft:#3a1420;
   --dawn-bg:#33200f;--dawn-ink:#ffb27a;--night-bg:#1f1f4a;--night-ink:#b4adff;
   --me:#edf0ff;--me-ink:#0a0d1f;--shadow:0 8px 24px -12px rgba(0,0,0,.6);
 }}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;background:var(--bg);color:var(--ink);font-family:"Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;font-size:15px;line-height:1.45;letter-spacing:-.2px;overflow-x:clip}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:"Noto Sans KR","Noto Sans CJK KR",-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;font-size:15px;line-height:1.45;letter-spacing:-.2px;overflow-x:clip}
 button,input,textarea,select{font:inherit;color:inherit}
 button{background:none;border:0;cursor:pointer;padding:0}
 svg{display:block}
@@ -48,7 +49,7 @@ svg{display:block}
 <div class="flash" id="flash"></div>
 
 <style>
-header.top{position:sticky;top:0;z-index:10;padding:calc(10px + var(--safe-t)) 18px 10px;display:flex;align-items:center;gap:10px;background:color-mix(in srgb,var(--bg) 82%,transparent);-webkit-backdrop-filter:saturate(1.6) blur(18px);backdrop-filter:saturate(1.6) blur(18px)}
+header.top{position:sticky;top:0;z-index:10;box-shadow:inset 0 -2px 0 var(--brand);padding:calc(10px + var(--safe-t)) 18px 10px;display:flex;align-items:center;gap:10px;background:color-mix(in srgb,var(--bg) 82%,transparent);-webkit-backdrop-filter:saturate(1.6) blur(18px);backdrop-filter:saturate(1.6) blur(18px)}
 .ttl{flex:1}
 .ttl small{display:block;font-size:12px;color:var(--sub);font-weight:600;white-space:nowrap}
 .ttl b{font-size:22px;font-weight:800;letter-spacing:-.6px;white-space:nowrap}
@@ -62,7 +63,7 @@ header.top{position:sticky;top:0;z-index:10;padding:calc(10px + var(--safe-t)) 1
 .round{width:40px;height:40px;border-radius:50%;background:var(--card);box-shadow:var(--shadow);display:grid;place-items:center}
 .round svg{width:20px;height:20px}
 .round.me{width:auto;padding:0 14px 0 6px;border-radius:999px;gap:6px;display:flex;align-items:center;font-weight:700;font-size:13px}
-.av{width:28px;height:28px;border-radius:50%;background:linear-gradient(135deg,var(--dawn),var(--night));color:#fff;display:grid;place-items:center;font-size:12px;font-weight:800}
+.av{width:28px;height:28px;border-radius:50%;background:var(--brand);color:#fff;display:grid;place-items:center;font-size:12px;font-weight:800}
 @keyframes spin{to{transform:rotate(360deg)}}
 .spin svg{animation:spin .8s linear infinite}
 .ptr{position:fixed;left:0;right:0;top:calc(64px + var(--safe-t));text-align:center;font-size:13px;color:var(--sub);z-index:5;transform:translateY(-40px);opacity:0;pointer-events:none;font-weight:600}
@@ -98,8 +99,8 @@ main{max-width:760px;margin:0 auto;padding:4px 16px calc(110px + var(--safe-b))}
 .quick button:active{transform:scale(.97)}
 .kseg{display:flex;width:100%}.kseg button{flex:1;padding:9px 4px;font-size:13px}
 .ch.ev.leave{background:var(--c);color:#fff;border-left:0;border-radius:6px}
-/* 근무 진행 막대 */
-.pbar{margin-bottom:12px}
+/* 근무 진행 막대: 헤더 바로 아래 고정 */
+.pbar{margin:0 -4px 12px;position:sticky;top:calc(var(--hh, 64px) + 6px);z-index:9}
 .pbar button{display:block;width:100%;text-align:left;background:var(--card);border-radius:18px;padding:12px 16px;box-shadow:var(--shadow)}
 .pbar.folded button{padding:8px 14px;border-radius:999px}
 .pbar .pl{display:flex;align-items:baseline;gap:8px;font-size:14px;font-weight:600;margin-bottom:8px}
@@ -179,7 +180,7 @@ main{max-width:760px;margin:0 auto;padding:4px 16px calc(110px + var(--safe-b))}
 .wchips::-webkit-scrollbar{display:none}
 .wchip{flex:none;padding:6px 11px;border-radius:12px;background:var(--card-2);font-size:13px;font-weight:700;text-align:center;line-height:1.2}
 .wchip small{display:block;font-size:10px;color:var(--sub);font-weight:600}
-.wchip.on{background:var(--me);color:var(--me-ink)}.wchip.on small{color:inherit;opacity:.75}
+.wchip.on{background:var(--brand);color:var(--brand-ink)}.wchip.on small{color:inherit;opacity:.75}
 button.drow{width:100%;text-align:left;border-radius:12px;padding:6px 8px;margin:0 -8px;width:calc(100% + 16px)}
 button.drow.on{background:var(--card-2)}
 .drow{display:grid;grid-template-columns:44px 28px 34px 34px minmax(0,1fr) 34px;align-items:center;gap:6px;padding:6px 0;font-size:14px}
@@ -211,7 +212,7 @@ button.drow.on{background:var(--card-2)}
 /* 근무 타일 */
 .seg{display:flex;background:var(--card-2);border-radius:999px;padding:3px}
 .seg button{padding:6px 12px;border-radius:999px;font-size:12px;font-weight:700;color:var(--sub)}
-.seg button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 4px rgba(0,0,0,.1)}
+.seg button.on{background:var(--card);color:var(--brand);box-shadow:0 1px 4px rgba(0,0,0,.1)}
 .tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .tile{border-radius:18px;padding:14px;position:relative;overflow:hidden}
 .tile.dawn{background:linear-gradient(160deg,var(--dawn-bg),color-mix(in srgb,var(--dawn-bg) 60%,var(--card)))}
@@ -258,9 +259,6 @@ button.drow.on{background:var(--card-2)}
     <div class="alert hidden" id="alertBox"></div>
     <div class="hero" id="hero"><div class="sky" id="heroSky"></div><div class="in" id="heroIn"></div></div>
     <div class="card hidden" id="evCard"></div>
-    <div class="card" id="upCard">
-      <div class="h"><b id="upTitle">다가오는 당직</b><button class="link" data-tab="duty">전체</button></div>
-      <div id="upList"></div>
     </div>
     <div class="card">
       <div class="h"><b id="dayLabel">오늘 당직</b>
@@ -304,7 +302,7 @@ button.drow.on{background:var(--card-2)}
 .selh .d{flex:1}
 .selh .d b{font-size:18px;font-weight:850;letter-spacing:-.5px;display:block}
 .selh .d span{font-size:13px;color:var(--sub);font-weight:600}
-.addbtn{display:flex;align-items:center;gap:6px;background:var(--me);color:var(--me-ink);padding:9px 14px;border-radius:999px;font-weight:800;font-size:13px;white-space:nowrap}
+.addbtn{display:flex;align-items:center;gap:6px;background:var(--brand);color:var(--brand-ink);padding:9px 14px;border-radius:999px;font-weight:800;font-size:13px;white-space:nowrap}
 .addbtn svg{width:16px;height:16px}
 .ev-row{display:flex;gap:12px;align-items:stretch;padding:11px 12px;border-radius:14px;background:var(--card-2);margin-top:8px;text-align:left;width:100%}
 .ev-row .bar{width:4px;border-radius:4px;background:var(--c)}
@@ -354,7 +352,7 @@ button.drow.on{background:var(--card-2)}
 .bar-row .ct{width:28px;text-align:right;color:var(--sub);font-variant-numeric:tabular-nums;font-weight:700}
 .bar-row.mine .nm{color:var(--brand)}
 .foot{text-align:center;font-size:12px;color:var(--sub);margin-top:18px;line-height:1.6}
-.btn{display:block;width:100%;padding:14px;border-radius:16px;background:var(--me);color:var(--me-ink);font-weight:800;text-align:center;margin-top:10px}
+.btn{display:block;width:100%;padding:14px;border-radius:16px;background:var(--brand);color:var(--brand-ink);font-weight:800;text-align:center;margin-top:10px}
 .btn.ghost{background:var(--card-2);color:var(--ink)}
 .btn.danger{background:transparent;color:var(--sun)}
 .btn:disabled{opacity:.4}
@@ -379,7 +377,7 @@ button.drow.on{background:var(--card-2)}
 nav.tabs{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(12px + var(--safe-b));z-index:20;width:min(440px,calc(100% - 28px));background:color-mix(in srgb,var(--card) 80%,transparent);-webkit-backdrop-filter:saturate(1.8) blur(20px);backdrop-filter:saturate(1.8) blur(20px);border-radius:26px;display:flex;padding:6px;box-shadow:0 12px 36px -10px rgba(18,22,46,.35);border:1px solid color-mix(in srgb,var(--line) 70%,transparent)}
 nav.tabs button{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 0 6px;font-size:11px;color:var(--sub);font-weight:700;border-radius:20px;transition:background .2s,color .2s}
 nav.tabs svg{width:22px;height:22px}
-nav.tabs button.on{color:var(--ink);background:var(--card-2)}
+nav.tabs button.on{color:var(--brand);background:var(--brand-soft)}
 .sheet-bg{position:fixed;inset:0;overscroll-behavior:contain;background:rgba(8,10,25,0);z-index:30;display:flex;align-items:flex-end;justify-content:center;-webkit-backdrop-filter:blur(0);backdrop-filter:blur(0)}
 .sheet .grab{position:relative;cursor:grab;touch-action:none}
 .sheet .grab::before{content:"";position:absolute;left:-60px;right:-60px;top:-14px;bottom:-12px}
@@ -391,7 +389,7 @@ nav.tabs button.on{color:var(--ink);background:var(--card-2)}
 .sheet p{margin:0 0 14px;color:var(--sub);font-size:14px}
 .names{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .names button{padding:12px 4px;border-radius:14px;background:var(--card-2);font-weight:700}
-.names button.on{background:var(--me);color:var(--me-ink)}
+.names button.on{background:var(--brand);color:var(--brand-ink)}
 .names button small{display:block;font-size:11px;font-weight:500;opacity:.7}
 .sec{font-size:13px;font-weight:800;color:var(--sub);margin:20px 0 8px}
 .tip{font-size:13px;color:var(--sub);background:var(--card-2);border-radius:14px;padding:12px 14px;line-height:1.65}
@@ -422,7 +420,7 @@ nav.tabs button.on{color:var(--ink);background:var(--card-2)}
 <script>
 {
 /* ================= 설정 ================= */
-const APP_VERSION = "v21";
+const APP_VERSION = "v22";
 const CFG = {
   SOURCE_URL: "https://dangjik.nextrade.co.kr/",
   DEFAULT_ME: "김주호",
@@ -857,7 +855,8 @@ function renderMyEvents() {
     `<div class="mon" style="margin-top:4px">${g.l}</div>` + g.evs.map(e => `<button class="ev-row" data-editev="${e.id}" style="--c:${e.color}"><span class="bar"></span><span><span class="t">${esc(e.title)}</span><br><span class="s">${isLeave(e) ? leaveDesc(e) : e.allDay ? "종일" : `${e.start} – ${e.end || ""}`}${e.repeat ? " · " + REPEAT[e.repeat] : ""}${e.memo ? " · " + esc(e.memo) : ""}</span></span></button>`).join("")).join("");
 }
 function renderUpcoming() {
-  const card = $("#upCard"); card.classList.toggle("hidden", !S.me || !DUTY.days.length);
+  const card = $("#upCard"); if (!card) return;
+  card.classList.toggle("hidden", !S.me || !DUTY.days.length);
   if (!S.me) return;
   const ts = ymd(today()); const all = myDuties();
   const heroShows = all.find(x => x.date > ts && !all.some(y => y.date === ts)) || all.find(x => x.date > ts);
@@ -1525,6 +1524,10 @@ const FX = (() => {
   }
   return { update };
 })();
+
+/* 헤더 높이 → 고정 막대 위치 */
+{ const hd = document.querySelector("header.top"), set = () => document.documentElement.style.setProperty("--hh", hd.offsetHeight + "px");
+  set(); if (window.ResizeObserver) new ResizeObserver(set).observe(hd); }
 
 /* ================= 시작 / 자동 갱신 ================= */
 addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); deferredInstall = e; });
