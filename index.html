@@ -74,8 +74,8 @@ header.top .logo{width:36px;height:36px;border-radius:10px;box-shadow:0 4px 10px
 .ptr{position:fixed;left:0;right:0;top:calc(64px + var(--safe-t));text-align:center;font-size:13px;color:var(--sub);z-index:5;transform:translateY(-40px);opacity:0;pointer-events:none;font-weight:600}
 </style>
 <header class="top">
-  <img class="logo" src="icons/icon-192.png" alt="" width="36" height="36">
-  <div class="ttl"><b>당직표</b><small id="todayTxt"></small></div>
+  <div class="hbrand"><img class="logo" src="icons/icon-192.png" alt="" width="36" height="36">
+  <div class="ttl"><b id="appName">당직표</b><small id="todayTxt"></small></div></div>
   <div class="hbar">
   <div class="wxpill hidden" id="wxPill" data-tab="wx" role="button" aria-label="날씨 자세히"></div>
   <button class="round" id="refreshBtn" aria-label="새로고침"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg></button>
@@ -556,10 +556,29 @@ header.top .logo{width:38px;height:38px;border-radius:11px;box-shadow:0 6px 14px
 .hero.k-dawn{--hk1:#ff8a5c;--hk2:#ef3b4f}.hero.k-night{--hk1:#9a62e0;--hk2:#c2385e}.hero.k-normal{--hk1:#ef3b5a;--hk2:#ff7a92}
 .hero .hicon{background:linear-gradient(140deg,color-mix(in srgb,var(--hk1) 85%,#fff),color-mix(in srgb,var(--hk2) 85%,#fff))}
 </style>
+<style>
+/* ===== v28: 상단바 왼쪽도 캡슐 → 하늘색과 무관하게 잘 보이게 ===== */
+.hbrand{display:flex;align-items:center;gap:9px;background:var(--glass);border:1px solid var(--glass-line);border-radius:999px;padding:3px 16px 3px 3px;box-shadow:var(--shadow);min-width:0}
+.hbrand .logo{width:36px!important;height:36px!important;border-radius:50%!important;box-shadow:none!important}
+.hbrand .ttl{flex:0 1 auto;min-width:0}
+.hbrand .ttl b{font-size:16px;font-weight:900;color:var(--ink);letter-spacing:-.3px}
+.hbrand .ttl small{font-size:11px;font-weight:700;color:var(--sub);margin-top:0}
+header.top{justify-content:space-between}
+@media (prefers-color-scheme:dark){.hbrand,.hbar{background:rgba(30,18,24,.82)}}
+</style>
+<style>
+/* ===== v28: 큰 글씨 테두리 – 아이폰에서 깨지는 그라데이션+stroke 대신 단색+그림자 테두리 ===== */
+.hero .dd{background:none!important;-webkit-background-clip:border-box!important;background-clip:border-box!important;-webkit-text-stroke:0!important;
+  color:var(--hk-text,#e2584b)!important;font-weight:900;
+  text-shadow:.6px 0 0 rgba(42,18,28,.55),-.6px 0 0 rgba(42,18,28,.55),0 .6px 0 rgba(42,18,28,.55),0 -.6px 0 rgba(42,18,28,.55)}
+@media (prefers-color-scheme:dark){.hero .dd{text-shadow:.6px 0 0 rgba(255,240,244,.35),-.6px 0 0 rgba(255,240,244,.35),0 .6px 0 rgba(255,240,244,.35),0 -.6px 0 rgba(255,240,244,.35)}}
+.hero.k-dawn{--hk-text:#e8663f}.hero.k-night{--hk-text:#8a4fcf}.hero.k-normal{--hk-text:#df3a55}
+.hero.k-half{--hk-text:#0f9f74}.hero.k-vac{--hk-text:#0f9f8a}.hero.k-off{--hk-text:#9a7a83}
+</style>
 <script>
 {
 /* ================= 설정 ================= */
-const APP_VERSION = "v27";
+const APP_VERSION = "v28";
 const CFG = {
   SOURCE_URL: "https://dangjik.nextrade.co.kr/",
   DEFAULT_ME: "김주호",
