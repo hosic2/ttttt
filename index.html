@@ -380,8 +380,11 @@ nav.tabs{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(12px + v
 nav.tabs button{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 0 6px;font-size:11px;color:var(--sub);font-weight:700;border-radius:20px;transition:background .2s,color .2s}
 nav.tabs svg{width:22px;height:22px}
 nav.tabs button.on{color:var(--ink);background:var(--card-2)}
-.sheet-bg{position:fixed;inset:0;overscroll-behavior:contain;background:rgba(8,10,25,.45);z-index:30;display:flex;align-items:flex-end;justify-content:center;-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
-.sheet{background:var(--card);width:100%;max-width:560px;border-radius:28px 28px 0 0;padding:10px 20px calc(28px + var(--safe-b));max-height:90vh;max-height:88dvh;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y;animation:up .25s ease-out}
+.sheet-bg{position:fixed;inset:0;overscroll-behavior:contain;background:rgba(8,10,25,0);z-index:30;display:flex;align-items:flex-end;justify-content:center;-webkit-backdrop-filter:blur(0);backdrop-filter:blur(0)}
+.sheet .grab{position:relative;cursor:grab;touch-action:none}
+.sheet .grab::before{content:"";position:absolute;left:-60px;right:-60px;top:-14px;bottom:-12px}
+.sheet > h3{touch-action:none;cursor:grab}
+.sheet{background:var(--card);width:100%;max-width:560px;border-radius:28px 28px 0 0;padding:10px 20px calc(28px + var(--safe-b));max-height:90vh;max-height:88dvh;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y;will-change:transform}
 @keyframes up{from{transform:translateY(40px);opacity:.5}}
 .grab{width:40px;height:5px;border-radius:9px;background:var(--line);margin:0 auto 14px}
 .sheet h3{margin:0 0 4px;font-size:20px;font-weight:850;letter-spacing:-.5px}
@@ -419,7 +422,7 @@ nav.tabs button.on{color:var(--ink);background:var(--card-2)}
 <script>
 {
 /* ================= 설정 ================= */
-const APP_VERSION = "v19";
+const APP_VERSION = "v20";
 const CFG = {
   SOURCE_URL: "https://dangjik.nextrade.co.kr/",
   DEFAULT_ME: "김주호",
@@ -1247,8 +1250,60 @@ function unlockBody() {
   Object.assign(document.body.style, { position: "", top: "", left: "", right: "", width: "", overflow: "" });
   window.scrollTo(0, sheetLockY); sheetLockY = null;
 }
-function sheet(html) { const b = $("#sheetBody"); b.innerHTML = html; b.scrollTop = 0; $("#sheet").classList.remove("hidden"); lockBody(); }
-function closeSheet() { $("#sheet").classList.add("hidden"); unlockBody(); }
+/* 창 위치/배경: p = 0(완전히 열림) … 1(완전히 닫힘) */
+function sheetPose(px, animate) {
+  const bg = $("#sheet"), sh = $("#sheetBody"), h = sh.offsetHeight || 1, o = Math.max(0, 1 - px / h);
+  const tr = animate ? "transform .28s cubic-bezier(.2,.8,.2,1)" : "none";
+  sh.style.transition = tr; bg.style.transition = animate ? "background .28s, backdrop-filter .28s, -webkit-backdrop-filter .28s" : "none";
+  sh.style.transform = px ? `translateY(${px}px)` : "";
+  bg.style.background = `rgba(8,10,25,${(.45 * o).toFixed(3)})`;
+  const bl = `blur(${(6 * o).toFixed(2)}px)`; bg.style.backdropFilter = bl; bg.style.webkitBackdropFilter = bl;
+}
+let sheetSeq = 0;
+function sheet(html) {
+  sheetSeq++;
+  const bg = $("#sheet"), b = $("#sheetBody"); b.innerHTML = html; b.scrollTop = 0;
+  bg.classList.remove("hidden"); lockBody();
+  sheetPose(b.offsetHeight, false); requestAnimationFrame(() => requestAnimationFrame(() => sheetPose(0, true)));   // 아래에서 올라오며 배경이 흐려짐
+}
+function closeSheet(animated) {
+  const bg = $("#sheet"), b = $("#sheetBody");
+  if (bg.classList.contains("hidden")) return;
+  const seq = sheetSeq;
+  const done = () => { if (seq !== sheetSeq) return; bg.classList.add("hidden"); b.style.transform = ""; b.style.transition = ""; unlockBody(); };
+  if (animated === false) return done();
+  sheetPose(b.offsetHeight + 40, true); setTimeout(done, 280);
+}
+/* 손잡이/제목을 잡고 끌어내리기, 본문이 맨 위일 땐 본문으로도 끌어내리기 */
+{
+  let y0 = 0, t0 = 0, dy = 0, drag = false, armed = false, fromHead = false;
+  const body = () => $("#sheetBody");
+  const start = (y, target) => {
+    if ($("#sheet").classList.contains("hidden")) return;
+    fromHead = !!target.closest(".grab, .sheet > h3, .sheet > p:first-of-type");
+    if (!fromHead && /INPUT|TEXTAREA|SELECT/.test(target.tagName)) return;
+    y0 = y; t0 = performance.now(); dy = 0; drag = false; armed = fromHead || body().scrollTop <= 0;
+  };
+  const move = (y, ev) => {
+    if (!armed) return;
+    const d = y - y0;
+    if (!drag) { if (d > 6 && (fromHead || body().scrollTop <= 0)) drag = true; else if (d < -6 && !fromHead) { armed = false; return; } else return; }
+    dy = Math.max(0, d); if (ev && ev.cancelable) ev.preventDefault();
+    sheetPose(dy, false);
+  };
+  const end = () => {
+    if (!armed) return; armed = false;
+    if (!drag) return;
+    const v = dy / Math.max(1, performance.now() - t0);         // px/ms
+    if (dy > Math.min(160, body().offsetHeight * .3) || v > .6) closeSheet(); else sheetPose(0, true);
+    drag = false;
+  };
+  document.addEventListener("touchstart", e => { if (e.target.closest("#sheetBody")) start(e.touches[0].clientY, e.target); }, { passive: true });
+  document.addEventListener("touchmove", e => move(e.touches[0].clientY, e), { passive: false });
+  document.addEventListener("touchend", end, { passive: true }); document.addEventListener("touchcancel", end, { passive: true });
+  // 마우스(데스크톱)로도 손잡이 드래그
+  document.addEventListener("mousedown", e => { if (e.target.closest("#sheetBody .grab, #sheetBody > h3")) { start(e.clientY, e.target); const mm = ev => move(ev.clientY, ev), mu = () => { end(); removeEventListener("mousemove", mm); removeEventListener("mouseup", mu); }; addEventListener("mousemove", mm); addEventListener("mouseup", mu); } });
+}
 document.addEventListener("focusin", (e) => { if (e.target.closest && e.target.closest("#sheetBody") && /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) setTimeout(() => e.target.scrollIntoView({ block: "center", behavior: "smooth" }), 300); });
 const isStandalone = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
 const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
