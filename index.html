@@ -636,8 +636,8 @@ function renderHero() {
     const x = todayDuty[0], sh = SHIFT[x.slot];
     sky.innerHTML = skySVG(x.slot, kindOf(ts));
     const after = all.find(y => y.date > ts);
-    inn.innerHTML = `${who}<div class="dd">오늘 당직</div>
-      <div class="when">${sh.label}근무 ${sh.start} – ${sh.end}${x.locked ? '<span class="tagw">확정</span>' : ""}</div>
+    inn.innerHTML = `${who}<div class="dd">${x.slot === "dawn" ? "아침 당번" : "야간 당번"}</div>
+      <div class="when">오늘 ${sh.start} – ${sh.end}${x.locked ? '<span class="tagw">확정</span>' : ""}</div>
       ${nextLine(after)}${wxBlock(ts, sh.start, x.slot === "dawn" ? 1 : 0)}`;
     return;
   }
