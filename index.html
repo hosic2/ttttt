@@ -100,15 +100,40 @@ main{max-width:760px;margin:0 auto;padding:4px 16px calc(110px + var(--safe-b))}
 .hero .sky svg{width:100%;height:100%}
 .hero .in{padding:20px 22px 22px;display:flex;flex-direction:column;min-height:250px;text-shadow:0 1px 12px rgba(0,0,0,.18)}
 .hero .who{font-size:13px;font-weight:700;opacity:.9;display:flex;justify-content:space-between}
-.hero .dd{font-size:clamp(54px,17vw,78px);font-weight:850;letter-spacing:-3px;line-height:1;margin-top:auto}
+.hero .dd{font-size:clamp(46px,14vw,68px);font-weight:850;letter-spacing:-3px;line-height:1;margin-top:auto}
 .hero .when{font-size:19px;font-weight:800;margin-top:6px;letter-spacing:-.4px}
 .hero .sub{font-size:14px;opacity:.92;margin-top:2px;font-weight:500}
-.hero .wx{position:absolute;right:20px;top:46px;text-align:right;font-size:13px;font-weight:600}
-.hero .wx svg{width:44px;height:44px;margin-left:auto;filter:drop-shadow(0 2px 6px rgba(0,0,0,.2))}
-.hero .wx b{display:block;font-size:22px;font-weight:800}
+.hero .wx{order:-1;display:flex;align-items:center;justify-content:flex-end;gap:6px;margin-top:6px;font-size:13px;font-weight:600}
+.hero .wx svg{width:34px;height:34px;filter:drop-shadow(0 2px 6px rgba(0,0,0,.2))}
+.hero .wx b{font-size:20px;font-weight:800}
+.hero .who{order:-2}
 .hero .cta{margin-top:14px;align-self:flex-start;background:rgba(255,255,255,.22);padding:10px 16px;border-radius:999px;font-weight:700;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
 .tagw{display:inline-block;background:rgba(255,255,255,.22);padding:3px 9px;border-radius:999px;font-size:12px;font-weight:700;margin-left:6px;vertical-align:3px;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
 
+.hero .nextl{margin-top:12px;font-size:14px;font-weight:600;background:rgba(255,255,255,.18);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);border-radius:14px;padding:8px 12px;align-self:flex-start;max-width:100%}
+.hero .nextl b{font-weight:850}
+.hero .nl-k{opacity:.8;margin-right:6px;font-size:12px}
+/* 날씨 카드 */
+.obs{font-size:12px;color:var(--sub);font-weight:600}
+.wnow{display:flex;align-items:center;gap:12px}
+.wnow>svg{width:64px;height:64px;flex-shrink:0}
+.wt{font-size:40px;font-weight:850;letter-spacing:-1.5px;line-height:1}
+.wt span{font-size:16px;font-weight:700;letter-spacing:-.3px;margin-left:8px;color:var(--sub)}
+.wd{font-size:13px;color:var(--sub);margin-top:6px;font-weight:500}
+.sec2{font-size:12px;font-weight:800;color:var(--sub);margin:16px 0 4px}
+.hscroll{overflow-x:auto;margin:0 -18px;padding:0 18px;scrollbar-width:none}
+.hscroll::-webkit-scrollbar{display:none}
+.hchart{display:block}
+.hchart .ht{font-size:12px;font-weight:800;fill:var(--ink)}
+.hchart .hp{font-size:9.5px;font-weight:700;fill:#3b8fe8}
+.hchart .hh{font-size:11px;font-weight:600;fill:var(--sub)}
+.drow{display:grid;grid-template-columns:44px 28px 34px 34px minmax(0,1fr) 34px;align-items:center;gap:6px;padding:6px 0;font-size:14px}
+.drow .dn{font-weight:700;line-height:1.1}.drow .dn small{display:block;font-size:10px;color:var(--sub);font-weight:600}
+.drow .di svg{width:26px;height:26px}
+.drow .dp{font-size:11px;color:#3b8fe8;font-weight:700}
+.drow .dmn{color:var(--sub);text-align:right;font-weight:600}.drow .dmx{font-weight:800}
+.drg{position:relative;height:6px;background:var(--card-2);border-radius:9px}
+.drg i{position:absolute;top:0;bottom:0;border-radius:9px;background:linear-gradient(90deg,#4aa3ff,var(--dawn))}
 /* 근무 타일 */
 .seg{display:flex;background:var(--card-2);border-radius:999px;padding:3px}
 .seg button{padding:6px 12px;border-radius:999px;font-size:12px;font-weight:700;color:var(--sub)}
@@ -156,6 +181,7 @@ main{max-width:760px;margin:0 auto;padding:4px 16px calc(110px + var(--safe-b))}
   <section id="tab-home">
     <div class="alert hidden" id="alertBox"></div>
     <div class="hero" id="hero"><div class="sky" id="heroSky"></div><div class="in" id="heroIn"></div></div>
+    <div class="card hidden" id="wxCard"></div>
     <div class="card" id="upCard">
       <div class="h"><b id="upTitle">다가오는 당직</b><button class="link" data-tab="duty">전체</button></div>
       <div id="upList"></div>
@@ -321,6 +347,7 @@ const SHIFT = {
   dawn:  { label: "새벽", start: "06:30", end: "15:30" },
   night: { label: "야간", start: "13:00", end: "21:30" },
 };
+const NORMAL = { label: "정상근무", start: "08:00", end: "17:00" };   // 당번 아닌 평일
 const EV_COLORS = ["#14b8a6", "#f43f5e", "#8b5cf6", "#0ea5e9", "#f59e0b", "#64748b"];
 const DOW = ["일","월","화","수","목","금","토"];
 
@@ -458,7 +485,7 @@ function detectChanges() {
 async function refresh(manual) {
   if (fetchState === "loading") return;
   fetchState = "loading"; renderStatus();
-  loadWeather(manual);
+  loadWeather(true);
   try {
     const ctl = new AbortController(); const to = setTimeout(() => ctl.abort(), 12000);
     const res = await fetch(CFG.SOURCE_URL + "?t=" + Date.now(), { cache: "no-store", signal: ctl.signal });
@@ -482,23 +509,23 @@ async function refresh(manual) {
 /* ================= 날씨: 기상청(/api/weather, 네이버 날씨와 같은 동네예보) 우선 + Open-Meteo 보완 ================= */
 async function fetchOpenMeteo() {
   const u = `https://api.open-meteo.com/v1/forecast?latitude=${CFG.LAT}&longitude=${CFG.LON}` +
-    `&current=temperature_2m,apparent_temperature,weather_code,is_day,wind_speed_10m` +
+    `&current=temperature_2m,apparent_temperature,weather_code,is_day,wind_speed_10m,relative_humidity_2m,precipitation` +
     `&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max` +
-    `&hourly=temperature_2m,weather_code&timezone=Asia%2FSeoul&forecast_days=16`;
-  const j = await (await fetch(u)).json();
+    `&hourly=temperature_2m,weather_code,precipitation_probability,precipitation&timezone=Asia%2FSeoul&forecast_days=16`;
+  const j = await (await fetch(u, { cache: "no-store" })).json();
   const daily = {}; j.daily.time.forEach((t, i) => daily[t] = { code: j.daily.weather_code[i], max: j.daily.temperature_2m_max[i], min: j.daily.temperature_2m_min[i], pop: j.daily.precipitation_probability_max[i] });
-  const hourly = {}; j.hourly.time.forEach((t, i) => hourly[t.slice(0,13)] = { temp: j.hourly.temperature_2m[i], code: j.hourly.weather_code[i] });
+  const hourly = {}; j.hourly.time.forEach((t, i) => hourly[t.slice(0,13)] = { temp: j.hourly.temperature_2m[i], code: j.hourly.weather_code[i], pop: j.hourly.precipitation_probability[i], mm: j.hourly.precipitation[i] });
   return { source: "open-meteo", cur: j.current, daily, hourly };
 }
 async function fetchKMA() {
-  if (!/^https?:$/.test(location.protocol)) throw new Error("no server");
+  if (!/^https?:$/.test(location.protocol) || /github\.io$/.test(location.hostname)) throw new Error("no server");
   const r = await fetch("api/weather", { cache: "no-store" });
   if (!r.ok) throw new Error("kma " + r.status);
   const j = await r.json(); if (j.source !== "kma") throw new Error("kma");
   return j;
 }
 async function loadWeather(force) {
-  if (!force && WX && Date.now() - WX.at < 10 * 60000) { applyWeather(); return; }
+  if (!force && WX && Date.now() - WX.at < 4 * 60000) { applyWeather(); return; }
   const [k, o] = await Promise.allSettled([fetchKMA(), fetchOpenMeteo()]);
   const kma = k.status === "fulfilled" ? k.value : null, om = o.status === "fulfilled" ? o.value : null;
   if (kma || om) {
@@ -523,7 +550,7 @@ function applyWeather() {
     p.title = `체감 ${T(WX.cur.apparent_temperature)} · 풍속 ${Math.round(WX.cur.wind_speed_10m ?? 0)}km/h`;
     p.classList.remove("hidden");
   }
-  renderHero(); renderUpcoming(); renderSel();
+  renderHero(); renderUpcoming(); renderSel(); renderWeather();
   FX.update();
 }
 
@@ -588,29 +615,91 @@ function renderHero() {
   }
   const all = myDuties(); const next = all.find(x => x.date >= ts);
   const monthCnt = all.filter(x => x.date.slice(0,7) === ts.slice(0,7)).length;
-  if (!next) { sky.innerHTML = skySVG("night", "clear"); inn.innerHTML = `<div class="who"><span>${esc(S.me)} · ${esc(people[S.me])}</span></div><div class="dd" style="font-size:34px">예정된 당직 없음</div>`; return; }
-  const sh = SHIFT[next.slot], dd = diffDays(next.date, ts);
-  const wd = wxDay(next.date), wh = wxHour(next.date, sh.start);
-  const kind = wd ? wmo(wd.code).k : "clear";
-  sky.innerHTML = skySVG(next.slot, kind);
-  inn.innerHTML = `<div class="who"><span>${esc(S.me)} · ${esc(people[S.me])}</span><span>이번 달 ${monthCnt}회</span></div>
-    <div class="dd">${ddTxt(dd)}</div>
-    <div class="when">${fmtMD(next.date).replace(/요일$/, "")} · ${sh.label}근무${next.locked ? '<span class="tagw">확정</span>' : ""}</div>
-    <div class="sub">${sh.start} – ${sh.end}</div>
-    ${wd ? `<div class="wx">${wxIcon(kind, next.slot === "dawn" ? 1 : 0)}<b>${wh ? T(wh.temp) : T(wd.max)}</b>${sh.start} 기준 · ${esc(wxT(wd))}${wd.pop ? ` ${wd.pop}%` : ""}</div>` : ""}`;
+  const todayDuty = all.filter(x => x.date === ts);
+  const who = `<div class="who"><span>${esc(S.me)} · ${esc(people[S.me])}</span><span>이번 달 당직 ${monthCnt}회</span></div>`;
+  const nextLine = (x) => { if (!x) return `<div class="nextl">예정된 당직 없음</div>`;
+    const sh = SHIFT[x.slot], d = parse(x.date);
+    return `<div class="nextl"><span class="nl-k">다음 당직</span><b>${ddTxt(diffDays(x.date, ts))}</b> · ${d.getMonth()+1}/${d.getDate()}(${DOW[d.getDay()]}) ${sh.label} ${sh.start}–${sh.end}</div>`; };
+  const wxBlock = (date, hm, isDay) => { const wd = wxDay(date), wh = wxHour(date, hm);
+    if (!wd && !wh) return ""; const o = wh || wd, k = wmo(o.code ?? wd.code).k;
+    return `<div class="wx">${wxIcon(k, isDay)}<b>${wh ? T(wh.temp) : T(wd.max)}</b>${hm} 기준 · ${esc(wxT(wh && wh.t ? wh : wd || wh))}${wd && wd.pop ? ` ${wd.pop}%` : ""}</div>`; };
+  const kindOf = (date) => { const wd = wxDay(date); return wd ? wmo(wd.code).k : "clear"; };
+
+  if (todayDuty.length) {                       // 오늘 당번
+    const x = todayDuty[0], sh = SHIFT[x.slot];
+    sky.innerHTML = skySVG(x.slot, kindOf(ts));
+    const after = all.find(y => y.date > ts);
+    inn.innerHTML = `${who}<div class="dd">오늘 당직</div>
+      <div class="when">${sh.label}근무 ${sh.start} – ${sh.end}${x.locked ? '<span class="tagw">확정</span>' : ""}</div>
+      ${nextLine(after)}${wxBlock(ts, sh.start, x.slot === "dawn" ? 1 : 0)}`;
+    return;
+  }
+  const t = today(), off = [0,6].includes(t.getDay()) || !!holMap[ts];
+  const nowH = new Date().getHours();
+  sky.innerHTML = skySVG(nowH >= 18 || nowH < 6 ? "night" : "dawn", kindOf(ts));
+  inn.innerHTML = off
+    ? `${who}<div class="dd">휴무</div><div class="when">${holMap[ts] ? esc(holMap[ts]) : DOW[t.getDay()] + "요일"} · 쉬는 날</div>${nextLine(next)}${wxBlock(ts, pad(Math.max(nowH, 6)) + ":00", nowH < 18 ? 1 : 0)}`
+    : `${who}<div class="dd">${NORMAL.label}</div><div class="when">오늘 ${NORMAL.start} – ${NORMAL.end}</div>${nextLine(next)}${wxBlock(ts, NORMAL.start, 1)}`;
 }
 function renderUpcoming() {
   const card = $("#upCard"); card.classList.toggle("hidden", !S.me || !DUTY.days.length);
   if (!S.me) return;
-  const ts = ymd(today()); const up = myDuties().filter(x => x.date >= ts).slice(1, 6);
+  const ts = ymd(today()); const all = myDuties();
+  const heroShows = all.find(x => x.date > ts && !all.some(y => y.date === ts)) || all.find(x => x.date > ts);
+  const up = all.filter(x => x.date > ts && x !== heroShows).slice(0, 5);
   $("#upTitle").textContent = "그다음 당직";
   $("#upList").innerHTML = up.length ? up.map(x => {
     const d = parse(x.date), sh = SHIFT[x.slot], wd = wxDay(x.date);
     return `<div class="row"><div class="dt"><b>${d.getDate()}</b><span>${d.getMonth()+1}월 ${DOW[d.getDay()]}</span></div>
       <div class="bd"><div class="t"><span class="pill ${x.slot}">${sh.label}</span>${sh.start}–${sh.end}${x.locked ? '<span class="lock">확정</span>' : ""}</div><div class="s">${ddTxt(diffDays(x.date, ts))}</div></div>
-      ${wd ? `<div class="mwx">${wxIcon(wmo(wd.code).k)}${T(wd.min)}/${T(wd.max)}</div>` : `<span class="pill" style="background:var(--card-2);color:var(--sub)">${ddTxt(diffDays(x.date, ts))}</span>`}</div>`;
+      ${wd ? `<div class="mwx">${wxIcon(wmo(wd.code).k)}${T(wd.min)}/${T(wd.max)}</div>` : ""}</div>`;
   }).join("") : `<div class="empty">이후 예정된 당직이 없어요</div>`;
 }
+
+/* ================= 날씨 카드: 실시간 + 24시간 / 7일 동향 ================= */
+function renderWeather() {
+  const card = $("#wxCard"); if (!card) return;
+  if (!WX || !WX.cur) { card.classList.add("hidden"); return; }
+  card.classList.remove("hidden");
+  const c = WX.cur, w = wmo(c.weather_code), obs = c.time ? c.time.slice(11, 16) : "";
+  const ago = Math.round((Date.now() - WX.at) / 60000);
+  const now = new Date(); const hours = [];
+  for (let i = 0; i < 24; i++) { const d = new Date(now); d.setMinutes(0,0,0); d.setHours(now.getHours() + i);
+    const key = `${ymd(d)}T${pad(d.getHours())}`; const h = WX.hourly && WX.hourly[key]; if (h) hours.push({ d, ...h }); }
+  // 24시간 그래프 (SVG, 칸 너비 고정 + 가로 스크롤)
+  const CW = 46, H = 150, top = 34, bot = 92, n = hours.length;
+  let chart = "";
+  if (n > 1) {
+    const ts = hours.map(h => h.temp), mn = Math.min(...ts), mx = Math.max(...ts), rng = Math.max(1, mx - mn);
+    const y = (v) => bot - (v - mn) / rng * (bot - top);
+    const pts = hours.map((h, i) => `${i * CW + CW / 2},${y(h.temp).toFixed(1)}`).join(" ");
+    const area = `M${CW/2},${bot + 8} L${pts.replace(/ /g, " L")} L${(n-1) * CW + CW/2},${bot + 8} Z`;
+    chart = `<svg width="${n * CW}" height="${H}" viewBox="0 0 ${n * CW} ${H}" class="hchart">
+      <defs><linearGradient id="tg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--dawn)" stop-opacity=".28"/><stop offset="1" stop-color="var(--dawn)" stop-opacity="0"/></linearGradient></defs>
+      <path d="${area}" fill="url(#tg)"/>
+      <polyline points="${pts}" fill="none" stroke="var(--dawn)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+      ${hours.map((h, i) => { const x = i * CW + CW / 2, yy = y(h.temp), pop = h.pop || 0;
+        return `<circle cx="${x}" cy="${yy}" r="${i === 0 ? 4.5 : 2.5}" fill="${i === 0 ? "var(--ink)" : "var(--dawn)"}"/>
+          <text x="${x}" y="${yy - 9}" text-anchor="middle" class="ht">${Math.round(h.temp)}°</text>
+          <rect x="${x - 9}" y="${H - 18 - pop * .32}" width="18" height="${pop * .32}" rx="3" fill="#4aa3ff" opacity="${pop ? .75 : 0}"/>
+          ${pop >= 10 ? `<text x="${x}" y="${H - 22 - pop * .32}" text-anchor="middle" class="hp">${pop}%</text>` : ""}
+          <text x="${x}" y="${H - 4}" text-anchor="middle" class="hh">${i === 0 ? "지금" : h.d.getHours() + "시"}</text>`; }).join("")}
+    </svg>`;
+  }
+  // 7일 동향
+  const days = Object.keys(WX.daily || {}).filter(d => d >= ymd(today())).sort().slice(0, 7).map(d => ({ d, ...WX.daily[d] }));
+  const gmn = Math.min(...days.map(x => x.min)), gmx = Math.max(...days.map(x => x.max)), gr = Math.max(1, gmx - gmn);
+  const daily = days.map((x, i) => { const dd = parse(x.d);
+    return `<div class="drow"><span class="dn">${i === 0 ? "오늘" : DOW[dd.getDay()]}<small>${dd.getMonth()+1}/${dd.getDate()}</small></span>
+      <span class="di">${wxIcon(wmo(x.code).k)}</span><span class="dp">${x.pop ? x.pop + "%" : ""}</span>
+      <span class="dmn">${T(x.min)}</span><span class="drg"><i style="left:${(x.min - gmn) / gr * 100}%;right:${(gmx - x.max) / gr * 100}%"></i></span><span class="dmx">${T(x.max)}</span></div>`; }).join("");
+  card.innerHTML = `<div class="h"><b>${CFG.PLACE} 날씨</b><span class="obs">${obs ? obs + " 관측 · " : ""}${ago <= 0 ? "방금" : ago + "분 전"} 갱신</span></div>
+    <div class="wnow">${wxIcon(w.k, c.is_day)}<div><div class="wt">${T(c.temperature_2m)}<span>${esc(wxT(c))}</span></div>
+      <div class="wd">체감 ${T(c.apparent_temperature)}${c.relative_humidity_2m != null ? ` · 습도 ${c.relative_humidity_2m}%` : ""} · 바람 ${((c.wind_speed_10m || 0) / 3.6).toFixed(1)}m/s${c.precipitation ? ` · 강수 ${c.precipitation}mm` : ""}</div></div></div>
+    <div class="sec2">24시간</div><div class="hscroll">${chart}</div>
+    <div class="sec2">7일</div>${daily}`;
+}
+
 function tile(d, s) {
   const c = d ? d[s] : null, sh = SHIFT[s], mine = c && c.name && c.name === S.me;
   return `<div class="tile ${s} ${mine ? "me" : ""}"><div class="k">${SVG_SHIFT[s]}${sh.label} ${sh.start}–${sh.end}</div>
@@ -766,7 +855,7 @@ function renderStats() {
 
 /* ================= 공통 ================= */
 function renderAll() {
-  renderHeader(); renderStatus(); renderAlert(); renderHero(); renderUpcoming(); renderDay(); renderWeek(); renderCal(); renderDuty(); renderStats();
+  renderHeader(); renderStatus(); renderAlert(); renderHero(); renderWeather(); renderUpcoming(); renderDay(); renderWeek(); renderCal(); renderDuty(); renderStats();
   const r = DUTY.days.length ? `${DUTY.days[0].date.replace(/-/g,".")} ~ ${DUTY.days.at(-1).date.replace(/-/g,".")}` : "-";
   $("#foot").innerHTML = `원본 게시 범위 ${esc(r)} · 날씨 ${esc((WX && WX.source) || "-")}(${CFG.PLACE})<br>조회 전용입니다. 당직 변경·교환은 내부 당직표 시스템에서 하세요.`;
 }
@@ -937,9 +1026,12 @@ document.addEventListener("visibilitychange", () => {
   if (document.hidden) return;
   renderAll();
   if (Date.now() - lastFetch > CFG.AUTO_REFRESH_MIN * 60000) refresh(false);
+  else if (!WX || Date.now() - WX.at > 4 * 60000) loadWeather(true);
 });
 addEventListener("online", () => refresh(false));
 setInterval(() => { if (!document.hidden) refresh(false); }, CFG.INTERVAL_MIN * 60000);
+setInterval(() => { if (!document.hidden) loadWeather(true); }, 5 * 60000);   // 날씨 실시간(5분)
+setInterval(() => { if (!document.hidden) renderWeather(); }, 60000);          // "n분 전" 표시 갱신
 if ("serviceWorker" in navigator && location.protocol === "https:") addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
 
 loadCache();
