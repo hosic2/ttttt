@@ -380,8 +380,8 @@ nav.tabs{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(12px + v
 nav.tabs button{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 0 6px;font-size:11px;color:var(--sub);font-weight:700;border-radius:20px;transition:background .2s,color .2s}
 nav.tabs svg{width:22px;height:22px}
 nav.tabs button.on{color:var(--ink);background:var(--card-2)}
-.sheet-bg{position:fixed;inset:0;background:rgba(8,10,25,.45);z-index:30;display:flex;align-items:flex-end;justify-content:center;-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
-.sheet{background:var(--card);width:100%;max-width:560px;border-radius:28px 28px 0 0;padding:10px 20px calc(20px + var(--safe-b));max-height:90vh;overflow:auto;animation:up .25s ease-out}
+.sheet-bg{position:fixed;inset:0;overscroll-behavior:contain;background:rgba(8,10,25,.45);z-index:30;display:flex;align-items:flex-end;justify-content:center;-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
+.sheet{background:var(--card);width:100%;max-width:560px;border-radius:28px 28px 0 0;padding:10px 20px calc(28px + var(--safe-b));max-height:90vh;max-height:88dvh;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y;animation:up .25s ease-out}
 @keyframes up{from{transform:translateY(40px);opacity:.5}}
 .grab{width:40px;height:5px;border-radius:9px;background:var(--line);margin:0 auto 14px}
 .sheet h3{margin:0 0 4px;font-size:20px;font-weight:850;letter-spacing:-.5px}
@@ -419,7 +419,7 @@ nav.tabs button.on{color:var(--ink);background:var(--card-2)}
 <script>
 {
 /* ================= 설정 ================= */
-const APP_VERSION = "v18";
+const APP_VERSION = "v19";
 const CFG = {
   SOURCE_URL: "https://dangjik.nextrade.co.kr/",
   DEFAULT_ME: "김주호",
@@ -1235,8 +1235,21 @@ function setTab(t) {
   document.querySelectorAll("nav.tabs button").forEach(b => b.classList.toggle("on", b.dataset.tab === t));
   window.scrollTo({ top: 0 });
 }
-function sheet(html) { $("#sheetBody").innerHTML = html; $("#sheet").classList.remove("hidden"); }
-function closeSheet() { $("#sheet").classList.add("hidden"); }
+/* 아래에서 올라오는 창: 열려 있는 동안 뒤 화면을 고정하고 창 안에서만 스크롤 */
+let sheetLockY = null;
+function lockBody() {
+  if (sheetLockY !== null) return;
+  sheetLockY = window.scrollY;
+  Object.assign(document.body.style, { position: "fixed", top: `-${sheetLockY}px`, left: "0", right: "0", width: "100%", overflow: "hidden" });
+}
+function unlockBody() {
+  if (sheetLockY === null) return;
+  Object.assign(document.body.style, { position: "", top: "", left: "", right: "", width: "", overflow: "" });
+  window.scrollTo(0, sheetLockY); sheetLockY = null;
+}
+function sheet(html) { const b = $("#sheetBody"); b.innerHTML = html; b.scrollTop = 0; $("#sheet").classList.remove("hidden"); lockBody(); }
+function closeSheet() { $("#sheet").classList.add("hidden"); unlockBody(); }
+document.addEventListener("focusin", (e) => { if (e.target.closest && e.target.closest("#sheetBody") && /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) setTimeout(() => e.target.scrollIntoView({ block: "center", behavior: "smooth" }), 300); });
 const isStandalone = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
 const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 let deferredInstall = null;
