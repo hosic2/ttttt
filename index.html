@@ -885,7 +885,7 @@ function renderCal() {
     if (r) ["dawn","night"].forEach(s => { const c = r[s], mine = S.me && c.name === S.me;
       if (S.calMode === "mine" ? mine : true) { inner += `<span class="ch ${s} ${mine ? "me" : (S.me && S.calMode === "all" ? "dim" : "")}">${S.calMode === "mine" ? SHIFT[s].label + " 당직" : esc(c.name || "공석")}</span>`; lines++; } });
     const evs = evOn(ds), room = Math.max(0, 3 - lines);
-    evs.slice(0, room).forEach(e => inner += `<span class="ch ev" style="--c:${e.color}">${esc(e.title)}</span>`);
+    evs.slice(0, room).forEach(e => inner += `<span class="ch ev" style="--c:${e.color}" data-editev="${e.id}" data-evdate="${ds}" role="button">${esc(e.title)}</span>`);
     if (evs.length > room) inner += `<span class="more">+${evs.length - room}</span>`;
     const cls = ["cell", dw===0?"sun":"", dw===6?"sat":"", hol?"hol":"", ds===ts?"today":"", ds===S.sel?"sel":"", out?"out":""].join(" ");
     h += `<button class="${cls}" data-date="${ds}">${inner}</button>`;
@@ -896,10 +896,11 @@ function renderCal() {
 function renderSel() {
   const card = $("#selCard"); if (!card) return;
   const ds = S.sel || ymd(today()), r = dateMap[ds], hol = holMap[ds], wd = wxDay(ds), evs = evOn(ds);
+  const mineHere = r && S.me ? ["dawn", "night"].filter(s2 => r[s2] && r[s2].name === S.me) : [];
   card.innerHTML = `<div class="selh"><div class="d"><b>${fmtMD(ds)}</b><span>${hol ? esc(hol) + " · " : ""}${wd ? `${esc(wxT(wd))} ${T(wd.min)} / ${T(wd.max)}${wd.pop ? ` · 강수 ${wd.pop}%` : ""}` : "날씨 예보 범위 밖"}</span></div></div>
-    ${r ? `<div class="tiles">${tile(r,"dawn")}${tile(r,"night")}</div>` : ""}
+    ${S.calMode === "all" ? (r ? `<div class="tiles">${tile(r,"dawn")}${tile(r,"night")}</div>` : "") : mineHere.map(s2 => `<div class="tiles" style="grid-template-columns:1fr">${tile(r, s2)}</div>`).join("")}
     ${evs.map(e => `<button class="ev-row" data-editev="${e.id}" style="--c:${e.color}"><span class="bar"></span><span><span class="t">${esc(e.title)}</span><br><span class="s">${e.allDay ? "종일" : `${e.start} – ${e.end || ""}`}${e.repeat ? " · " + REPEAT[e.repeat] : ""}${e.memo ? " · " + esc(e.memo) : ""}</span></span></button>`).join("")}
-    ${!r && !evs.length ? `<div class="empty" style="padding:6px 0">일정이 없어요</div>` : ""}`;
+    ${!(S.calMode === "all" ? r : mineHere.length) && !evs.length ? `<div class="empty" style="padding:6px 0">일정이 없어요</div>` : ""}`;
 }
 function shiftMonth(o, delta) { let m = o.m + delta, y = o.y; if (m < 0) { m = 11; y--; } if (m > 11) { m = 0; y++; } o.y = y; o.m = m; }
 
@@ -1092,7 +1093,7 @@ document.addEventListener("change", (e) => {
 });
 document.addEventListener("click", (e) => {
   if (e.target.id === "sheet") return closeSheet();
-  const t = e.target.closest("button, [data-open], [data-tab]"); if (!t) return;
+  const t = e.target.closest("[data-editev], button, [data-open], [data-tab]"); if (!t) return;
   if (t.hasAttribute("data-close")) return closeSheet();
   if (t.dataset.open === "me" || t.id === "meBtn") return openMe();
   if (t.dataset.tab) return setTab(t.dataset.tab);
@@ -1104,7 +1105,7 @@ document.addEventListener("click", (e) => {
   if (t.dataset.date) { S.sel = t.dataset.date; const d = parse(S.sel); if (d.getMonth() !== S.cal.m) S.cal = { y: d.getFullYear(), m: d.getMonth() }; return renderCal(); }
   if (t.dataset.wxday) return wxGoDay(t.dataset.wxday, t.classList.contains("drow"));
   if (t.dataset.newev) return openEvent(null);
-  if (t.dataset.editev) return openEvent(EV.find(x => x.id === t.dataset.editev));
+  if (t.dataset.editev) { if (t.dataset.evdate) { S.sel = t.dataset.evdate; renderCal(); } return openEvent(EV.find(x => x.id === t.dataset.editev)); }
   switch (t.id) {
     case "bkCopy": { const txt = backupText();
       (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(() => toast("백업을 복사했어요. 메모 앱에 붙여 두세요"))
