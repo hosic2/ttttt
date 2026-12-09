@@ -33,7 +33,6 @@
   --dawn-bg:#33200f;--dawn-ink:#ffb27a;--night-bg:#1f1f4a;--night-ink:#b4adff;
   --me:#edf0ff;--me-ink:#0a0d1f;--shadow:0 8px 24px -12px rgba(0,0,0,.6);
 }}
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--bg);color:var(--ink);font-family:"Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;font-size:15px;line-height:1.45;letter-spacing:-.2px;overflow-x:clip}
 button,input,textarea,select{font:inherit;color:inherit}
@@ -52,7 +51,11 @@ svg{display:block}
 header.top{position:sticky;top:0;z-index:10;padding:calc(10px + var(--safe-t)) 18px 10px;display:flex;align-items:center;gap:10px;background:color-mix(in srgb,var(--bg) 82%,transparent);-webkit-backdrop-filter:saturate(1.6) blur(18px);backdrop-filter:saturate(1.6) blur(18px)}
 .ttl{flex:1}
 .ttl small{display:block;font-size:12px;color:var(--sub);font-weight:600;white-space:nowrap}
-.ttl b{font-size:22px;font-weight:800;letter-spacing:-.6px}
+.ttl b{font-size:22px;font-weight:800;letter-spacing:-.6px;white-space:nowrap}
+.ttl{flex:1 0 auto}
+.wxpill{min-width:0;flex:0 1 auto}
+.wxpill span{overflow:hidden;text-overflow:ellipsis}
+@media (max-width:400px){.wxpill span{display:none}}
 .wxpill{display:flex;align-items:center;gap:6px;padding:6px 11px 6px 8px;border-radius:999px;background:var(--card);box-shadow:var(--shadow);font-size:13px;font-weight:700;white-space:nowrap}
 .wxpill svg{width:22px;height:22px}
 .wxpill span{color:var(--sub);font-weight:600}
@@ -561,7 +564,7 @@ function renderStatus() {
   el.classList.toggle("err", fetchState === "err");
   if (fetchState === "loading" && !DUTY.days.length) el.textContent = "원본 사이트에서 가져오는 중…";
   else if (fetchState === "err") el.innerHTML = `갱신 실패(${esc(fetchErr)})${lastFetch ? " · " + hm(lastFetch) + " 저장본" : ""} · <button id="retryBtn">다시 시도</button>`;
-  else el.textContent = lastFetch ? `${hm(lastFetch)} 갱신${PUBLISHED_AT ? " · 원본 발행 " + PUBLISHED_AT : ""}` : "";
+  else el.textContent = lastFetch ? `${hm(lastFetch)} 갱신${PUBLISHED_AT ? " · 원본 업데이트 " + PUBLISHED_AT : ""}` : "";
 }
 function renderAlert() {
   const box = $("#alertBox"); const list = store.json("dangjik.changes", []).filter(c => c.who === S.me);
@@ -590,11 +593,10 @@ function renderHero() {
   const wd = wxDay(next.date), wh = wxHour(next.date, sh.start);
   const kind = wd ? wmo(wd.code).k : "clear";
   sky.innerHTML = skySVG(next.slot, kind);
-  const other = dateMap[next.date][next.slot === "dawn" ? "night" : "dawn"];
   inn.innerHTML = `<div class="who"><span>${esc(S.me)} · ${esc(people[S.me])}</span><span>이번 달 ${monthCnt}회</span></div>
     <div class="dd">${ddTxt(dd)}</div>
     <div class="when">${fmtMD(next.date).replace(/요일$/, "")} · ${sh.label}근무${next.locked ? '<span class="tagw">확정</span>' : ""}</div>
-    <div class="sub">${sh.start} – ${sh.end} · 같이 ${esc(other.name || "공석")}</div>
+    <div class="sub">${sh.start} – ${sh.end}</div>
     ${wd ? `<div class="wx">${wxIcon(kind, next.slot === "dawn" ? 1 : 0)}<b>${wh ? T(wh.temp) : T(wd.max)}</b>${sh.start} 기준 · ${esc(wxT(wd))}${wd.pop ? ` ${wd.pop}%` : ""}</div>` : ""}`;
 }
 function renderUpcoming() {
@@ -604,9 +606,8 @@ function renderUpcoming() {
   $("#upTitle").textContent = "그다음 당직";
   $("#upList").innerHTML = up.length ? up.map(x => {
     const d = parse(x.date), sh = SHIFT[x.slot], wd = wxDay(x.date);
-    const other = dateMap[x.date][x.slot === "dawn" ? "night" : "dawn"];
     return `<div class="row"><div class="dt"><b>${d.getDate()}</b><span>${d.getMonth()+1}월 ${DOW[d.getDay()]}</span></div>
-      <div class="bd"><div class="t"><span class="pill ${x.slot}">${sh.label}</span>${sh.start}–${sh.end}${x.locked ? '<span class="lock">확정</span>' : ""}</div><div class="s">같이 ${esc(other.name || "공석")}</div></div>
+      <div class="bd"><div class="t"><span class="pill ${x.slot}">${sh.label}</span>${sh.start}–${sh.end}${x.locked ? '<span class="lock">확정</span>' : ""}</div><div class="s">${ddTxt(diffDays(x.date, ts))}</div></div>
       ${wd ? `<div class="mwx">${wxIcon(wmo(wd.code).k)}${T(wd.min)}/${T(wd.max)}</div>` : `<span class="pill" style="background:var(--card-2);color:var(--sub)">${ddTxt(diffDays(x.date, ts))}</span>`}</div>`;
   }).join("") : `<div class="empty">이후 예정된 당직이 없어요</div>`;
 }
@@ -844,7 +845,8 @@ document.addEventListener("click", (e) => {
 /* ================= 날씨 효과 (비 / 눈 / 번개) ================= */
 const FX = (() => {
   const cv = $("#wxCanvas"), ctx = cv.getContext("2d"), flash = $("#flash");
-  const reduce = matchMedia("(prefers-reduced-motion: reduce)");
+  const darkQ = matchMedia("(prefers-color-scheme: dark)");
+  const isDark = () => document.documentElement.dataset.theme ? document.documentElement.dataset.theme === "dark" : darkQ.matches;
   let mode = "none", parts = [], splashes = [], raf = 0, W = 0, H = 0, dpr = 1, wind = 0, intensity = 1, nextBolt = 0, last = 0;
   const resize = () => { dpr = Math.min(2, devicePixelRatio || 1); W = innerWidth; H = innerHeight; cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); };
   addEventListener("resize", resize); resize();
@@ -860,13 +862,13 @@ const FX = (() => {
       ph: rnd(0, 6.28), sw: rnd(.4, 1.4), a: .35 + z * .55 };
   }
   function target() {
-    if (reduce.matches || S.fx === "off") return { m: "none" };
+    if (S.fx === "off") return { m: "none" };   // 기기 '동작 줄이기' 설정은 무시하고 앱 설정만 따름
     if (S.fx === "rain") return { m: "rain", i: 1, storm: false, wind: 8 };
     if (S.fx === "snow") return { m: "snow", i: 1, wind: 4 };
     if (!WX || !WX.cur) return { m: "none" };
     const c = WX.cur.weather_code, k = wmo(c).k, wnd = WX.cur.wind_speed_10m || 0;
     if (k === "snow") return { m: "snow", i: c >= 75 || c === 86 ? 1.4 : c <= 71 ? .6 : 1, wind: wnd / 4 };
-    if (k === "rain" || k === "drizzle" || k === "storm") return { m: "rain", i: k === "drizzle" ? .45 : (c === 65 || c === 82 || k === "storm") ? 1.5 : 1, storm: k === "storm", wind: wnd / 3 };
+    if (k === "rain" || k === "drizzle" || k === "storm") return { m: "rain", i: k === "drizzle" ? .75 : (c === 65 || c === 82 || k === "storm") ? 1.5 : 1, storm: k === "storm", wind: wnd / 3 };
     return { m: "none" };
   }
   let storm = false;
@@ -891,13 +893,15 @@ const FX = (() => {
     const dt = Math.min(2.5, (now - last) / 16.67); last = now;
     if (document.hidden) { raf = requestAnimationFrame(loop); return; }
     ctx.clearRect(0, 0, W, H);
+    const dk = isDark();
+    const RC = dk ? "190,215,255" : "60,95,170", RA = dk ? 1 : 1.35;
     if (mode === "rain") {
       const slant = wind * .06;
       ctx.lineCap = "round";
       for (const p of parts) {
         p.y += p.sp * dt; p.x += p.sp * slant * dt;
         const g = ctx.createLinearGradient(p.x, p.y - p.len, p.x + slant * p.len, p.y);
-        g.addColorStop(0, "rgba(170,200,255,0)"); g.addColorStop(1, `rgba(190,215,255,${p.a})`);
+        g.addColorStop(0, `rgba(${RC},0)`); g.addColorStop(1, `rgba(${RC},${Math.min(1, p.a * RA)})`);
         ctx.strokeStyle = g; ctx.lineWidth = p.w;
         ctx.beginPath(); ctx.moveTo(p.x - slant * p.len, p.y - p.len); ctx.lineTo(p.x, p.y); ctx.stroke();
         const floor = H - 6 - (1 - p.z) * H * .25;
@@ -909,7 +913,7 @@ const FX = (() => {
       for (let i = splashes.length - 1; i >= 0; i--) {
         const s = splashes[i]; s.x += s.vx * dt; s.y += s.vy * dt; s.vy += .22 * dt; s.life -= .045 * dt;
         if (s.life <= 0) { splashes.splice(i, 1); continue; }
-        ctx.fillStyle = `rgba(200,222,255,${s.life * .55})`; ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, 6.28); ctx.fill();
+        ctx.fillStyle = `rgba(${RC},${s.life * .55 * RA})`; ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, 6.28); ctx.fill();
       }
       if (storm && now > nextBolt) bolt(now);
     } else if (mode === "snow") {
@@ -917,13 +921,13 @@ const FX = (() => {
         p.ph += .018 * dt * p.sw; p.y += p.sp * dt; p.x += (Math.sin(p.ph) * .6 * p.sw + wind * .05 * p.z) * dt;
         if (p.y > H + 10 || p.x < -20 || p.x > W + 20) Object.assign(p, spawnSnow(false));
         const g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r * 1.8);
-        g.addColorStop(0, `rgba(255,255,255,${p.a})`); g.addColorStop(.55, `rgba(240,246,255,${p.a * .7})`); g.addColorStop(1, "rgba(235,242,255,0)");
+        if (dk) { g.addColorStop(0, `rgba(255,255,255,${p.a})`); g.addColorStop(.55, `rgba(240,246,255,${p.a * .7})`); g.addColorStop(1, "rgba(235,242,255,0)"); }
+        else { g.addColorStop(0, `rgba(255,255,255,${p.a})`); g.addColorStop(.35, `rgba(150,172,220,${p.a * .9})`); g.addColorStop(1, "rgba(150,172,220,0)"); }
         ctx.fillStyle = g; ctx.beginPath(); ctx.arc(p.x, p.y, p.r * 1.8, 0, 6.28); ctx.fill();
       }
     }
     raf = requestAnimationFrame(loop);
   }
-  reduce.addEventListener?.("change", update);
   return { update };
 })();
 
