@@ -487,7 +487,7 @@ header.top .logo{width:34px;height:34px;border-radius:10px}
 .hero .who span+span::before{content:" · "}
 .hero .dd{font-size:clamp(36px,10.5vw,46px);letter-spacing:-1.4px;line-height:1.12;margin-top:12px;padding-bottom:2px;
   background:linear-gradient(110deg,var(--hk1),var(--hk2));-webkit-background-clip:text;background-clip:text;color:transparent}
-.hero .when{margin-top:6px;font-size:14px}
+.hero .when{margin-top:6px;font-size:14px;font-weight:700;color:var(--sub)}
 .hero .when:empty{display:none}
 .hero .tagw{background:var(--card-2);color:var(--sub);-webkit-backdrop-filter:none;backdrop-filter:none;margin-left:0;margin-right:6px;font-size:11.5px}
 .hero .tagw.warn{background:#fff1c2;color:#7a4500}
@@ -579,7 +579,7 @@ header.top{justify-content:space-between}
 <script>
 {
 /* ================= 설정 ================= */
-const APP_VERSION = "v29";
+const APP_VERSION = "v30";
 const CFG = {
   SOURCE_URL: "https://dangjik.nextrade.co.kr/",
   DEFAULT_ME: "김주호",
@@ -955,6 +955,21 @@ function renderHero() {
     if (mx >= 33) tips.push(`폭염 ${T(mx)} · 물 챙기기`);
     return tips.length ? `<div class="tips">${tips.map(t => `<span>${esc(t)}</span>`).join("")}</div>` : ""; };
 
+  if (afterWorkNow()) {                         // 오늘 근무 끝 → 다음 근무를 보여줌
+    const nx = nextWorkAfter(today());
+    if (nx) {
+      const { d, w, i } = nx, nds = ymd(d);
+      const dayLbl = i === 1 ? "내일" : i === 2 ? "모레" : i < 7 ? DOW[d.getDay()] + "요일" : `${d.getMonth() + 1}/${d.getDate()}`;
+      const kind = w.duty || (w.half ? "half" : "normal");
+      sky.innerHTML = ""; heroKind(kind);
+      const afterDuty = all.find(y => y.date > (w.duty ? nds : ts));
+      const nd = w.duty ? afterDuty : all.find(y => y.date >= nds && !(y.date === nds && w.duty));
+      inn.innerHTML = `${who}<div class="dd">${dayLbl} ${w.name}</div>
+        <div class="when">${d.getMonth() + 1}/${d.getDate()}(${DOW[d.getDay()]}) ${w.start} – ${w.end}${w.clash ? `<span class="tagw warn">${w.clash}와 겹침</span>` : ""}</div>
+        ${advice(nds, w.start, w.end)}${w.duty ? (afterDuty ? nextLine(afterDuty).replace(/(다음|그다음) 당직/, "그다음 당직") : "") : nextLine(nd)}`;
+      return;
+    }
+  }
   if (todayDuty.length) {                       // 오늘 당번
     const x = todayDuty[0], tw = workOn(today()), sh = { start: tw.start, end: tw.end };
     sky.innerHTML = ""; heroKind(x.slot);
@@ -1054,11 +1069,15 @@ function renderProg() {
     ${folded ? "" : `<span class="pr2"><span>${w.start}</span><span>${w.end}</span></span>`}</button>`;
 }
 /* 내일 당직 안내: 앱을 열 때마다 펼침, 접으면 앱 종료 전까지 접힘(sessionStorage) */
+/* 오늘 근무가 끝났는지, 그 뒤 첫 근무 */
+function afterWorkNow() { const w = DUTY.days.length ? workOn(today()) : null; return !!(w && new Date() >= at(today(), w.end)); }
+function nextWorkAfter(d0) { for (let i = 1; i <= 21; i++) { const d = new Date(d0); d.setDate(d0.getDate() + i); const w = workOn(d); if (w) return { d, w, i }; } return null; }
 function renderTomorrow() {
   const card = $("#tmrCard"); if (!card) return;
   const t1 = today(); t1.setDate(t1.getDate() + 1); const ds = ymd(t1);
   const x = S.me ? myDuties().find(y => y.date === ds) : null;
   if (!x) { card.classList.add("hidden"); return; }
+  if (afterWorkNow()) { const nx = nextWorkAfter(today()); if (nx && ymd(nx.d) === ds) { card.classList.add("hidden"); return; } }
   const tw = workOn(t1), sh = { start: tw.start, end: tw.end }, name = x.slot === "dawn" ? "아침 당번" : "야간 당번";
   const clash = tw.clash;
   let folded = false; try { folded = sessionStorage.getItem("dangjik.tmrFold") === ds; } catch {}
@@ -1916,7 +1935,7 @@ document.addEventListener("visibilitychange", () => {
 addEventListener("online", () => refresh(false));
 setInterval(() => { if (!document.hidden) refresh(false); }, CFG.INTERVAL_MIN * 60000);
 setInterval(() => { if (!document.hidden) loadWeather(true); }, 5 * 60000);   // 날씨 실시간(5분)
-setInterval(() => { if (!document.hidden) { renderWeather(); renderHero(); renderProg(); } }, 60000);          // "n분 전" 표시 갱신
+setInterval(() => { if (!document.hidden) { renderWeather(); renderTomorrow(); renderHero(); renderProg(); } }, 60000);          // "n분 전" 표시 갱신
 /* 새 버전 자동 적용: 열 때·다시 볼 때 업데이트 확인 → 새 버전이 활성화되면 한 번 새로고침 */
 if ("serviceWorker" in navigator && location.protocol === "https:") {
   const hadController = !!navigator.serviceWorker.controller; let reloaded = false;
