@@ -41,8 +41,8 @@ button,input,textarea,select{font:inherit;color:inherit}
 button{background:none;border:0;cursor:pointer;padding:0}
 svg{display:block}
 .hidden{display:none!important}
-.wx-canvas{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:15}
-.wx-back{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:-1}
+.wx-canvas{position:fixed;left:0;top:0;width:100%;pointer-events:none;z-index:15}
+.wx-back{position:fixed;left:0;top:0;width:100%;pointer-events:none;z-index:-1}
 .flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:16}
 </style>
 </head>
@@ -448,10 +448,86 @@ nav.tabs button.on{color:var(--brand);background:var(--brand-soft)}
 <div class="sheet-bg hidden" id="sheet"><div class="sheet" id="sheetBody"></div></div>
 <div class="toast" id="toast"></div>
 
+<style>
+/* ===== 디자인 정리 v26: 유리 카드 · 4단계 글자 · 통일된 간격 ===== */
+:root{--glass:rgba(255,255,255,.74);--glass-line:rgba(255,255,255,.8);--card-glass:var(--glass);--r:24px;
+  --shadow:0 1px 2px rgba(120,0,30,.04),0 14px 30px -20px rgba(150,0,40,.38)}
+@media (prefers-color-scheme:dark){:root{--glass:rgba(38,22,29,.74);--glass-line:rgba(255,255,255,.07);
+  --shadow:0 14px 30px -18px rgba(0,0,0,.7)}}
+html,body{font-size:15px}
+main{padding:2px 14px calc(108px + var(--safe-b))}
+/* 헤더 */
+header.top{padding:calc(8px + var(--safe-t)) 14px 8px;gap:8px}
+header.top .logo{width:34px;height:34px;border-radius:10px}
+.ttl small{font-size:11.5px}.ttl b{font-size:20px;letter-spacing:-.5px}
+.round{width:38px;height:38px;background:var(--glass);border:1px solid var(--glass-line)}
+.round svg{width:18px;height:18px}
+.wxpill{background:var(--glass);border:1px solid var(--glass-line);padding:5px 10px 5px 7px;font-size:13px}
+.wxpill svg{width:20px;height:20px}
+.av{width:26px;height:26px;font-size:11.5px}
+/* 카드 공통 */
+.card{border:1px solid var(--glass-line);border-radius:var(--r);padding:16px 18px;margin-bottom:12px;box-shadow:var(--shadow)}
+.h{margin-bottom:10px}.h b{font-size:16px;font-weight:800;letter-spacing:-.3px}
+.link{font-size:12.5px;padding:5px 11px;background:var(--card-2)}
+/* 진행 막대 */
+.pbar{margin:0 0 12px}
+.pbar button{border:1px solid var(--glass-line);border-radius:20px;padding:12px 16px 10px;box-shadow:var(--shadow)}
+.pbar .pl{font-size:13.5px;margin-bottom:16px}
+.pbar .pl em{font-size:12.5px;color:var(--sub)}
+.pbar .pr2{font-size:11px;margin-top:8px}
+.pbar .face{width:28px;height:28px}
+/* 첫 카드: 하늘 그림 대신 근무 종류 색 */
+.hero{background:var(--glass);border:1px solid var(--glass-line);color:var(--ink);min-height:0;border-radius:26px;margin-bottom:12px;box-shadow:var(--shadow)}
+.hero::before{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(130% 100% at 100% 0%,color-mix(in srgb,var(--hk1) 22%,transparent) 0%,transparent 60%)}
+.hero .sky{display:none}
+.hero .in{min-height:0;padding:18px 20px 18px;text-shadow:none}
+.hero .who{display:block;color:var(--sub);font-size:12.5px;font-weight:700;opacity:1;padding-right:72px}
+.hero .who span+span::before{content:" · "}
+.hero .dd{font-size:clamp(36px,10.5vw,46px);letter-spacing:-1.4px;line-height:1.12;margin-top:12px;padding-bottom:2px;
+  background:linear-gradient(110deg,var(--hk1),var(--hk2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero .when{margin-top:6px;font-size:14px}
+.hero .when:empty{display:none}
+.hero .tagw{background:var(--card-2);color:var(--sub);-webkit-backdrop-filter:none;backdrop-filter:none;margin-left:0;margin-right:6px;font-size:11.5px}
+.hero .tagw.warn{background:#fff1c2;color:#7a4500}
+.hero .tips{margin-top:10px}
+.hero .tips span{background:var(--brand-soft);color:var(--brand);font-size:12px;padding:4px 10px}
+.hero .nextl{background:var(--card-2);color:var(--ink);-webkit-backdrop-filter:none;backdrop-filter:none;font-size:13.5px;margin-top:12px;border-radius:12px;padding:8px 12px}
+.hero .nl-k{color:var(--sub);opacity:1;font-weight:700}
+.hero .cta{background:var(--brand);color:#fff}
+.hero .hicon{position:absolute;top:16px;right:16px;width:54px;height:54px;border-radius:17px;display:grid;place-items:center;color:#fff;
+  background:linear-gradient(140deg,var(--hk1),var(--hk2));box-shadow:0 10px 22px -10px var(--hk1)}
+.hero .hicon svg{width:28px;height:28px}
+.hero.k-dawn{--hk1:#ff6b3d;--hk2:#e4002b}.hero.k-night{--hk1:#8b3fd9;--hk2:#c2124c}.hero.k-normal{--hk1:#e4002b;--hk2:#ff5a7a}
+.hero.k-half{--hk1:#10b981;--hk2:#e4002b}.hero.k-vac{--hk1:#10b981;--hk2:#0ea5e9}.hero.k-off{--hk1:#9a7a83;--hk2:#c9aeb5}
+/* 내일 안내 */
+.tmr{border-radius:var(--r);margin-bottom:12px}
+.tmr:not(.folded){padding:15px 18px}
+.tmr-t{font-size:21px}.tmr-s{font-size:13.5px}
+.tmr-mini{padding:11px 16px;font-size:13.5px}
+/* 7일 내 근무 */
+.wrow{padding:9px 10px;border-radius:14px}
+.wrow .wd b{font-size:19px}
+.wrow .wk{font-size:14px}.wrow .wk em{font-size:12.5px}
+/* 캘린더·기타 */
+.calbar h2{font-size:20px}
+.cell{min-height:82px;border-radius:12px}
+.tile{border-radius:16px;padding:13px}.tile .n{font-size:20px}
+.mgrp summary{font-size:14.5px;padding:12px 2px}
+.foot{font-size:11.5px;border:1px solid var(--glass-line)}
+/* 하단 탭 */
+nav.tabs{background:var(--glass);border:1px solid var(--glass-line);border-radius:24px;padding:5px;width:min(400px,calc(100% - 28px))}
+nav.tabs button{padding:7px 0 5px;font-size:11px;border-radius:18px;position:relative}
+nav.tabs svg{width:21px;height:21px}
+nav.tabs button.on{background:var(--brand-soft);color:var(--brand)}
+/* 설정·창 */
+.sheet{border-radius:26px 26px 0 0}
+.sheet h3{font-size:20px}
+.btn{padding:13px;border-radius:14px;font-size:15px}
+</style>
 <script>
 {
 /* ================= 설정 ================= */
-const APP_VERSION = "v25";
+const APP_VERSION = "v26";
 const CFG = {
   SOURCE_URL: "https://dangjik.nextrade.co.kr/",
   DEFAULT_ME: "김주호",
@@ -772,15 +848,24 @@ function renderAlert() {
   box.innerHTML = `<b>당직표에서 내 일정이 바뀌었어요</b><ul>${items.join("")}</ul><button class="link" id="ackChanges">확인했어요</button>`;
   box.classList.remove("hidden");
 }
+const HERO_ICON = {
+  dawn: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 18h18M7 18a5 5 0 0 1 10 0M12 5v3M4.9 10.5l1.8 1.2M19.1 10.5l-1.8 1.2"/></svg>`,
+  night: `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M14.5 3a8.5 8.5 0 1 0 6.5 13.6A7 7 0 0 1 14.5 3z"/></svg>`,
+  normal: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M9 7h1M14 7h1M9 11h1M14 11h1M9 15h1M14 15h1M10 21v-3h4v3"/></svg>`,
+  half: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>`,
+  vac: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 20h20M5 20l3-9M8 11c-2-1-4 0-5 2M8 11c1-2 4-3 6-2M8 11c3 0 5 2 5 4"/><circle cx="18" cy="6" r="2.5"/></svg>`,
+  off: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h13v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z"/><path d="M17 10h1.5a2.5 2.5 0 0 1 0 5H17M8 3v3M12 3v3"/></svg>`,
+};
+function heroKind(k) { const h = $("#hero"); h.className = "hero k-" + k; const ic = h.querySelector(".hicon") || h.appendChild(Object.assign(document.createElement("div"), { className: "hicon" })); ic.innerHTML = HERO_ICON[k] || ""; }
 function renderHero() {
   const sky = $("#heroSky"), inn = $("#heroIn"); const ts = ymd(today());
   if (!DUTY.days.length) {
-    sky.innerHTML = skySVG("dawn", "cloud");
+    sky.innerHTML = ""; heroKind("off");
     inn.innerHTML = `<div class="who"><span>${esc(S.me || "당직표")}</span></div><div class="dd" style="font-size:34px;letter-spacing:-1px">${fetchState === "err" ? "불러오지 못했어요" : "불러오는 중…"}</div><div class="sub">원본 사이트에서 당직표를 가져오고 있어요</div>`;
     return;
   }
   if (!S.me) {
-    sky.innerHTML = skySVG("dawn", "clear");
+    sky.innerHTML = ""; heroKind("normal");
     inn.innerHTML = `<div class="who"><span>시작하기</span></div><div class="dd" style="font-size:36px;letter-spacing:-1px">누구 기준으로 볼까요?</div><button class="cta" data-open="me">이름 선택하기</button>`;
     return;
   }
@@ -820,7 +905,7 @@ function renderHero() {
 
   if (todayDuty.length) {                       // 오늘 당번
     const x = todayDuty[0], tw = workOn(today()), sh = { start: tw.start, end: tw.end };
-    sky.innerHTML = skySVG(x.slot, kindOf(ts));
+    sky.innerHTML = ""; heroKind(x.slot);
     const after = all.find(y => y.date > ts);
     inn.innerHTML = `${who}<div class="dd">${x.slot === "dawn" ? "아침 당번" : "야간 당번"}</div>
       <div class="when">${x.locked ? '<span class="tagw">확정</span>' : ""}${tw.half ? `<span class="tagw">${tw.half}</span>` : ""}${tw.clash ? `<span class="tagw warn">${tw.clash}와 겹침</span>` : ""}</div>
@@ -829,7 +914,7 @@ function renderHero() {
   }
   const t = today(), w = workOn(t);
   const nowH = new Date().getHours();
-  sky.innerHTML = skySVG(nowH >= 18 || nowH < 6 ? "night" : "dawn", kindOf(ts));
+  sky.innerHTML = ""; heroKind(!w ? (offReason(t) === "휴가" ? "vac" : "off") : w.half ? "half" : "normal");
   const why = offReason(t);
   inn.innerHTML = !w
     ? `${who}<div class="dd">${why === "휴가" ? "휴가" : "휴무"}</div><div class="when">${why === "휴가" ? "푹 쉬세요" : (holMap[ts] ? esc(holMap[ts]) : DOW[t.getDay()] + "요일") + " · 쉬는 날"}</div>${nextLine(next)}`
@@ -1540,13 +1625,18 @@ const FX = (() => {
   const isDark = () => document.documentElement.dataset.theme ? document.documentElement.dataset.theme === "dark" : darkQ.matches;
   darkQ.addEventListener?.("change", () => { skyAt = 0; });
   let W = 0, H = 0, dpr = 1, raf = 0, last = 0, running = false;
+  let skyC = null, skyAt = 0;
   let cfg = { sun: 0, night: 0, cloud: 0, fog: 0, rain: 0, snow: 0, storm: false, wind: 0, rainPow: 1, snowPow: 1 };
   let rain = [], snow = [], splash = [], clouds = [], streaks = [], leaves = [], stars = [], fogs = [], bolts = [];
   let nextBolt = 0, shake = 0, rot = 0;
   const rnd = (a, b) => a + Math.random() * (b - a);
-  const resize = () => { dpr = Math.min(2, devicePixelRatio || 1); W = innerWidth; H = innerHeight;
-    for (const [c, x] of [[cvF, F], [cvB, B]]) { c.width = W * dpr; c.height = H * dpr; x.setTransform(dpr, 0, 0, dpr, 0, 0); } build(); };
-  addEventListener("resize", resize);
+  const resize = (force) => {
+    const nw = innerWidth, nh = Math.max(innerHeight, document.documentElement.clientHeight);
+    if (force !== true && Math.abs(nw - W) < 1 && Math.abs(nh - H) < 140) return;      // 스크롤 중 주소창 높이 변화 정도는 무시
+    dpr = Math.min(2, devicePixelRatio || 1); W = nw; H = nh + 120;                  // 여유 높이로 깜빡임 방지
+    for (const [c, x] of [[cvF, F], [cvB, B]]) { c.width = W * dpr; c.height = H * dpr; c.style.height = H + "px"; x.setTransform(dpr, 0, 0, dpr, 0, 0); }
+    build(); skyAt = 0; };
+  addEventListener("resize", () => resize());
 
   /* 구름 스프라이트 (밝은/어두운 테마용) */
   const sprites = { light: [], dark: [] };
@@ -1623,7 +1713,6 @@ const FX = (() => {
   }
 
   let celC = null, celAt = 0;
-  let skyC = null, skyAt = 0;
   function drawBack(dt, now) {
     if (now - skyAt > 30000 || !skyC) {
       const grey = Math.min(1, cfg.cloud * .55 + Math.min(1, cfg.rain + cfg.snow) * .35 + cfg.fog * .5);
@@ -1741,7 +1830,8 @@ const FX = (() => {
   }
 
   function loop(now) {
-    const dt = Math.min(2.5, (now - last) / 16.67); last = now;
+    const raw = now - last; last = now;
+    const dt = raw > 120 ? 1 : Math.min(1.5, raw / 16.67);          // 스크롤로 멈췄다 재개될 때 밀린 시간 따라잡지 않기
     if (!document.hidden) { drawBack(dt, now); drawFront(dt, now); }
     raf = requestAnimationFrame(loop);
   }
@@ -1751,7 +1841,7 @@ const FX = (() => {
     update._k = key; cfg = n; build(); celAt = 0; skyAt = 0;
     if (!running) { running = true; last = performance.now(); nextBolt = last + rnd(2500, 6000); raf = requestAnimationFrame(loop); }
   }
-  resize();
+  resize(true);
   return { update };
 })();
 
