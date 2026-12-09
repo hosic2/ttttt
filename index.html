@@ -86,6 +86,22 @@ main{max-width:760px;margin:0 auto;padding:4px 16px calc(110px + var(--safe-b))}
 .link{font-size:13px;color:var(--sub);font-weight:700;padding:6px 10px;border-radius:999px;background:var(--card-2)}
 .empty{color:var(--sub);text-align:center;padding:20px 0;font-size:14px}
 
+/* 내일 당직 배너 */
+.tmr{border-radius:var(--r);margin-bottom:14px;color:#fff;box-shadow:0 14px 30px -14px rgba(60,40,140,.6);overflow:hidden;animation:pop .35s cubic-bezier(.2,1.4,.4,1)}
+@keyframes pop{from{transform:scale(.96);opacity:0}}
+.tmr.dawn{background:linear-gradient(120deg,#ff7a59,#ffb35c 55%,#ffd27a)}
+.tmr.night{background:linear-gradient(120deg,#2b2f86,#5b5bf0 60%,#8a7dff)}
+.tmr:not(.folded){padding:16px 18px}
+.tmr-top{display:flex;justify-content:space-between;align-items:center}
+.tmr-k{font-size:12px;font-weight:800;opacity:.9}
+.tmr-x{font-size:12px;font-weight:800;background:rgba(255,255,255,.22);padding:5px 11px;border-radius:999px}
+.tmr-t{font-size:24px;font-weight:850;letter-spacing:-.6px;margin-top:4px}
+.tmr-s{font-size:14px;font-weight:600;opacity:.95}
+.tmr-w{display:flex;align-items:center;gap:6px;margin-top:8px;font-size:13px;font-weight:700;background:rgba(255,255,255,.2);border-radius:12px;padding:4px 10px 4px 4px;width:max-content;max-width:100%}
+.tmr-w svg{width:28px;height:28px}
+.tmr-mini{display:flex;align-items:center;gap:8px;width:100%;padding:12px 16px;font-weight:800;font-size:14px;color:#fff;text-align:left}
+.tmr-mini .dot{width:8px;height:8px;border-radius:50%;background:#fff;box-shadow:0 0 0 4px rgba(255,255,255,.3)}
+.tmr-mini .chev{margin-left:auto;font-size:12px;opacity:.85}
 /* 변경 알림 */
 .alert{background:linear-gradient(135deg,#ffe9d6,#ece8ff);color:#1d1a3a;border-radius:var(--r);padding:16px 18px;margin-bottom:14px;box-shadow:var(--shadow)}
 @media (prefers-color-scheme:dark){.alert{background:linear-gradient(135deg,#3a2414,#26215a);color:var(--ink)}}
@@ -127,6 +143,8 @@ main{max-width:760px;margin:0 auto;padding:4px 16px calc(110px + var(--safe-b))}
 .hchart .ht{font-size:12px;font-weight:800;fill:var(--ink)}
 .hchart .hp{font-size:9.5px;font-weight:700;fill:#3b8fe8}
 .hchart .hh{font-size:11px;font-weight:600;fill:var(--sub)}
+.hchart .hh.h0{fill:var(--ink);font-weight:800}
+.hchart .hday{font-size:11.5px;font-weight:800;fill:var(--ink)}
 .wchips{display:flex;gap:6px;overflow-x:auto;margin:4px -18px 6px;padding:0 18px;scrollbar-width:none}
 .wchips::-webkit-scrollbar{display:none}
 .wchip{flex:none;padding:6px 11px;border-radius:12px;background:var(--card-2);font-size:13px;font-weight:700;text-align:center;line-height:1.2}
@@ -146,8 +164,10 @@ button.drow.on{background:var(--card-2)}
 .hero .wx{padding:4px 4px 4px 8px;border-radius:14px}
 .hero .prog{margin-top:10px;font-size:14px;font-weight:600;max-width:320px}
 .hero .prog b{font-weight:850}
-.hero .prog i{display:block;height:6px;border-radius:9px;background:rgba(255,255,255,.25);margin-top:6px;overflow:hidden}
-.hero .prog i b{display:block;height:100%;background:#fff;border-radius:9px}
+.hero .prog i{display:block;height:9px;border-radius:9px;background:rgba(255,255,255,.28);margin-top:7px;overflow:hidden}
+.hero .prog span{display:flex;gap:8px;align-items:baseline}
+.hero .prog em{font-style:normal;margin-left:auto;font-weight:800;font-size:13px;opacity:.95}
+.hero .prog i b{display:block;height:100%;border-radius:9px;transition:width .6s}
 .hero .tips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .hero .tips span{font-size:12px;font-weight:700;background:rgba(255,255,255,.92);color:#1d2142;padding:4px 10px;border-radius:999px}
 .pname{font:inherit;font-weight:inherit;color:inherit;text-decoration:underline;text-decoration-color:color-mix(in srgb,currentColor 30%,transparent);text-underline-offset:3px}
@@ -203,6 +223,7 @@ button.drow.on{background:var(--card-2)}
   <div class="status" id="status"></div>
 
   <section id="tab-home">
+    <div class="tmr hidden" id="tmrCard"></div>
     <div class="alert hidden" id="alertBox"></div>
     <div class="hero" id="hero"><div class="sky" id="heroSky"></div><div class="in" id="heroIn"></div></div>
     <div class="card hidden" id="evCard"></div>
@@ -269,6 +290,7 @@ button.drow.on{background:var(--card-2)}
         <button class="ib" id="prevM" aria-label="이전 달"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg></button>
         <button class="link" id="todayM">오늘</button>
         <span style="flex:1"></span>
+        <button class="addbtn" data-newev="1" id="calAdd"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>일정</button>
         <button class="ib" id="nextM" aria-label="다음 달"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M9 5l7 7-7 7"/></svg></button>
       </div>
       <div class="grid" id="calGrid"></div>
@@ -580,7 +602,7 @@ function applyWeather() {
     p.title = `체감 ${T(WX.cur.apparent_temperature)} · 풍속 ${Math.round(WX.cur.wind_speed_10m ?? 0)}km/h`;
     p.classList.remove("hidden");
   }
-  renderHero(); renderUpcoming(); renderSel(); renderWeather();
+  renderTomorrow(); renderHero(); renderUpcoming(); renderSel(); renderWeather();
   FX.update();
 }
 
@@ -659,7 +681,8 @@ function renderHero() {
   const dur = (d) => d >= 60 ? `${Math.floor(d / 60)}시간${d % 60 ? " " + (d % 60) + "분" : ""}` : `${d}분`;
   const progress = (st, en) => { const n = new Date(), m = n.getHours() * 60 + n.getMinutes(), a = toM(st), b = toM(en);
     if (m < a) return `<div class="prog"><span>출근까지 <b>${dur(a - m)}</b></span></div>`;
-    if (m < b) return `<div class="prog"><span>근무 중 · 퇴근까지 <b>${dur(b - m)}</b></span><i><b style="width:${((m - a) / (b - a) * 100).toFixed(1)}%"></b></i></div>`;
+    if (m < b) { const pr = (m - a) / (b - a), hue = Math.round(360 - pr * 145);   // 360=빨강 → 보라 → 215=파랑
+      return `<div class="prog"><span>근무 중 · 퇴근까지 <b>${dur(b - m)}</b><em>${Math.round(pr * 100)}%</em></span><i><b style="width:${(pr * 100).toFixed(1)}%;background:linear-gradient(90deg,hsl(${Math.min(360, hue + 20)} 90% 62%),hsl(${hue} 90% 60%));box-shadow:0 0 10px hsl(${hue} 90% 60% / .7)"></b></i></div>`; }
     return `<div class="prog"><span>오늘 근무 끝 · 수고했어요</span></div>`; };
   const advice = (date, st, en) => {
     if (!WX || !WX.hourly) return "";
@@ -688,6 +711,24 @@ function renderHero() {
   inn.innerHTML = off
     ? `${who}<div class="dd">휴무</div><div class="when">${holMap[ts] ? esc(holMap[ts]) : DOW[t.getDay()] + "요일"} · 쉬는 날</div>${nextLine(next)}${wxBlock(ts, pad(Math.max(nowH, 6)) + ":00", nowH < 18 ? 1 : 0)}`
     : `${who}<div class="dd">${NORMAL.label}</div><div class="when">오늘 ${NORMAL.start} – ${NORMAL.end}</div>${progress(NORMAL.start, NORMAL.end)}${advice(ts, NORMAL.start, NORMAL.end)}${nextLine(next)}${wxBlock(ts, NORMAL.start, 1)}`;
+}
+/* 내일 당직 안내: 앱을 열 때마다 펼침, 접으면 앱 종료 전까지 접힘(sessionStorage) */
+function renderTomorrow() {
+  const card = $("#tmrCard"); if (!card) return;
+  const t1 = today(); t1.setDate(t1.getDate() + 1); const ds = ymd(t1);
+  const x = S.me ? myDuties().find(y => y.date === ds) : null;
+  if (!x) { card.classList.add("hidden"); return; }
+  const sh = SHIFT[x.slot], name = x.slot === "dawn" ? "아침 당번" : "야간 당번";
+  let folded = false; try { folded = sessionStorage.getItem("dangjik.tmrFold") === ds; } catch {}
+  const wh = wxHour(ds, sh.start), wd = wxDay(ds);
+  const wxs = wh || wd ? `${wxIcon(wmo((wh || wd).code ?? wd.code).k, x.slot === "dawn" ? 1 : 0)}<span>${sh.start} ${wh ? T(wh.temp) : T(wd.max)} · ${esc(wxT(wh && wh.t ? wh : wd || wh))}${wd && wd.pop ? ` ${wd.pop}%` : ""}</span>` : "";
+  card.className = `tmr ${x.slot} ${folded ? "folded" : ""}`;
+  card.innerHTML = folded
+    ? `<button class="tmr-mini" id="tmrToggle"><span class="dot"></span>내일 ${name} · ${sh.start}–${sh.end}<span class="chev">펼치기</span></button>`
+    : `<div class="tmr-top"><span class="tmr-k">내일 ${t1.getMonth()+1}/${t1.getDate()}(${DOW[t1.getDay()]})</span><button class="tmr-x" id="tmrToggle">접기</button></div>
+       <div class="tmr-t">내일 ${name}이에요!</div>
+       <div class="tmr-s">${sh.start} – ${sh.end}${x.locked ? " · 확정" : ""}${x.slot === "dawn" ? " · 일찍 주무세요" : ""}</div>
+       ${wxs ? `<div class="tmr-w">${wxs}</div>` : ""}`;
 }
 function renderMyEvents() {
   const card = $("#evCard"); const t0 = today(), t1 = new Date(t0); t1.setDate(t0.getDate() + 1);
@@ -722,27 +763,32 @@ function renderWeather() {
   const now = new Date(), tsd = ymd(today()); const hours = [];
   const days = Object.keys(WX.daily || {}).filter(d => d >= tsd).sort().slice(0, 7).map(d => ({ d, ...WX.daily[d] }));
   if (!S.wxDay || !days.some(x => x.d === S.wxDay)) S.wxDay = tsd;
-  const isToday = S.wxDay === tsd;
-  for (let i = 0; i < 24; i++) { const d = isToday ? new Date(now) : parse(S.wxDay); d.setMinutes(0,0,0); d.setHours(isToday ? now.getHours() + i : i);
-    const key = `${ymd(d)}T${pad(d.getHours())}`; const h = WX.hourly && WX.hourly[key]; if (h) hours.push({ d, ...h }); }
-  // 24시간 그래프 (SVG, 칸 너비 고정 + 가로 스크롤)
-  const CW = 46, H = 150, top = 34, bot = 92, n = hours.length;
+  // 지금부터 7일 끝까지 시간별로 한 줄로 이어 붙임 → 옆으로 넘기면 자정에서 날짜가 자동으로 바뀜
+  const lastDay = days.length ? days[days.length - 1].d : tsd;
+  for (let i = 0; i < 24 * 8; i++) { const d = new Date(now); d.setMinutes(0,0,0); d.setHours(now.getHours() + i);
+    if (ymd(d) > lastDay) break;
+    const h = WX.hourly && WX.hourly[`${ymd(d)}T${pad(d.getHours())}`]; if (h) hours.push({ d, ds: ymd(d), ...h }); }
+  const firstIdx = {}; hours.forEach((h, i) => { if (firstIdx[h.ds] === undefined) firstIdx[h.ds] = i; });
+  const CW = 46, H = 166, top = 50, bot = 108, n = hours.length;
   let chart = "";
   if (n > 1) {
-    const ts = hours.map(h => h.temp), mn = Math.min(...ts), mx = Math.max(...ts), rng = Math.max(1, mx - mn);
+    const tv = hours.map(h => h.temp), mn = Math.min(...tv), mx = Math.max(...tv), rng = Math.max(1, mx - mn);
     const y = (v) => bot - (v - mn) / rng * (bot - top);
     const pts = hours.map((h, i) => `${i * CW + CW / 2},${y(h.temp).toFixed(1)}`).join(" ");
     const area = `M${CW/2},${bot + 8} L${pts.replace(/ /g, " L")} L${(n-1) * CW + CW/2},${bot + 8} Z`;
     chart = `<svg width="${n * CW}" height="${H}" viewBox="0 0 ${n * CW} ${H}" class="hchart">
       <defs><linearGradient id="tg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--dawn)" stop-opacity=".28"/><stop offset="1" stop-color="var(--dawn)" stop-opacity="0"/></linearGradient></defs>
+      ${hours.map((h, i) => h.d.getHours() === 0 && i > 0 ? `<line x1="${i * CW}" y1="4" x2="${i * CW}" y2="${H - 16}" stroke="var(--line)" stroke-width="1.5" stroke-dasharray="3 4"/>
+        <text x="${i * CW + 6}" y="16" class="hday">${h.d.getMonth()+1}/${h.d.getDate()} ${DOW[h.d.getDay()]}</text>` : "").join("")}
+      <text x="6" y="16" class="hday">${now.getMonth()+1}/${now.getDate()} ${DOW[now.getDay()]}</text>
       <path d="${area}" fill="url(#tg)"/>
       <polyline points="${pts}" fill="none" stroke="var(--dawn)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
-      ${hours.map((h, i) => { const x = i * CW + CW / 2, yy = y(h.temp), pop = h.pop || 0;
-        return `<circle cx="${x}" cy="${yy}" r="${isToday && i === 0 ? 4.5 : 2.5}" fill="${isToday && i === 0 ? "var(--ink)" : "var(--dawn)"}"/>
+      ${hours.map((h, i) => { const x = i * CW + CW / 2, yy = y(h.temp), pop = h.pop || 0, hr = h.d.getHours();
+        return `<circle cx="${x}" cy="${yy}" r="${i === 0 ? 4.5 : 2.5}" fill="${i === 0 ? "var(--ink)" : "var(--dawn)"}"/>
           <text x="${x}" y="${yy - 9}" text-anchor="middle" class="ht">${Math.round(h.temp)}°</text>
           <rect x="${x - 9}" y="${H - 18 - pop * .32}" width="18" height="${pop * .32}" rx="3" fill="#4aa3ff" opacity="${pop ? .75 : 0}"/>
           ${pop >= 10 ? `<text x="${x}" y="${H - 22 - pop * .32}" text-anchor="middle" class="hp">${pop}%</text>` : ""}
-          <text x="${x}" y="${H - 4}" text-anchor="middle" class="hh">${isToday && i === 0 ? "지금" : (!isToday || h.d.getHours() === 0 ? (h.d.getHours() === 0 && isToday ? (h.d.getMonth()+1) + "/" + h.d.getDate() : h.d.getHours() + "시") : h.d.getHours() + "시")}</text>`; }).join("")}
+          <text x="${x}" y="${H - 4}" text-anchor="middle" class="hh ${hr === 0 ? "h0" : ""}">${i === 0 ? "지금" : hr === 0 ? "0시" : hr + "시"}</text>`; }).join("")}
     </svg>`;
   }
   // 7일 동향
@@ -752,16 +798,39 @@ function renderWeather() {
       <span class="di">${wxIcon(wmo(x.code).k)}</span><span class="dp">${x.pop ? x.pop + "%" : ""}</span>
       <span class="dmn">${T(x.min)}</span><span class="drg"><i style="left:${(x.min - gmn) / gr * 100}%;right:${(gmx - x.max) / gr * 100}%"></i></span><span class="dmx">${T(x.max)}</span></button>`; }).join("");
   const chips = days.map((x, i) => { const dd = parse(x.d); return `<button class="wchip ${x.d === S.wxDay ? "on" : ""}" data-wxday="${x.d}">${i === 0 ? "오늘" : i === 1 ? "내일" : DOW[dd.getDay()]}<small>${dd.getMonth()+1}/${dd.getDate()}</small></button>`; }).join("");
-  const sd = parse(S.wxDay);
-  const oldHs = $("#hscroll"), keep = oldHs && renderWeather._day === S.wxDay ? oldHs.scrollLeft : null;
+  const oldHs = $("#hscroll"), keep = oldHs ? oldHs.scrollLeft : null;
   card.innerHTML = `<div class="h"><b>${CFG.PLACE} 날씨</b><span class="obs">${obs ? obs + " 관측 · " : ""}${ago <= 0 ? "방금" : ago + "분 전"} 갱신</span></div>
     <div class="wnow">${wxIcon(w.k, c.is_day)}<div><div class="wt">${T(c.temperature_2m)}<span>${esc(wxT(c))}</span></div>
       <div class="wd">체감 ${T(c.apparent_temperature)}${c.relative_humidity_2m != null ? ` · 습도 ${c.relative_humidity_2m}%` : ""} · 바람 ${((c.wind_speed_10m || 0) / 3.6).toFixed(1)}m/s${c.precipitation ? ` · 강수 ${c.precipitation}mm` : ""}</div></div></div>
-    <div class="sec2">시간별 · ${isToday ? "지금부터 24시간" : `${sd.getMonth()+1}/${sd.getDate()}(${DOW[sd.getDay()]}) 0–23시`}</div>
-    <div class="wchips">${chips}</div><div class="hscroll" id="hscroll">${chart || '<div class="empty">시간별 예보가 없는 날이에요</div>'}</div>
-    <div class="sec2">7일 · 누르면 시간별로 보여요</div>${daily}`;
-  $("#hscroll").scrollLeft = keep != null ? keep : (isToday ? 0 : 7 * CW - 10);   // 다른 날은 7시부터 보이게, 1분 갱신 때는 스크롤 유지
-  renderWeather._day = S.wxDay;
+    <div class="sec2" id="wxTitle"></div>
+    <div class="wchips" id="wxChips">${chips}</div><div class="hscroll" id="hscroll">${chart || '<div class="empty">시간별 예보가 없어요</div>'}</div>
+    <div class="sec2">7일 · 누르면 그날 시간별로 이동</div>${daily}`;
+  WXH.firstIdx = firstIdx; WXH.hours = hours; WXH.CW = CW;
+  const hs = $("#hscroll");
+  hs.scrollLeft = keep != null ? keep : (firstIdx[S.wxDay] || 0) * CW;
+  hs.addEventListener("scroll", () => { if (WXH.raf) return; WXH.raf = requestAnimationFrame(() => { WXH.raf = 0; wxSyncFromScroll(); }); }, { passive: true });
+  wxSyncFromScroll(true);
+}
+/* 시간별 그래프 스크롤 ↔ 날짜 버튼/제목 연동 */
+const WXH = { firstIdx: {}, hours: [], CW: 46, raf: 0, lock: 0 };
+function wxSetActive(ds) {
+  S.wxDay = ds; const d = parse(ds), tsd = ymd(today());
+  const t = $("#wxTitle"); if (t) t.textContent = `시간별 · ${ds === tsd ? "오늘" : `${d.getMonth()+1}/${d.getDate()}(${DOW[d.getDay()]})`}`;
+  document.querySelectorAll("#wxCard [data-wxday]").forEach(b => b.classList.toggle("on", b.dataset.wxday === ds));
+  const chip = document.querySelector(`#wxChips [data-wxday="${ds}"]`), box = $("#wxChips");
+  if (chip && box) { const l = chip.offsetLeft - box.offsetLeft, r = l + chip.offsetWidth;
+    if (l < box.scrollLeft + 10 || r > box.scrollLeft + box.clientWidth - 10) box.scrollTo({ left: l - 18, behavior: "smooth" }); }
+}
+function wxSyncFromScroll(force) {
+  const hs = $("#hscroll"); if (!hs || !WXH.hours.length) return;
+  if (!force && Date.now() < WXH.lock) return;            // 버튼으로 이동 중에는 중간 날짜로 깜빡이지 않게
+  const idx = Math.min(WXH.hours.length - 1, Math.max(0, Math.floor((hs.scrollLeft + hs.clientWidth * .35) / WXH.CW)));
+  const ds = WXH.hours[idx].ds; if (ds !== S.wxDay || force) wxSetActive(ds);
+}
+function wxGoDay(ds, fromList) {
+  const hs = $("#hscroll"); wxSetActive(ds);
+  if (hs) { WXH.lock = Date.now() + 700; hs.scrollTo({ left: (WXH.firstIdx[ds] || 0) * WXH.CW, behavior: "smooth" }); }
+  if (fromList) $("#wxCard .wchips").scrollIntoView({ behavior: "smooth", block: "center" });
 }
 
 function tile(d, s) {
@@ -827,8 +896,7 @@ function renderCal() {
 function renderSel() {
   const card = $("#selCard"); if (!card) return;
   const ds = S.sel || ymd(today()), r = dateMap[ds], hol = holMap[ds], wd = wxDay(ds), evs = evOn(ds);
-  card.innerHTML = `<div class="selh"><div class="d"><b>${fmtMD(ds)}</b><span>${hol ? esc(hol) + " · " : ""}${wd ? `${esc(wxT(wd))} ${T(wd.min)} / ${T(wd.max)}${wd.pop ? ` · 강수 ${wd.pop}%` : ""}` : "날씨 예보 범위 밖"}</span></div>
-      <button class="addbtn" data-newev="${ds}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>일정</button></div>
+  card.innerHTML = `<div class="selh"><div class="d"><b>${fmtMD(ds)}</b><span>${hol ? esc(hol) + " · " : ""}${wd ? `${esc(wxT(wd))} ${T(wd.min)} / ${T(wd.max)}${wd.pop ? ` · 강수 ${wd.pop}%` : ""}` : "날씨 예보 범위 밖"}</span></div></div>
     ${r ? `<div class="tiles">${tile(r,"dawn")}${tile(r,"night")}</div>` : ""}
     ${evs.map(e => `<button class="ev-row" data-editev="${e.id}" style="--c:${e.color}"><span class="bar"></span><span><span class="t">${esc(e.title)}</span><br><span class="s">${e.allDay ? "종일" : `${e.start} – ${e.end || ""}`}${e.repeat ? " · " + REPEAT[e.repeat] : ""}${e.memo ? " · " + esc(e.memo) : ""}</span></span></button>`).join("")}
     ${!r && !evs.length ? `<div class="empty" style="padding:6px 0">일정이 없어요</div>` : ""}`;
@@ -978,7 +1046,7 @@ function renderMyStats() {
 
 /* ================= 공통 ================= */
 function renderAll() {
-  renderHeader(); renderStatus(); renderAlert(); renderHero(); renderMyEvents(); renderWeather(); renderUpcoming(); renderDay(); renderWeek(); renderCal(); renderDuty(); renderStats(); renderMyStats();
+  renderHeader(); renderStatus(); renderAlert(); renderTomorrow(); renderHero(); renderMyEvents(); renderWeather(); renderUpcoming(); renderDay(); renderWeek(); renderCal(); renderDuty(); renderStats(); renderMyStats();
   const r = DUTY.days.length ? `${DUTY.days[0].date.replace(/-/g,".")} ~ ${DUTY.days.at(-1).date.replace(/-/g,".")}` : "-";
   $("#foot").innerHTML = `원본 게시 범위 ${esc(r)} · 날씨 ${esc((WX && WX.source) || "-")}(${CFG.PLACE})<br>조회 전용입니다. 당직 변경·교환은 내부 당직표 시스템에서 하세요.`;
 }
@@ -1034,7 +1102,7 @@ document.addEventListener("click", (e) => {
   if (t.dataset.mode) { S.calMode = t.dataset.mode; store.set("dangjik.calMode", S.calMode); return renderCal(); }
   if (t.dataset.fx) { S.fx = t.dataset.fx; store.set("dangjik.fx", S.fx); document.querySelectorAll("[data-fx]").forEach(b => b.classList.toggle("on", b === t)); return FX.update(); }
   if (t.dataset.date) { S.sel = t.dataset.date; const d = parse(S.sel); if (d.getMonth() !== S.cal.m) S.cal = { y: d.getFullYear(), m: d.getMonth() }; return renderCal(); }
-  if (t.dataset.wxday) { S.wxDay = t.dataset.wxday; renderWeather(); const c = $("#wxCard"); if (t.classList.contains("drow")) c.scrollIntoView({ behavior: "smooth", block: "start" }); return; }
+  if (t.dataset.wxday) return wxGoDay(t.dataset.wxday, t.classList.contains("drow"));
   if (t.dataset.newev) return openEvent(null);
   if (t.dataset.editev) return openEvent(EV.find(x => x.id === t.dataset.editev));
   switch (t.id) {
@@ -1044,6 +1112,9 @@ document.addEventListener("click", (e) => {
     case "bkFile": { const url = URL.createObjectURL(new Blob([backupText()], { type: "application/json" }));
       const a = document.createElement("a"); a.href = url; a.download = `당직표_일정백업_${ymd(new Date())}.json`; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 4000); return; }
     case "bkRestore": return importBackup($("#bkText").value);
+    case "tmrToggle": { const t1 = today(); t1.setDate(t1.getDate() + 1); const ds = ymd(t1);
+      try { const f = sessionStorage.getItem("dangjik.tmrFold") === ds; f ? sessionStorage.removeItem("dangjik.tmrFold") : sessionStorage.setItem("dangjik.tmrFold", ds); } catch {}
+      return renderTomorrow(); }
     case "refreshBtn": return refresh(true);
     case "retryBtn": return refresh(true);
     case "ackChanges": { const rest = store.json("dangjik.changes", []).filter(c => c.who !== S.me); store.set("dangjik.changes", JSON.stringify(rest)); return renderAlert(); }
