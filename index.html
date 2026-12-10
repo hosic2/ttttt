@@ -855,7 +855,7 @@ html,body{overscroll-behavior-y:none}
 <script>
 {
 /* ================= 설정 ================= */
-const APP_VERSION = "v73";
+const APP_VERSION = "v74";
 const CFG = {
   SOURCE_URL: "https://dangjik.nextrade.co.kr/",
   AUTO_REFRESH_MIN: 5,   // 앱이 다시 보일 때 이 시간이 지났으면 재조회
@@ -2909,7 +2909,7 @@ document.addEventListener("submit", async (e) => {
   if (!name) return toast("이름을 넣어 주세요"); if (!/^[0-9]{4,8}$/.test(pin)) return toast("숫자 4–8자리로 넣어 주세요");
   SYNC = { name, pin }; store.set("dangjik.sync", JSON.stringify(SYNC)); toast("서버와 맞추는 중…");
   const r = await syncNow(true);
-  if (!r || r.error) { const msg = S.syncErr || "연결이 안 돼요"; if (!r) { SYNC = null; store.set("dangjik.sync", null); } openMe(); return toast(msg); }
+  if (!r || r.error) { const msg = S.syncErr || "연결이 안 돼요"; if (!r) { SYNC = null; store.set("dangjik.sync", null); } openMe(); const ni = $("#syName"), pi = $("#syPin"); if (ni) ni.value = name; if (pi) pi.focus(); return toast(msg); }
   openMe(); toast(r.created ? `${name} 님으로 동기화를 켰어요` : `${name} 님 데이터를 불러왔어요 · 일정 ${(r.events || []).filter(x => !x.deleted).length}개`);
 });
 document.addEventListener("input", (e) => {
@@ -3204,7 +3204,7 @@ const FX = (() => {
   function spawnDrop(init) { const vh = VH(); return { x: rnd(10, W - 10), y: init ? rnd(vh * .72, vh) : vh * rnd(.72, .8), r: rnd(1.8, 3.2), sp: rnd(.04, .14), w: rnd(0, 400) }; }
   function spawnDust(init) { return { x: init ? rnd(0, W) : -10, y: rnd(0, VH()), r: rnd(.8, 2.4), sp: rnd(.15, .5), ph: rnd(0, 6.28), a: rnd(.25, .6) }; }
   function spawnPetal(init) { return { x: init ? rnd(-W * .2, W) : rnd(-W * .3, W * .9), y: init ? rnd(-VH(), VH()) : rnd(-60, -10), s: rnd(6, 10), sp: rnd(.6, 1.3), ph: rnd(0, 6.28), r: rnd(0, 6.28), vr: rnd(-.05, .05), sw: rnd(.6, 1.4), m: Math.random() * 3 | 0 }; }
-  const VH = () => Math.max(innerHeight, navigator.standalone === true && innerWidth < innerHeight ? screen.height : 0);
+  const VH = () => Math.max(innerHeight, H - 120);   // resize에서 잰 화면 높이
   function spawnHeat(init) { const vh = VH(); return { y: init ? rnd(vh * .5, vh) : vh + rnd(0, 40), sp: rnd(.3, .7), ph: rnd(0, 6.28), k: rnd(.012, .03), amp: rnd(3, 7), a: rnd(.1, .2) * (.5 + cfg.heat * .6), w: rnd(1, 2.2) }; }
   function spawnMote(init) { const vh = VH(); return { x: rnd(0, W), y: init ? rnd(vh * .3, vh) : vh + rnd(0, 30), r: rnd(1, 2.6), sp: rnd(.25, .7), ph: rnd(0, 6.28), a: rnd(.25, .6) }; }
   function spawnIce() { const vh = VH(), e = 26 + cfg.cold * 46, sd = Math.random() * 4 | 0;
@@ -3478,7 +3478,7 @@ const FX = (() => {
   function loop(now) {
     const raw = now - last; last = now;
     const dt = raw > 120 ? 1 : Math.min(1.5, raw / 16.67);          // 스크롤로 멈췄다 재개될 때 밀린 시간 따라잡지 않기
-    if (!document.hidden) { drawBack(dt, now); drawFront(dt, now); }
+    if (!document.hidden && !document.querySelector(".rov,.mapov")) { drawBack(dt, now); drawFront(dt, now); }   // 룰렛·레이스·지도 위에선 쉼
     raf = requestAnimationFrame(loop);
   }
   function update() {
