@@ -75,7 +75,7 @@ header.top .logo{width:36px;height:36px;border-radius:10px;box-shadow:0 4px 10px
 .ptr{position:fixed;left:0;right:0;top:calc(64px + var(--safe-t));text-align:center;font-size:13px;color:var(--sub);z-index:5;transform:translateY(-40px);opacity:0;pointer-events:none;font-weight:600}
 </style>
 <header class="top">
-  <div class="hbrand"><img class="logo" src="icons/icon-192.png" alt="" width="36" height="36">
+  <div class="hbrand"><img class="logo" src="icons/icon-192.png" alt="" width="36" height="36"><svg class="santa" viewBox="0 0 40 32" aria-hidden="true"><path d="M5 25 C9 12 18 3 30 5 C34 6 37 10 36 15 C33 12 29 12 27 14 C26 18 27 22 28 25 Z" fill="#e4002b"/><path d="M30 5 C34 6 37 10 36 15 C34 13 31 12.5 29 13.5 Z" fill="#b5001f"/><rect x="2" y="23" width="29" height="7" rx="3.5" fill="#fff" stroke="#e9e3e5" stroke-width=".8"/><circle cx="36" cy="16" r="3.6" fill="#fff" stroke="#e9e3e5" stroke-width=".8"/></svg>
   <div class="ttl"><b id="appName">NexTime</b><small id="todayTxt"></small></div></div>
   <div class="hbar">
   <div class="wxpill hidden" id="wxPill" data-tab="wx" role="button" aria-label="날씨 자세히"></div>
@@ -177,6 +177,7 @@ main{max-width:760px;margin:0 auto;padding:4px 16px calc(110px + var(--safe-b))}
 
 .hero .nextl{margin-top:12px;font-size:14px;font-weight:600;background:rgba(255,255,255,.18);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);border-radius:14px;padding:8px 12px;align-self:flex-start;max-width:100%}
 .hero .nextl b{font-weight:850}
+.hero .nextl .nlp{font-size:11.5px;padding:2px 8px;margin:0 2px;vertical-align:1px}
 .hero .nl-k{opacity:.8;margin-right:6px;font-size:12px}
 /* 날씨 카드 */
 .obs{font-size:12px;color:var(--sub);font-weight:600}
@@ -626,6 +627,9 @@ main,header.top,nav.tabs,.sheet,.toast{zoom:var(--z,1)}
 .m-and .hero .in{padding:16px 18px}
 </style>
 <style>
+/* v46 크리스마스: 헤더 마스코트 산타 모자 */
+.hbrand{position:relative}.santa{display:none;position:absolute;left:-3px;top:-11px;transform:rotate(-14deg);width:30px;height:24px;pointer-events:none;filter:drop-shadow(0 1px 1.5px rgba(0,0,0,.25))}
+.s-xmas .santa{display:block}
 /* v44 미세먼지 · 퇴근 효과 */
 .cmts{display:flex;flex-wrap:wrap;gap:4px}
 .cmt.dust{background:#b08a3e!important;color:#fff!important}.cmt.dust.g3{background:#7a4b12!important}
@@ -680,7 +684,7 @@ html,body{overscroll-behavior-y:none}
 <script>
 {
 /* ================= 설정 ================= */
-const APP_VERSION = "v45";
+const APP_VERSION = "v46";
 const CFG = {
   SOURCE_URL: "https://dangjik.nextrade.co.kr/",
   DEFAULT_ME: "김주호",
@@ -1067,6 +1071,14 @@ function renderHero() {
     if (!x) return `<div class="nextl">예정된 당직 없음</div>`;
     const sh = SHIFT[x.slot], d = parse(x.date);
     return `<div class="nextl"><span class="nl-k">${lbl}</span><b>${ddTxt(diffDays(x.date, ts))}</b> · ${d.getMonth()+1}/${d.getDate()}(${DOW[d.getDay()]}) ${sh.label} ${sh.start}–${sh.end}</div>`; };
+  /* 다음 근무: 당번·정상근무·추가 근무·휴가/반차를 모두 반영한 실제 근무(workOn) 기준 */
+  const workLine = (nx, lbl) => { if (!nx) return `<div class="nextl">3주 안에 예정된 근무 없음</div>`;
+    const d = nx.d, w = nx.w, nm = w.extraOnly ? w.name : w.extra ? w.name.split(" + ")[0] + " + 추가" : w.name;
+    return `<div class="nextl"><span class="nl-k">${lbl}</span><b>${ddTxt(diffDays(ymd(d), ts))}</b> · ${d.getMonth() + 1}/${d.getDate()}(${DOW[d.getDay()]}) ${w.duty ? `<span class="pill ${w.duty} nlp">${esc(nm)}</span>` : esc(nm)} ${wRange(w)}</div>`; };
+  const nextW = () => {                       // 오늘 이후 첫 근무 (자정 넘긴 근무 중이면 오늘 근무가 아직 남았는지도 확인)
+    const tw = ovw ? workOn(today()) : null; let nx = tw && new Date() < at(today(), tw.start) ? { d: today(), w: tw } : nextWorkAfter(today());
+    if (nx && !FIXED() && ymd(nx.d) === tmrDs && nx.w.duty && !$("#tmrCard").classList.contains("hidden")) { const n2 = nextWorkAfter(nx.d); return workLine(n2, "그다음 근무"); }   // 내일 당번은 위 배너가 보여줌
+    return workLine(nx, "다음 근무"); };
   const wxBlock = (date, hm, isDay) => { const wd = wxDay(date), wh = wxHour(date, hm);
     if (!wd && !wh) return ""; const o = wh || wd, k = wmo(o.code ?? wd.code).k;
     return `<div class="wx" data-tab="wx" role="button">${wxIcon(k, isDay)}<b>${wh ? T(wh.temp) : T(wd.max)}</b>${hm} 기준 · ${esc(wxT(wh && wh.t ? wh : wd || wh))}${wd && wd.pop ? ` ${wd.pop}%` : ""}</div>`; };
@@ -1095,7 +1107,7 @@ function renderHero() {
   const ovw = ongoingOvernight();
   if (ovw) {                                    // 어제 시작해 자정을 넘긴 근무가 진행 중
     sky.innerHTML = ""; heroKind(ovw.duty || (ovw.extraOnly ? "extra" : "normal"));
-    inn.innerHTML = `${who}<div class="dd">${esc(ovw.extraOnly ? ovw.name : ovw.name.split(" + ").pop())} 중</div><div class="when">어제 ${ovw.start} – 오늘 ${ovw.end}</div>${nextLine(next)}`;
+    inn.innerHTML = `${who}<div class="dd">${esc(ovw.extraOnly ? ovw.name : ovw.name.split(" + ").pop())} 중</div><div class="when">어제 ${ovw.start} – 오늘 ${ovw.end}</div>${nextW()}`;
     return;
   }
   if (afterWorkNow()) {                         // 오늘 근무 끝 → 다음 근무를 보여줌
@@ -1109,7 +1121,7 @@ function renderHero() {
       const nd = w.duty ? afterDuty : all.find(y => y.date >= nds && !(y.date === nds && w.duty));
       inn.innerHTML = `${who}<div class="dd">${dayLbl} ${w.name}</div>
         <div class="when">${d.getMonth() + 1}/${d.getDate()}(${DOW[d.getDay()]}) ${wRange(w)}${w.clash ? `<span class="tagw warn">${w.clash}와 겹침</span>` : ""}</div>
-        ${advice(nds, w.start, w.end)}${w.duty ? (afterDuty ? nextLine(afterDuty).replace(/(다음|그다음) 당직/, "그다음 당직") : "") : nextLine(nd)}`;
+        ${advice(nds, w.start, w.end)}${workLine(nextWorkAfter(d), "그다음 근무")}`;
       return;
     }
   }
@@ -1119,7 +1131,7 @@ function renderHero() {
     const after = all.find(y => y.date > ts);
     inn.innerHTML = `${who}<div class="dd">${x.slot === "dawn" ? "아침 당번" : "야간 당번"}</div>
       <div class="when">${x.locked ? '<span class="tagw">확정</span>' : ""}${tw.half ? `<span class="tagw">${tw.half}</span>` : ""}${tw.clash ? `<span class="tagw warn">${tw.clash}와 겹침</span>` : ""}</div>
-      ${advice(ts, sh.start, sh.end)}${nextLine(after)}`;
+      ${advice(ts, sh.start, sh.end)}${nextW()}`;
     return;
   }
   const t = today(), w = workOn(t);
@@ -1127,8 +1139,8 @@ function renderHero() {
   sky.innerHTML = ""; heroKind(!w ? (offReason(t) === "휴가" ? "vac" : "off") : w.extraOnly ? "extra" : w.half ? "half" : "normal");
   const why = offReason(t);
   inn.innerHTML = !w
-    ? `${who}<div class="dd">${why === "휴가" ? "휴가" : "휴무"}</div><div class="when">${why === "휴가" ? "푹 쉬세요" : (holMap[ts] ? esc(holMap[ts]) : DOW[t.getDay()] + "요일") + " · 쉬는 날"}</div>${nextLine(next)}`
-    : `${who}<div class="dd">${w.extraOnly ? w.name : w.extra ? w.name.split(" + ")[0] : w.name}</div>${w.extra ? `<div class="when">${w.extraOnly ? "" : "+ " + esc(w.segs.map(x => x.title).join(" · ")) + " · "}${wRange(w)}</div>` : ""}${advice(ts, w.start, w.end)}${nextLine(next)}`;
+    ? `${who}<div class="dd">${why === "휴가" ? "휴가" : "휴무"}</div><div class="when">${why === "휴가" ? "푹 쉬세요" : (holMap[ts] ? esc(holMap[ts]) : DOW[t.getDay()] + "요일") + " · 쉬는 날"}</div>${nextW()}`
+    : `${who}<div class="dd">${w.extraOnly ? w.name : w.extra ? w.name.split(" + ")[0] : w.name}</div>${w.extra ? `<div class="when">${w.extraOnly ? "" : "+ " + esc(w.segs.map(x => x.title).join(" · ")) + " · "}${wRange(w)}</div>` : ""}${advice(ts, w.start, w.end)}${nextW()}`;
 }
 /* 오늘 근무 진행 막대 (메인 맨 위, 접기/펼치기는 앱 종료 전까지 유지) */
 function todayWork() { return DUTY.days.length ? workOn(today()) : null; }
@@ -2001,6 +2013,8 @@ const FX = (() => {
   let W = 0, H = 0, dpr = 1, raf = 0, last = 0, running = false;
   let skyC = null, skyAt = 0;
   let cfg = { sun: 0, night: 0, cloud: 0, fog: 0, rain: 0, snow: 0, storm: false, wind: 0, rainPow: 1, snowPow: 1, heat: 0, cold: 0, dust: 0, season: "" };
+  let flakes = [];
+  function spawnFlake(init) { return { x: rnd(0, W), y: init ? rnd(-VH(), VH()) : rnd(-40, -10), s: rnd(5, 9), sp: rnd(.35, .7), ph: rnd(0, 6.28), r: rnd(0, 6.28), vr: rnd(-.01, .01) }; }
   let dusts = [], petals = [], sparks = [], flies = [], confetti = [], fw = [], fwNext = 0, drops = [], mistC = null;
   const PC = ["#e4002b", "#ff8fa3", "#ffd166", "#6ee7b7", "#93c5fd", "#c4b5fd", "#ffffff"];
   const seasonOf = (d) => { const md = (d.getMonth() + 1) * 100 + d.getDate(), h = d.getHours();
@@ -2089,7 +2103,9 @@ const FX = (() => {
     dusts = Array.from({ length: Math.round(cfg.dust * 70) }, () => spawnDust(true));
     petals = Array.from({ length: cfg.season === "spring" ? 32 : cfg.season === "autumn" ? 16 : 0 }, () => spawnPetal(true));
     const XC = ["255,92,100", "90,200,130", "255,206,110", "255,206,110", "255,255,255"];      // 크리스마스 전구: 빨강·초록·금·흰
-    sparks = Array.from({ length: cfg.season === "xmas" ? 26 : 0 }, (_, i) => ({ x: rnd(0, W), y: rnd(0, VH() * .8), ph: rnd(0, 6.28), sp: rnd(.015, .035), r: rnd(1.4, 3), c: XC[i % XC.length] }));
+    xmasC = cfg.season === "xmas" && W ? makeXmas() : null;
+    flakes = Array.from({ length: cfg.season === "xmas" ? 9 : 0 }, () => spawnFlake(true));
+    sparks = Array.from({ length: cfg.season === "xmas" ? 12 : 0 }, (_, i) => ({ x: rnd(0, W), y: rnd(0, VH() * .8), ph: rnd(0, 6.28), sp: rnd(.015, .035), r: rnd(1.4, 3), c: XC[i % XC.length] }));
     fw = []; fwNext = 0; mistC = cfg.season === "winter" && W ? makeMist() : null;
     drops = Array.from({ length: cfg.season === "winter" ? 7 : 0 }, () => spawnDrop(true));
     flies = Array.from({ length: cfg.season === "summer" ? 18 : 0 }, () => ({ x: rnd(0, W), y: rnd(VH() * .35, VH()), vx: rnd(-.4, .4), vy: rnd(-.3, .3), ph: rnd(0, 6.28) }));
@@ -2204,6 +2220,43 @@ const FX = (() => {
       B.drawImage(sp[c.i], c.x, c.y, 360 * c.s, 150 * c.s);
     }
     B.globalAlpha = 1;
+    if (xmasC) drawXmas(now, dk);
+  }
+  /* 크리스마스 풍경 (뒷배경): 위쪽 전구 줄 + 아래 눈 덮인 언덕과 전나무. 카드 뒤에 있어서 글씨를 가리지 않음 */
+  let xmasC = null, bulbs = [], tLights = [];
+  function makeXmas() {
+    const vh = VH(), dk = isDark(), c = document.createElement("canvas"); c.width = W; c.height = vh; const g = c.getContext("2d");
+    bulbs = []; tLights = [];
+    // 전구 줄 두 개
+    const ropes = [[6, 44], [-4, 28]], cols = ["#ff4d5e", "#3fbf6f", "#ffc83d", "#5aa9ff", "#ff4d5e", "#ffc83d"];
+    ropes.forEach(([y0, sag], ri) => { const seg = ri ? W * .55 : W, x0 = ri ? W * .45 : -10;
+      g.strokeStyle = dk ? "rgba(200,190,170,.35)" : "rgba(90,70,60,.28)"; g.lineWidth = 1.2; g.beginPath();
+      for (let k = 0; k <= 40; k++) { const t = k / 40, x = x0 + t * (seg + 20), y = y0 + Math.sin(t * Math.PI) * sag; k ? g.lineTo(x, y) : g.moveTo(x, y); } g.stroke();
+      const n = Math.round(seg / 36); for (let k = 1; k < n; k++) { const t = k / n; bulbs.push({ x: x0 + t * (seg + 20), y: y0 + Math.sin(t * Math.PI) * sag + 5, c: cols[(k + ri * 2) % cols.length], ph: rnd(0, 6.28), sp: rnd(.015, .03) }); } });
+    // 눈 덮인 언덕
+    const gy = vh - 54;
+    g.fillStyle = dk ? "rgba(225,232,245,.16)" : "rgba(255,255,255,.75)"; g.beginPath(); g.moveTo(0, vh); g.lineTo(0, gy + 10);
+    g.bezierCurveTo(W * .25, gy - 22, W * .5, gy + 18, W * .72, gy - 4); g.bezierCurveTo(W * .86, gy - 14, W * .95, gy + 2, W, gy - 6); g.lineTo(W, vh); g.fill();
+    // 전나무
+    const tree = (x, base, h, main) => { const w = h * .62, tc = dk ? "rgba(40,95,70,.55)" : "rgba(30,110,75,.5)";
+      g.fillStyle = dk ? "rgba(90,60,40,.5)" : "rgba(110,70,45,.45)"; g.fillRect(x - h * .05, base - h * .1, h * .1, h * .12);
+      for (let k = 0; k < 3; k++) { const ty = base - h * .08 - k * h * .27, tw = w * (1 - k * .24), th = h * .42;
+        g.fillStyle = tc; g.beginPath(); g.moveTo(x, ty - th); g.lineTo(x + tw / 2, ty); g.lineTo(x - tw / 2, ty); g.closePath(); g.fill();
+        g.fillStyle = dk ? "rgba(235,240,250,.3)" : "rgba(255,255,255,.7)"; g.beginPath(); g.moveTo(x - tw * .32, ty - th * .3); g.quadraticCurveTo(x, ty - th * .12, x + tw * .32, ty - th * .3); g.lineTo(x + tw * .26, ty - th * .36); g.quadraticCurveTo(x, ty - th * .22, x - tw * .26, ty - th * .36); g.fill(); }
+      for (let k = 0; k < (main ? 9 : 5); k++) { const f = (k + .5) / (main ? 9 : 5), yy = base - h * .1 - f * h * .78, half = w * .5 * (1 - f * .85);
+        tLights.push({ x: x + rnd(-half * .75, half * .75), y: yy, c: cols[k % cols.length], ph: rnd(0, 6.28), sp: rnd(.02, .04) }); }
+      if (main) tLights.push({ star: true, x, y: base - h * 1.0, ph: 0, sp: .02 }); };
+    tree(W * .13, gy + 14, 92, true); tree(W * .27, gy + 6, 58); tree(W * .84, gy + 2, 74); tree(W * .94, gy + 4, 48);
+    return c;
+  }
+  function drawXmas(now, dk) {
+    B.drawImage(xmasC, 0, 0);
+    for (const b of [...bulbs, ...tLights]) { b.ph += b.sp; const a = .45 + Math.max(0, Math.sin(b.ph)) * .55;
+      if (b.star) { B.save(); B.translate(b.x, b.y); B.fillStyle = `rgba(255,205,80,${.75 + a * .25})`; B.shadowColor = "rgba(255,200,80,.8)"; B.shadowBlur = 10 * a; B.beginPath();
+        for (let i = 0; i < 10; i++) { const an = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 3.4 : 8; B.lineTo(Math.cos(an) * r, Math.sin(an) * r); } B.fill(); B.restore(); continue; }
+      const r = b.star ? 0 : (bulbs.includes(b) ? 3.2 : 2), gl = B.createRadialGradient(b.x, b.y, 0, b.x, b.y, r * 4);
+      gl.addColorStop(0, b.c + Math.round(a * 120).toString(16).padStart(2, "0")); gl.addColorStop(1, b.c + "00"); B.fillStyle = gl; B.beginPath(); B.arc(b.x, b.y, r * 4, 0, 6.28); B.fill();
+      B.fillStyle = b.c; B.globalAlpha = .55 + a * .45; B.beginPath(); B.ellipse(b.x, b.y, r * .8, r, 0, 0, 6.28); B.fill(); B.globalAlpha = 1; }
   }
 
   function drawFront(dt, now) {
@@ -2291,6 +2344,12 @@ const FX = (() => {
         F.fillStyle = "rgba(255,255,255,.55)"; F.beginPath(); F.ellipse(0, -p.s * .2, p.s * .18, p.s * .5, 0, 0, 6.28); F.fill(); }
       F.restore(); }
     F.globalAlpha = 1;
+    // 크리스마스 눈 결정 (몇 개만 천천히)
+    for (const f of flakes) { f.y += f.sp * dt; f.ph += .015 * dt; f.x += Math.sin(f.ph) * .3 * dt; f.r += f.vr * dt; if (f.y > VH() + 20) Object.assign(f, spawnFlake(false));
+      F.save(); F.translate(f.x, f.y); F.rotate(f.r); F.strokeStyle = dk ? "rgba(255,255,255,.6)" : "rgba(150,175,215,.65)"; F.lineWidth = 1.1; F.lineCap = "round"; F.beginPath();
+      for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3, cx = Math.cos(a), sy = Math.sin(a); F.moveTo(0, 0); F.lineTo(cx * f.s, sy * f.s);
+        const bx = cx * f.s * .6, by = sy * f.s * .6; F.moveTo(bx, by); F.lineTo(bx + Math.cos(a + .7) * f.s * .3, by + Math.sin(a + .7) * f.s * .3); F.moveTo(bx, by); F.lineTo(bx + Math.cos(a - .7) * f.s * .3, by + Math.sin(a - .7) * f.s * .3); }
+      F.stroke(); F.restore(); }
     // 연말 반짝이
     for (const q of sparks) { q.ph += q.sp * dt; const a = Math.max(0, Math.sin(q.ph)); if (a < .05) continue; const r = q.r * (.5 + a * .8);
       const g = F.createRadialGradient(q.x, q.y, 0, q.x, q.y, r * 3); g.addColorStop(0, `rgba(${q.c},${a * .55})`); g.addColorStop(1, `rgba(${q.c},0)`); F.fillStyle = g; F.beginPath(); F.arc(q.x, q.y, r * 3, 0, 6.28); F.fill();
@@ -2344,6 +2403,7 @@ const FX = (() => {
     const n = target(), key = JSON.stringify(n);
     if (key === update._k && running) return;
     update._k = key; cfg = n; build(); celAt = 0; skyAt = 0;
+    document.documentElement.classList.toggle("s-xmas", cfg.season === "xmas");
     if (!running) { running = true; last = performance.now(); nextBolt = last + rnd(2500, 6000); raf = requestAnimationFrame(loop); }
   }
   function party() {
