@@ -826,7 +826,7 @@ html,body{overscroll-behavior-y:none}
 .cmk{font-size:12px;font-weight:800;color:var(--sub);white-space:nowrap}
 .cmv{display:flex;align-items:center;gap:8px;margin:6px 0 4px}.cmv svg{width:32px;height:32px;flex-shrink:0}.cmv b{font-size:26px;font-weight:850;letter-spacing:-.8px}
 .cms{font-size:12px;font-weight:700;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
-.cmt{display:inline-block;max-width:100%;font-size:12px;font-weight:800;padding:3px 9px;border-radius:999px;background:var(--card);color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cmt{display:inline-block;max-width:100%;font-size:12px;font-weight:800;line-height:1.35;padding:5px 12px;border-radius:12px;background:var(--card);color:var(--ink);white-space:normal;word-break:keep-all;overflow-wrap:anywhere;text-wrap:balance;box-sizing:border-box}
 .cm.warn .cmt{background:var(--brand);color:#fff}
 .wstrip{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
 .wsd{display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 0 7px;border-radius:14px;background:var(--card-2);min-width:0;transition:transform .12s}
@@ -915,7 +915,7 @@ nav.tabs button{min-width:0}
 <script>
 {
 /* ================= 설정 ================= */
-const APP_VERSION = "v86";
+const APP_VERSION = "v87";
 const CFG = {
   SOURCE_URL: "https://dangjik.nextrade.co.kr/",
   AUTO_REFRESH_MIN: 5,   // 앱이 다시 보일 때 이 시간이 지났으면 재조회
@@ -2558,7 +2558,7 @@ function renderCommute() {
   const cell = (k, hm, cd = d, ci = i) => { const ds = ymd(cd), h = wxHour(ds, hm), past = ci === 0 && now >= at(cd, hm);
     if (!h) return `<div class="cm ${past ? "past" : ""}"><span class="cmk">${k} ${hm}</span><div class="cmv"><b>-</b></div><span class="cms">예보 범위 밖</span></div>`;
     const kk = wmo(h.code).k, hr = +hm.slice(0, 2), isDay = hr >= 7 && hr < 18 ? 1 : 0, pop = h.pop || 0;
-    const tip = kk === "snow" ? "눈 · 미끄럼 주의" : pop >= 50 ? `우산 챙기기 · ${pop}%` : h.temp <= -5 ? "한파 · 단단히" : h.temp <= 0 ? "영하 · 따뜻하게" : h.temp >= 30 ? "더위 조심" : pop >= 30 ? `비 소식 ${pop}%` : "걷기 좋아요";
+    const tip = kk === "snow" ? "눈 · 미끄럼 주의" : pop >= 50 ? `우산 챙기기 ${pop}%` : h.temp <= -5 ? "한파 · 단단히" : h.temp <= 0 ? "영하 · 따뜻하게" : h.temp >= 30 ? "더위 조심" : pop >= 30 ? `비 소식 ${pop}%` : "걷기 좋아요";
     const ag = aqGrade(airHour(ds, hm)), dust = ag >= 2 ? `<span class="cmt dust g${ag}">${ag === 3 ? "미세먼지 매우나쁨" : "미세먼지 나쁨"}</span>` : "";
     return `<div class="cm ${past ? "past" : ""} ${pop >= 50 || kk === "snow" ? "warn" : ""}"><span class="cmk">${k} ${hm}${past ? " · 지남" : ""}</span><div class="cmv">${wxIcon(kk, isDay)}<b>${T(h.temp)}</b><span class="cms">${esc(wxT(h))}</span></div><div class="cmts">${dust && tip === "걷기 좋아요" ? "" : `<span class="cmt">${tip}</span>`}${dust}</div></div>`; };
   card.classList.remove("hidden");
