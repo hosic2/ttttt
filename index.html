@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
 <title>NexTime</title>
 <meta name="theme-color" content="#fff4f5" media="(prefers-color-scheme: light)">
@@ -74,6 +74,7 @@ header.top .logo{width:36px;height:36px;border-radius:10px;box-shadow:0 4px 10px
 .spin svg{animation:spin .8s linear infinite}
 .ptr{position:fixed;left:0;right:0;top:calc(64px + var(--safe-t));text-align:center;font-size:13px;color:var(--sub);z-index:5;transform:translateY(-40px);opacity:0;pointer-events:none;font-weight:600}
 </style>
+<div id="scroller">
 <header class="top">
   <div class="hbrand"><img class="logo" src="icons/icon-192.png" alt="" width="36" height="36"><svg class="santa" viewBox="0 0 40 32" aria-hidden="true"><path d="M5 25 C9 12 18 3 30 5 C34 6 37 10 36 15 C33 12 29 12 27 14 C26 18 27 22 28 25 Z" fill="#e4002b"/><path d="M30 5 C34 6 37 10 36 15 C34 13 31 12.5 29 13.5 Z" fill="#b5001f"/><rect x="2" y="23" width="29" height="7" rx="3.5" fill="#fff" stroke="#e9e3e5" stroke-width=".8"/><circle cx="36" cy="16" r="3.6" fill="#fff" stroke="#e9e3e5" stroke-width=".8"/></svg>
   <div class="ttl"><b id="appName">NexTime</b><small id="todayTxt"></small></div></div>
@@ -427,6 +428,7 @@ button.drow.on{background:var(--card-2)}
 
   <div class="foot" id="foot"></div>
 </main>
+</div>
 
 <style>
 nav.tabs{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(12px + var(--safe-b));z-index:20;width:min(440px,calc(100% - 28px));background:color-mix(in srgb,var(--card) 80%,transparent);-webkit-backdrop-filter:saturate(1.8) blur(20px);backdrop-filter:saturate(1.8) blur(20px);border-radius:26px;display:flex;padding:6px;box-shadow:0 12px 36px -10px rgba(18,22,46,.35);border:1px solid color-mix(in srgb,var(--line) 70%,transparent)}
@@ -645,6 +647,16 @@ main,header.top,nav.tabs,.sheet,.toast{zoom:var(--z,1)}
 .m-and .hero .in{padding:16px 18px}
 </style>
 <style>
+/* v51 스크롤 상자 · 확대 금지 */
+html,body{height:100%;overflow:hidden;overscroll-behavior:none}
+#scroller{position:fixed;inset:0;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior-y:contain;touch-action:pan-x pan-y}
+nav.tabs,.sheet-bg,.sheet{touch-action:pan-x pan-y}
+.mapov .mapc{touch-action:none}
+.mrow{display:flex;align-items:center;gap:6px;margin-top:2px;font-size:12.5px;font-weight:700;color:var(--sub)}
+.mc-a .btn.sm{flex:0 0 auto;padding:12px 14px;font-size:13px}
+.mapbar .me{padding:8px 12px;border-radius:999px;background:var(--card-2);font-weight:800;font-size:13px;white-space:nowrap}.mapbar .me.on{background:#3b82f6;color:#fff}
+.kme{width:16px;height:16px;border-radius:50%;background:#3b82f6;border:3px solid #fff;box-shadow:0 0 0 6px rgba(59,130,246,.25),0 2px 6px rgba(0,0,0,.3)}
+.osm{position:absolute;right:6px;bottom:4px;z-index:2;font-size:10px;color:#555;background:rgba(255,255,255,.75);padding:1px 4px;border-radius:4px}
 /* v50 지도 */
 .pmap{height:190px;border-radius:16px;overflow:hidden;background:var(--card-2);margin-bottom:10px;cursor:pointer}
 .kpin{display:flex;align-items:center;gap:4px;padding:4px 8px 4px 6px;border-radius:999px;background:#fff;box-shadow:0 3px 10px rgba(0,0,0,.25);font-size:12px;font-weight:800;color:#222;white-space:nowrap;position:relative;cursor:pointer}
@@ -754,7 +766,7 @@ html,body{overscroll-behavior-y:none}
 <script>
 {
 /* ================= 설정 ================= */
-const APP_VERSION = "v50";
+const APP_VERSION = "v51";
 const CFG = {
   SOURCE_URL: "https://dangjik.nextrade.co.kr/",
   DEFAULT_ME: "김주호",
@@ -778,6 +790,7 @@ const DOW = ["일","월","화","수","목","금","토"];
 
 /* ================= 유틸 ================= */
 const $ = (s) => document.querySelector(s);
+const SC = () => document.getElementById("scroller");      // 화면 스크롤은 이 상자 안에서만 (아래 탭 막대가 딸려 움직이지 않게)
 const pad = (n) => String(n).padStart(2, "0");
 const ymd = (d) => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
 const parse = (s) => { const [y,m,d] = s.split("-").map(Number); return new Date(y, m-1, d); };
@@ -1417,34 +1430,68 @@ function addPin(map, p, html, cls, onTap) {
   if (onTap) el.addEventListener("click", (e) => { e.stopPropagation(); onTap(); });
   const ov = new kakao.maps.CustomOverlay({ position: LL(p), content: el, yAnchor: 1.15, zIndex: cls === "dest" ? 5 : cls === "home" ? 4 : 1 }); ov.setMap(map); return ov;
 }
+/* 도보 경로: OpenStreetMap 도보 라우팅 (무료·키 없음). 실패하면 직선 */
+const RCACHE = {};
+async function walkRoute(a, b) {
+  const k = `${a.lat.toFixed(5)},${a.lng.toFixed(5)}>${b.lat.toFixed(5)},${b.lng.toFixed(5)}`; if (RCACHE[k]) return RCACHE[k];
+  const ctl = new AbortController(); setTimeout(() => ctl.abort(), 7000);
+  const r = await fetch(`https://routing.openstreetmap.de/routed-foot/route/v1/foot/${a.lng},${a.lat};${b.lng},${b.lat}?overview=full&geometries=geojson`, { signal: ctl.signal });
+  const j = await r.json(); if (j.code !== "Ok" || !j.routes || !j.routes[0]) throw new Error("route");
+  const rt = j.routes[0], out = { pts: rt.geometry.coordinates.map(([x, y]) => ({ lat: y, lng: x })), dist: Math.round(rt.distance), min: Math.max(1, Math.round(rt.distance / 70)) };
+  return RCACHE[k] = out;
+}
+function drawRoute(map, from, to, cb) {
+  const line = new kakao.maps.Polyline({ map, path: [LL(from), LL(to)], strokeWeight: 3, strokeColor: "#e4002b", strokeOpacity: .5, strokeStyle: "shortdash" });
+  walkRoute(from, to).then(r => { line.setMap(null);
+    new kakao.maps.Polyline({ map, path: [LL(from), ...r.pts.map(LL), LL(to)], strokeWeight: 6, strokeColor: "#ffffff", strokeOpacity: .9 });
+    new kakao.maps.Polyline({ map, path: [LL(from), ...r.pts.map(LL), LL(to)], strokeWeight: 4, strokeColor: "#e4002b", strokeOpacity: .95 });
+    cb && cb(r); }).catch(() => cb && cb(null));
+  return line;
+}
 const pinLabel = (x, full) => `<span>${FEMO[x.cat] || "🍽️"}</span>${full ? `<b>${esc(x.name)}</b>` : ""}`;
 async function miniMap(el, x) {
   try { await loadKakao(); if (!el.isConnected) return;
     const map = new kakao.maps.Map(el, { center: LL(x), level: 3, draggable: false, scrollwheel: false, disableDoubleClickZoom: true });
     map.setZoomable && map.setZoomable(false);
     addPin(map, HOME, `<span>🏢</span><b>${HOME.name}</b>`, "home"); addPin(map, x, pinLabel(x, true), "dest");
-    new kakao.maps.Polyline({ map, path: [LL(HOME), LL(x)], strokeWeight: 3, strokeColor: "#e4002b", strokeOpacity: .55, strokeStyle: "shortdash" });
+    drawRoute(map, HOME, x, (r) => { const m = $("#pWalk"); if (m && r) m.textContent = `금투센터에서 걸어서 ${r.min}분 · ${fmtDist(r.dist)} (도보 경로)`; });
     const b = new kakao.maps.LatLngBounds(); b.extend(LL(HOME)); b.extend(LL(x)); map.setBounds(b, 50, 40, 30, 40);
   } catch (e) { el.innerHTML = `<div class="empty" style="padding:30px 0">지도를 불러오지 못했어요</div>`; }
 }
 /* 전체 화면 지도: list = 표시할 음식점들, focus = 처음 고를 곳, back = 닫을 때 돌아갈 곳 */
 function openMap(list, focusId, title, back) {
   closeSheet(); const ov = document.createElement("div"); ov.className = "mapov";
-  ov.innerHTML = `<div class="mapbar"><button class="mx" aria-label="닫기">✕</button><b>${esc(title)}</b><span class="obs">${list.length > 1 ? list.length + "곳" : ""}</span></div><div class="mapc"></div><div class="mapcard hidden"></div>`;
+  ov.innerHTML = `<div class="mapbar"><button class="mx" aria-label="닫기">✕</button><b>${esc(title)}</b><button class="me" aria-label="내 위치">📍 내 위치</button></div><div class="mapc"><span class="osm">도보 경로 © OpenStreetMap</span></div><div class="mapcard hidden"></div>`;
   document.body.appendChild(ov); lockBody();
-  const close = () => { ov.remove(); unlockBody(); if (back) setTimeout(back, 50); };
+  let watch = null, meOv = null, map = null, curRoute = [], from = HOME, focus = list.find(x => x.id === focusId), lastFix = null;
+  const close = () => { if (watch != null) navigator.geolocation.clearWatch(watch); ov.remove(); unlockBody(); if (back) setTimeout(back, 50); };
   ov.querySelector(".mx").addEventListener("click", close);
   const card = ov.querySelector(".mapcard");
-  const show = (x) => { card.classList.remove("hidden");
-    card.innerHTML = `<div class="mc-t">${FEMO[x.cat] || "🍽️"} <b>${esc(x.name)}</b><small>${esc(x.cat)} · ${fmtDist(x.dist || 0)} · 걸어서 ${walkMin(x.dist || 0)}분</small></div>
-      <div class="mc-a"><a class="btn" href="${routeUrl(x)}" target="_blank" rel="noopener">길찾기</a><button class="btn ghost" data-mcd="${x.id}">자세히</button></div>`;
-    card.querySelector("[data-mcd]").addEventListener("click", () => { ov.remove(); unlockBody(); setTimeout(() => openPlace(x.id), 50); }); };
+  const show = (x, r) => { focus = x; card.classList.remove("hidden");
+    card.innerHTML = `<div class="mc-t">${FEMO[x.cat] || "🍽️"} <b>${esc(x.name)}</b><small>${esc(x.cat)} · ${r ? `${from === HOME ? "금투센터" : "내 위치"}에서 걸어서 <b>${r.min}분</b> · ${fmtDist(r.dist)}` : `걸어서 약 ${walkMin(x.dist || 0)}분 · ${fmtDist(x.dist || 0)}`}</small></div>
+      <div class="mc-a"><button class="btn ghost" data-mcd="${x.id}">자세히</button><a class="btn ghost sm" href="${routeUrl(x)}" target="_blank" rel="noopener">카카오맵</a></div>`;
+    card.querySelector("[data-mcd]").addEventListener("click", () => { if (watch != null) navigator.geolocation.clearWatch(watch); ov.remove(); unlockBody(); setTimeout(() => openPlace(x.id), 50); }); };
+  const route = (x) => { curRoute.forEach(l => l.setMap && l.setMap(null)); curRoute = [];
+    show(x); const tmp = drawRoute(map, from, x, (r) => { show(x, r); }); curRoute.push(tmp);
+    const b = new kakao.maps.LatLngBounds(); b.extend(LL(from)); b.extend(LL(x)); map.setBounds(b, 80, 60, 170, 60); };
+  ov.querySelector(".me").addEventListener("click", (e) => {
+    if (!navigator.geolocation) return toast("위치를 쓸 수 없어요");
+    const btn = e.currentTarget; if (watch != null) { navigator.geolocation.clearWatch(watch); watch = null; btn.classList.remove("on"); if (meOv) meOv.setMap(null); from = HOME; if (focus) route(focus); return; }
+    btn.classList.add("on"); toast("내 위치를 찾는 중…");
+    watch = navigator.geolocation.watchPosition((p) => {
+      const me = { lat: p.coords.latitude, lng: p.coords.longitude }; if (!map) return;
+      if (!meOv) { const el = document.createElement("div"); el.className = "kme"; meOv = new kakao.maps.CustomOverlay({ position: LL(me), content: el, zIndex: 9 }); }
+      meOv.setPosition(LL(me)); meOv.setMap(map);
+      const far = focus ? distM(me.lat, me.lng, focus.lat, focus.lng) : 0;
+      if (!lastFix || distM(me.lat, me.lng, lastFix.lat, lastFix.lng) > 40) {      // 40m 넘게 움직이면 경로 다시
+        lastFix = me; if (focus && far < 5000) { from = me; route(focus); } else map.panTo(LL(me)); }
+    }, () => { toast("위치 권한이 없어요 · 설정에서 허용해 주세요"); btn.classList.remove("on"); watch = null; }, { enableHighAccuracy: true, maximumAge: 5000, timeout: 15000 });
+  });
   loadKakao().then(() => {
-    const focus = list.find(x => x.id === focusId), map = new kakao.maps.Map(ov.querySelector(".mapc"), { center: LL(focus || HOME), level: focus ? 3 : 4 });
+    map = new kakao.maps.Map(ov.querySelector(".mapc"), { center: LL(focus || HOME), level: focus ? 3 : 4 });
     addPin(map, HOME, `<span>🏢</span><b>${HOME.name}</b>`, "home");
-    list.forEach(x => addPin(map, x, pinLabel(x, x.id === focusId || list.length <= 12), x.id === focusId ? "dest" : "pt", () => show(x)));
-    if (focus) { show(focus); new kakao.maps.Polyline({ map, path: [LL(HOME), LL(focus)], strokeWeight: 3, strokeColor: "#e4002b", strokeOpacity: .55, strokeStyle: "shortdash" });
-      const b = new kakao.maps.LatLngBounds(); b.extend(LL(HOME)); b.extend(LL(focus)); map.setBounds(b, 80, 60, 160, 60); }
+    list.forEach(x => addPin(map, x, pinLabel(x, x.id === focusId || list.length <= 12), x.id === focusId ? "dest" : "pt", () => route(x)));
+    if (focus) route(focus);
     else if (list.length) { const b = new kakao.maps.LatLngBounds(); b.extend(LL(HOME)); list.slice(0, 80).forEach(x => b.extend(LL(x))); map.setBounds(b, 70, 30, 40, 30); }
   }).catch(() => { ov.querySelector(".mapc").innerHTML = `<div class="empty" style="padding:60px 0">지도를 불러오지 못했어요</div>`; });
 }
@@ -1603,7 +1650,7 @@ function renderMeal() {
   if (planned) { const x = planned.place, wx = wxHour(ds, planned.start), bad = badWx(ds, planned.start);
     card.innerHTML = `<div class="h"><b>오늘 ${MEAL_L[meal]}</b><span class="obs">${planned.start}${planned.end ? "–" + planned.end : ""}</span></div>
       ${placeRow({ ...x, dist: x.dist ?? 0 })}${bad.length || wx ? `<div class="mtip">${wx ? `${T(wx.temp)} ${esc(wxT(wx))}` : ""}${bad.length ? ` · ${bad.join("·")} — ${bad.includes("미세먼지") ? "마스크" : "우산"} 챙기세요` : ""}</div>` : ""}
-      <div class="mact"><a class="btn" href="${routeUrl(x)}" target="_blank" rel="noopener">🧭 길찾기</a><button class="btn ghost" data-mapev="${planned.id}">🗺 지도</button><button class="btn ghost" data-editev="${planned.id}">수정</button></div>`;
+      <div class="mact"><button class="btn" data-mapev="${planned.id}">🧭 길 안내</button><button class="btn ghost" data-editev="${planned.id}">일정 수정</button></div>`;
     return; }
   card.innerHTML = `<div class="h"><b>${meal === "lunch" ? "오늘 점심 뭐 먹지?" : "저녁 뭐 먹지?"}</b><span class="obs">${condTxt()}</span></div>${picksBlock(ds, meal, true)}`;
 }
@@ -1633,8 +1680,9 @@ function openPlace(id) {
   const rt = FME.rate[id] || {}, visits = EV.filter(e => e.place && e.place.id === id).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 5);
   sheet(`<div class="grab"></div><h3>${FEMO[x.cat] || "🍽️"} ${esc(x.name)}</h3><p>${esc(x.cn || x.cat)} · ${HOME.name}에서 ${fmtDist(x.dist)} · 걸어서 ${walkMin(x.dist)}분</p>
     <div class="pmap" id="pMap" data-mapone="${id}" role="button" aria-label="지도 크게 보기"></div>
+    <div class="mrow" id="pWalk" style="margin:-4px 0 8px">금투센터에서 걸어서 약 ${walkMin(x.dist)}분</div>
     ${x.addr ? `<div class="tip">${esc(x.addr)}</div>` : ""}
-    <div class="plact"><a class="btn" href="${routeUrl(x)}" target="_blank" rel="noopener">🧭 길찾기</a><button class="btn ghost" data-mapone="${id}">🗺 지도 크게</button></div>
+    <div class="plact"><button class="btn" data-mapone="${id}">🧭 길 안내 (앱 안에서)</button><a class="btn ghost" href="${routeUrl(x)}" target="_blank" rel="noopener">카카오맵</a></div>
     <div class="plact"><button class="btn ghost ${FME.fav[id] ? "on" : ""}" data-pfav="${id}">${FME.fav[id] ? "❤️ 저장됨" : "🤍 저장"}</button><a class="btn ghost" href="${esc(x.url)}" target="_blank" rel="noopener">카카오맵</a>${x.phone ? `<a class="btn ghost" href="tel:${esc(x.phone)}">전화</a>` : ""}</div>
     <div class="sec">일정에 넣기</div>
     <div class="quick"><button data-plev="lunch" data-pid="${id}">점심</button><button data-plev="dinner" data-pid="${id}">저녁</button></div>
@@ -1665,7 +1713,7 @@ async function searchPlaces(q) {
 /* 끼니가 지난 음식점 일정 → 별점 남기기 */
 function rateDue(e) { if (!e.place || FME.rate[e.place.id]) return false; const ts = ymd(today()); if (e.date < ts) return diffDays(ts, e.date) <= 7;
   if (e.date > ts) return false; const n = new Date(); return n.getHours() * 60 + n.getMinutes() >= toMin(e.end || e.start || "13:00"); }
-const evPlace = (e) => e.place ? `<span class="evp">${fmtDist(e.place.dist || 0)} · <span class="ratebtn maplink" data-mapev="${e.id}" role="button">🗺 지도·길찾기</span>${rateDue(e) ? ` · <span class="ratebtn" data-place="${e.place.id}" role="button">⭐ 별점 남기기</span>` : ""}</span>` : "";
+const evPlace = (e) => e.place ? `<span class="evp">${fmtDist(e.place.dist || 0)} · <span class="ratebtn maplink" data-mapev="${e.id}" role="button">🧭 길 안내</span>${rateDue(e) ? ` · <span class="ratebtn" data-place="${e.place.id}" role="button">⭐ 별점 남기기</span>` : ""}</span>` : "";
 
 /* 고정 근무자 메인: 출퇴근길 날씨 + 이번 주 근무 */
 const lunchOv = (a, b) => Math.max(0, Math.min(b, toMin(LUNCH.end)) - Math.max(a, toMin(LUNCH.start)));
@@ -2165,7 +2213,7 @@ function setTab(t) {
   TABS.forEach(k => { const el = $("#tab-" + k); el.classList.toggle("hidden", k !== t); el.style.transform = ""; el.style.opacity = ""; el.style.transition = ""; });
   S.tab = t; if (t === "food") { ensureFood(); loadScores(); }
   document.querySelectorAll("nav.tabs button").forEach(b => b.classList.toggle("on", b.dataset.tab === t));
-  window.scrollTo({ top: 0 });
+  SC().scrollTo({ top: 0 });
   const el = $("#tab-" + t);
   if (dir && el.animate) el.animate([{ transform: `translateX(${dir * 48}px)`, opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 240, easing: "cubic-bezier(.2,.8,.2,1)" });
 }
@@ -2173,13 +2221,11 @@ function setTab(t) {
 let sheetLockY = null;
 function lockBody() {
   if (sheetLockY !== null) return;
-  sheetLockY = window.scrollY;
-  Object.assign(document.body.style, { position: "fixed", top: `-${sheetLockY}px`, left: "0", right: "0", width: "100%", overflow: "hidden" });
+  sheetLockY = SC().scrollTop; SC().style.overflowY = "hidden";
 }
 function unlockBody() {
   if (sheetLockY === null) return;
-  Object.assign(document.body.style, { position: "", top: "", left: "", right: "", width: "", overflow: "" });
-  window.scrollTo(0, sheetLockY); sheetLockY = null;
+  SC().style.overflowY = ""; sheetLockY = null;
 }
 /* 창 위치/배경: p = 0(완전히 열림) … 1(완전히 닫힘) */
 function sheetPose(px, animate) {
@@ -2424,11 +2470,11 @@ document.addEventListener("click", (e) => {
   let x0 = null, y0 = null, onGrid = false, pull = false, dy = 0; const p = $("#ptr");
   document.addEventListener("touchstart", e => {
     if (!$("#sheet").classList.contains("hidden")) return;
-    x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; onGrid = $("#calGrid").contains(e.target); pull = window.scrollY <= 0; dy = 0;
+    x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; onGrid = $("#calGrid").contains(e.target); pull = SC().scrollTop <= 0; dy = 0;
   }, { passive: true });
   document.addEventListener("touchmove", e => {
     if (y0 === null || !pull) return; dy = e.touches[0].clientY - y0;
-    if (dy <= 0 || window.scrollY > 0) { p.style.opacity = 0; return; }
+    if (dy <= 0 || SC().scrollTop > 0) { p.style.opacity = 0; return; }
     const k = Math.min(dy, 120); p.style.transform = `translateY(${k/3 - 10}px)`; p.style.opacity = Math.min(1, k/80);
     p.textContent = k >= 90 ? "놓으면 새로고침" : "아래로 당겨서 새로고침";
   }, { passive: true });
@@ -2436,7 +2482,7 @@ document.addEventListener("click", (e) => {
     if (y0 === null) return;
     const dx = e.changedTouches[0].clientX - x0, ddy = e.changedTouches[0].clientY - y0;
     if (onGrid && Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(ddy) * 1.5) { shiftMonth(S.cal, dx < 0 ? 1 : -1); renderCal(); }
-    else if (pull && dy >= 90 && window.scrollY <= 0) refresh(true);
+    else if (pull && dy >= 90 && SC().scrollTop <= 0) refresh(true);
     x0 = y0 = null; dy = 0; p.style.opacity = 0; p.style.transform = "translateY(-40px)";
   }, { passive: true });
 }
@@ -2903,6 +2949,9 @@ function checkParty() {
   if (now >= end) { if (now - end < 30 * 60000 && !document.hidden) { store.set("dangjik.party", key); celebrate(); } return; }
   if (end - now < 10 * 60000) partyT = setTimeout(checkParty, end - now + 300);   // 퇴근 10분 전부터는 정확한 순간에 맞춰 대기
 }
+/* 앱처럼: 두 손가락 확대·더블탭 확대 막기 (지도 화면은 예외) */
+document.addEventListener("gesturestart", (e) => { if (!e.target.closest || !e.target.closest(".mapov")) e.preventDefault(); }, { passive: false });
+document.addEventListener("touchmove", (e) => { if (e.touches.length > 1 && !(e.target.closest && e.target.closest(".mapov"))) e.preventDefault(); }, { passive: false });
 /* 화면 모드/크기: 안드로이드는 조금 촘촘하게, 크기는 전체 배율 */
 function applyDisplay() {
   const m = store.get("dangjik.dmode") || "auto", sz = store.get("dangjik.dsize") || "m";
@@ -2922,8 +2971,8 @@ function applyDisplay() {
   ["pointerup", "touchend", "click"].forEach(t => addEventListener(t, go, { capture: true, passive: true }));
   window.__fsGo = go; }
 /* 스크롤하면 상단바에 유리 배경 */
-{ const hd = document.querySelector("header.top"), on = () => hd.classList.toggle("scrolled", window.scrollY > 6 || document.body.style.position === "fixed");
-  addEventListener("scroll", on, { passive: true }); on(); }
+{ const hd = document.querySelector("header.top"), on = () => hd.classList.toggle("scrolled", SC().scrollTop > 6 || SC().style.overflowY === "hidden");
+  SC().addEventListener("scroll", on, { passive: true }); on(); }
 /* 헤더 높이 → 고정 막대 위치 */
 { const hd = document.querySelector("header.top"), set = () => document.documentElement.style.setProperty("--hh", hd.offsetHeight + "px");
   set(); if (window.ResizeObserver) new ResizeObserver(set).observe(hd); }
