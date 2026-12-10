@@ -725,7 +725,7 @@ html,body{overscroll-behavior-y:none}
 <script>
 {
 /* ================= 설정 ================= */
-const APP_VERSION = "v47";
+const APP_VERSION = "v48";
 const CFG = {
   SOURCE_URL: "https://dangjik.nextrade.co.kr/",
   DEFAULT_ME: "김주호",
@@ -1313,11 +1313,13 @@ const HOME = { name: "금투센터", lat: 37.5190095, lng: 126.9275681 };
 const KAKAO_KEY = "97949e05c2e7d5fa54a4035b8ea739d8";
 const FOOD_R = 500;                    // 수집 반경(m)
 let FOOD = store.json("dangjik.food", null);       // { at, items }
+if (FOOD && FOOD.items) FOOD.items.forEach(x => x.cat = foodCat("음식점 > " + (x.cn || "").replace(/ › /g, " > ")));   // 분류 규칙이 바뀌면 다시 계산
 const FME = Object.assign({ fav: {}, hide: {}, rate: {}, extra: {} }, store.json("dangjik.foodme", {}));
 const saveFme = () => store.set("dangjik.foodme", JSON.stringify(FME));
-const FCATS = ["한식", "고기", "국밥/탕", "면", "회/해산물", "일식", "초밥", "돈까스", "중식", "양식", "분식", "아시안", "패스트푸드", "샐러드", "술집", "기타"];
-const FEMO = { "한식": "🍚", "고기": "🍖", "국밥/탕": "🍲", "면": "🍜", "회/해산물": "🐟", "일식": "🍱", "초밥": "🍣", "돈까스": "🍛", "중식": "🥟", "양식": "🍝", "분식": "🍢", "아시안": "🌶️", "패스트푸드": "🍔", "샐러드": "🥗", "술집": "🍺", "기타": "🍽️" };
-const FMAP = [["술집", "술집"], ["샐러드", "샐러드"], ["초밥,롤", "초밥"], ["초밥", "초밥"], ["돈까스,우동", "돈까스"], ["돈까스", "돈까스"], ["돈가스", "돈까스"], ["회", "회/해산물"], ["해물,생선", "회/해산물"], ["조개", "회/해산물"], ["게,대게", "회/해산물"], ["장어", "회/해산물"], ["복어", "회/해산물"],
+const FCATS = ["한식", "고기", "국밥/탕", "면", "회/해산물", "일식", "초밥", "돈까스", "중식", "양식", "분식", "아시안", "패스트푸드", "샐러드", "간식", "술집", "기타"];
+const NOMEAL = { lunch: ["술집", "간식"], dinner: ["간식"] };      // 끼니 추천에서 빼는 종류
+const FEMO = { "한식": "🍚", "고기": "🍖", "국밥/탕": "🍲", "면": "🍜", "회/해산물": "🐟", "일식": "🍱", "초밥": "🍣", "돈까스": "🍛", "중식": "🥟", "양식": "🍝", "분식": "🍢", "아시안": "🌶️", "패스트푸드": "🍔", "샐러드": "🥗", "간식": "🥐", "술집": "🍺", "기타": "🍽️" };
+const FMAP = [["술집", "술집"], ["샐러드", "샐러드"], ["초밥,롤", "초밥"], ["초밥", "초밥"], ["돈까스,우동", "돈까스"], ["돈까스", "돈까스"], ["돈가스", "돈까스"], ["회", "회/해산물"], ["해물,생선", "회/해산물"], ["조개", "회/해산물"], ["게,대게", "회/해산물"], ["장어", "회/해산물"], ["복어", "회/해산물"], ["간식", "간식"], ["샤브샤브", "국밥/탕"], ["뷔페", "한식"], ["구내식당", "한식"], ["퓨전한식", "한식"],
   ["국밥", "국밥/탕"], ["해장국", "국밥/탕"], ["설렁탕", "국밥/탕"], ["곰탕", "국밥/탕"], ["감자탕", "국밥/탕"], ["찌개,전골", "국밥/탕"], ["순대", "국밥/탕"], ["삼계탕", "국밥/탕"], ["추어", "국밥/탕"],
   ["쌀국수", "아시안"], ["국수", "면"], ["냉면", "면"], ["칼국수", "면"], ["라면", "면"], ["우동", "면"], ["수제비", "면"],
   ["육류,고기", "고기"], ["삼겹살", "고기"], ["갈비", "고기"], ["족발,보쌈", "고기"], ["곱창,막창", "고기"], ["닭요리", "고기"], ["오리", "고기"], ["양꼬치", "고기"],
@@ -1387,7 +1389,7 @@ function badWx(ds, hm) {
 function lastVisit(id) { const ts = ymd(today()); let best = null; EV.forEach(e => { if (e.place && e.place.id === id && e.date <= ts && (!best || e.date > best)) best = e.date; }); return best; }
 function pickPlaces(meal, n, radius, seed) {
   if (!FOOD) return [];
-  const ts = ymd(today()), cand = FOOD.items.filter(x => x.dist <= radius && !FME.hide[x.id] && (meal === "dinner" || x.cat !== "술집"));
+  const ts = ymd(today()), cand = FOOD.items.filter(x => x.dist <= radius && !FME.hide[x.id] && !NOMEAL[meal].includes(x.cat));
   let r = seed; const rnd0 = () => (r = (r * 9301 + 49297) % 233280) / 233280;
   const w = cand.map(x => { let k = 1; if (FME.fav[x.id]) k *= 2.5; const rt = FME.rate[x.id]; if (rt && rt.s) k *= [0, .15, .4, 1, 1.8, 2.6][rt.s];
     const lv = lastVisit(x.id); if (lv) { const dd = diffDays(ts, lv); k *= dd < 7 ? .1 : dd < 14 ? .4 : 1; } return k; });
