@@ -680,7 +680,7 @@ html,body{overscroll-behavior-y:none}
 <script>
 {
 /* ================= 설정 ================= */
-const APP_VERSION = "v44";
+const APP_VERSION = "v45";
 const CFG = {
   SOURCE_URL: "https://dangjik.nextrade.co.kr/",
   DEFAULT_ME: "김주호",
@@ -1825,8 +1825,8 @@ function openMe() {
     <div class="dline"><span>전체화면</span><div class="seg dseg">${[["on","켬"],["off","끔"]].map(([k,l]) => `<button data-afs="${k}" class="${(store.get("dangjik.afs") || "off") === k ? "on" : ""}">${l}</button>`).join("")}</div></div>
     <p class="k-note" style="margin-top:6px">자동은 안드로이드 폰을 알아서 감지해요. 안드로이드는 상단바를 앱 색에 맞춰 칠해요. 전체화면을 켜면 화면을 한 번 터치했을 때 상단바가 숨겨져요. 화면이 빽빽하거나 잘리면 크기를 바꿔 보세요.</p>
     <div class="sec">날씨 효과</div>
-    <div class="fxgrid">${[["auto","실제 날씨"],["sun","맑음"],["night","밤"],["cloud","구름"],["fog","안개"],["rain","비"],["snow","눈"],["storm","뇌우"],["wind","강풍"],["heat","폭염"],["cold","한파"],["dust","미세먼지"],["spring","벚꽃"],["autumn","단풍"],["xmas","연말"],["off","끄기"]].map(([k,l]) => `<button data-fx="${k}" class="${S.fx === k ? "on" : ""}">${l}</button>`).join("")}</div>
-    <p class="k-note" style="margin-top:8px">실제 날씨에선 구름·안개·비·눈·천둥·바람이 실제 값에 따라 섞여서 나와요. 해와 달은 실제 일출·일몰 시각에 맞춰 움직여요. 체감온도가 27° 넘으면 아지랑이가 피고, 3° 아래로 내려가면 화면 가장자리에 성에가 껴요. 미세먼지가 나쁘면 하늘이 뿌옇게 되고, 봄엔 벚꽃·가을엔 단풍·연말엔 반짝이·여름밤엔 반딧불이 더해져요.</p>
+    <div class="fxgrid">${[["auto","실제 날씨"],["sun","맑음"],["night","밤"],["cloud","구름"],["fog","안개"],["rain","비"],["snow","눈"],["storm","뇌우"],["wind","강풍"],["heat","폭염"],["cold","한파"],["dust","미세먼지"],["spring","벚꽃"],["autumn","단풍"],["xmas","크리스마스"],["newyear","새해"],["winter","겨울"],["off","끄기"]].map(([k,l]) => `<button data-fx="${k}" class="${S.fx === k ? "on" : ""}">${l}</button>`).join("")}</div>
+    <p class="k-note" style="margin-top:8px">실제 날씨에선 구름·안개·비·눈·천둥·바람이 실제 값에 따라 섞여서 나와요. 해와 달은 실제 일출·일몰 시각에 맞춰 움직여요. 체감온도가 27° 넘으면 아지랑이가 피고, 3° 아래로 내려가면 화면 가장자리에 성에가 껴요. 미세먼지가 나쁘면 하늘이 뿌옇게 되고, 봄엔 벚꽃, 여름밤엔 반딧불, 가을엔 단풍, 12월엔 크리스마스 전구, 12/31 밤엔 불꽃놀이, 1–2월엔 김서림이 은은하게 더해져요.</p>
     <button class="btn ghost" id="partyBtn">퇴근 효과 미리보기</button>
     <div class="sec">내 일정 백업 · ${EV.length}개</div>
     <div class="tip" style="margin-bottom:10px">일정은 이 폰 안에만 저장돼요. <b>홈 화면 아이콘을 지우면 일정도 같이 지워지니</b>, 지우기 전에 백업해 두세요. 백업 내용을 메모 앱 등에 붙여 두면 나중에 그대로 복원돼요.</div>
@@ -2001,10 +2001,12 @@ const FX = (() => {
   let W = 0, H = 0, dpr = 1, raf = 0, last = 0, running = false;
   let skyC = null, skyAt = 0;
   let cfg = { sun: 0, night: 0, cloud: 0, fog: 0, rain: 0, snow: 0, storm: false, wind: 0, rainPow: 1, snowPow: 1, heat: 0, cold: 0, dust: 0, season: "" };
-  let dusts = [], petals = [], sparks = [], flies = [], confetti = [];
+  let dusts = [], petals = [], sparks = [], flies = [], confetti = [], fw = [], fwNext = 0, drops = [], mistC = null;
   const PC = ["#e4002b", "#ff8fa3", "#ffd166", "#6ee7b7", "#93c5fd", "#c4b5fd", "#ffffff"];
-  const seasonOf = (d) => { const md = (d.getMonth() + 1) * 100 + d.getDate();
-    return md >= 325 && md <= 420 ? "spring" : md >= 1015 && md <= 1120 ? "autumn" : (md >= 1201 || md <= 103) ? "xmas" : md >= 701 && md <= 831 ? "summer" : ""; };
+  const seasonOf = (d) => { const md = (d.getMonth() + 1) * 100 + d.getDate(), h = d.getHours();
+    if ((md === 1231 && h >= 18) || (md === 101 && h < 3)) return "newyear";        // 12/31 저녁 ~ 새해 새벽: 불꽃놀이
+    return md >= 325 && md <= 420 ? "spring" : md >= 1015 && md <= 1120 ? "autumn" : md >= 1201 ? "xmas" : md <= 229 ? "winter" : md >= 701 && md <= 831 ? "summer" : ""; };
+  const NIGHTP = ["night", "xmas", "newyear"];
   const mapleS = ["#e4572e", "#f29e2e", "#c0392b"].map(col => { const c = document.createElement("canvas"); c.width = c.height = 40; const g = c.getContext("2d");
     g.translate(20, 20); g.fillStyle = col; g.beginPath();
     for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 7 : 17; g.lineTo(Math.cos(a) * r, Math.sin(a) * r); }
@@ -2041,10 +2043,10 @@ const FX = (() => {
       sun: { sun: 1, cloud: .1 }, cloud: { cloud: .9, wind: .2 }, fog: { fog: .9, cloud: .5 }, rain: { rain: 1.1, cloud: .8, wind: .25, rainPow: 1.1 },
       snow: { snow: 1.2, cloud: .6, wind: .15, snowPow: 1.1 }, storm: { rain: 1.8, cloud: 1, storm: true, wind: .85, rainPow: 1.5 }, wind: { wind: 1, cloud: .35, sun: .6 },
       night: { night: 1, cloud: .1 }, heat: { sun: 1, heat: 1, cloud: .05 }, cold: { cold: 1, sun: .45, cloud: .15 },
-      dust: { dust: 1, sun: .5, cloud: .3 }, spring: { sun: .9, season: "spring", cloud: .1 }, autumn: { sun: .7, cloud: .25, wind: .15, season: "autumn" }, xmas: { night: 1, snow: .6, snowPow: .9, season: "xmas" },
+      dust: { dust: 1, sun: .5, cloud: .3 }, spring: { sun: .9, season: "spring", cloud: .1 }, autumn: { sun: .7, cloud: .25, wind: .15, season: "autumn" }, xmas: { night: 1, snow: .45, snowPow: .85, season: "xmas" }, newyear: { night: 1, season: "newyear" }, winter: { sun: .5, cloud: .3, cold: .3, season: "winter" },
     }[S.fx];
     if (S.fx === "off") return z;
-    if (P) return { ...z, ...(day || S.fx === "night" ? {} : {}), ...P, sun: (S.fx === "night" || S.fx === "xmas") ? 0 : (P.sun ?? (day && (P.cloud || 0) < .5 ? .5 : 0)), night: (S.fx === "night" || S.fx === "xmas") ? 1 : (P.night ?? 0) };
+    if (P) return { ...z, ...(day || S.fx === "night" ? {} : {}), ...P, sun: NIGHTP.includes(S.fx) ? 0 : (P.sun ?? (day && (P.cloud || 0) < .5 ? .5 : 0)), night: NIGHTP.includes(S.fx) ? 1 : (P.night ?? 0) };
     if (!WX || !WX.cur) return z;
     const c = WX.cur, code = c.weather_code ?? 0, k = wmo(code).k;
     const cover = c.cloud_cover != null ? c.cloud_cover / 100 : ({ clear: .05, partly: .4, cloud: .9, fog: .7, drizzle: .85, rain: .9, snow: .85, storm: 1 }[k] || 0);
@@ -2086,9 +2088,22 @@ const FX = (() => {
     frostC = cfg.cold > 0 && W ? makeFrost() : null;
     dusts = Array.from({ length: Math.round(cfg.dust * 70) }, () => spawnDust(true));
     petals = Array.from({ length: cfg.season === "spring" ? 32 : cfg.season === "autumn" ? 16 : 0 }, () => spawnPetal(true));
-    sparks = Array.from({ length: cfg.season === "xmas" ? 34 : 0 }, () => ({ x: rnd(0, W), y: rnd(0, VH() * .8), ph: rnd(0, 6.28), sp: rnd(.02, .05), r: rnd(1.6, 3.6), c: Math.random() < .65 ? "255,206,110" : "255,255,255" }));
+    const XC = ["255,92,100", "90,200,130", "255,206,110", "255,206,110", "255,255,255"];      // 크리스마스 전구: 빨강·초록·금·흰
+    sparks = Array.from({ length: cfg.season === "xmas" ? 26 : 0 }, (_, i) => ({ x: rnd(0, W), y: rnd(0, VH() * .8), ph: rnd(0, 6.28), sp: rnd(.015, .035), r: rnd(1.4, 3), c: XC[i % XC.length] }));
+    fw = []; fwNext = 0; mistC = cfg.season === "winter" && W ? makeMist() : null;
+    drops = Array.from({ length: cfg.season === "winter" ? 7 : 0 }, () => spawnDrop(true));
     flies = Array.from({ length: cfg.season === "summer" ? 18 : 0 }, () => ({ x: rnd(0, W), y: rnd(VH() * .35, VH()), vx: rnd(-.4, .4), vy: rnd(-.3, .3), ph: rnd(0, 6.28) }));
   }
+  /* 겨울(1–2월): 화면 아래쪽 은은한 김서림 + 천천히 흐르는 물방울 */
+  function makeMist() {
+    const vh = VH(), c = document.createElement("canvas"); c.width = W; c.height = vh; const g = c.getContext("2d"), dk = isDark(), col = dk ? "215,228,245" : "255,255,255";
+    const gr = g.createLinearGradient(0, vh * .68, 0, vh); gr.addColorStop(0, `rgba(${col},0)`); gr.addColorStop(1, `rgba(${col},${dk ? .14 : .3})`); g.fillStyle = gr; g.fillRect(0, 0, W, vh);
+    let sd = 3; const Rn = () => (sd = (sd * 9301 + 49297) % 233280) / 233280;
+    for (let i = 0; i < 26; i++) { const x = Rn() * W, y = vh * (.74 + Rn() * .26), r = 30 + Rn() * 60, b = g.createRadialGradient(x, y, 0, x, y, r);
+      b.addColorStop(0, `rgba(${col},${dk ? .05 : .09})`); b.addColorStop(1, `rgba(${col},0)`); g.fillStyle = b; g.fillRect(x - r, y - r, r * 2, r * 2); }
+    return c;
+  }
+  function spawnDrop(init) { const vh = VH(); return { x: rnd(10, W - 10), y: init ? rnd(vh * .72, vh) : vh * rnd(.72, .8), r: rnd(1.8, 3.2), sp: rnd(.04, .14), w: rnd(0, 400) }; }
   function spawnDust(init) { return { x: init ? rnd(0, W) : -10, y: rnd(0, VH()), r: rnd(.8, 2.4), sp: rnd(.15, .5), ph: rnd(0, 6.28), a: rnd(.25, .6) }; }
   function spawnPetal(init) { return { x: init ? rnd(-W * .2, W) : rnd(-W * .3, W * .9), y: init ? rnd(-VH(), VH()) : rnd(-60, -10), s: rnd(6, 10), sp: rnd(.6, 1.3), ph: rnd(0, 6.28), r: rnd(0, 6.28), vr: rnd(-.05, .05), sw: rnd(.6, 1.4), m: Math.random() * 3 | 0 }; }
   const VH = () => innerHeight;
@@ -2140,7 +2155,7 @@ const FX = (() => {
   function drawBack(dt, now) {
     if (now - skyAt > 30000 || !skyC) {
       const grey = Math.min(1, cfg.cloud * .55 + Math.min(1, cfg.rain + cfg.snow) * .35 + cfg.fog * .5);
-      const base = (S.fx === "night" || S.fx === "xmas") ? new Date(new Date().setHours(23, 0, 0, 0)) : (S.fx === "sun" || S.fx === "wind") ? new Date(new Date().setHours(12, 0, 0, 0)) : new Date();
+      const base = NIGHTP.includes(S.fx) ? new Date(new Date().setHours(23, 0, 0, 0)) : (S.fx === "sun" || S.fx === "wind") ? new Date(new Date().setHours(12, 0, 0, 0)) : new Date();
       skyC = skyColors(base, S.fx === "off" ? 0 : grey, isDark()); skyAt = now;
       document.querySelectorAll('meta[name="theme-color"]').forEach(m => m.setAttribute("content", skyC[0]));   // 상태바도 하늘색
     }
@@ -2280,6 +2295,22 @@ const FX = (() => {
     for (const q of sparks) { q.ph += q.sp * dt; const a = Math.max(0, Math.sin(q.ph)); if (a < .05) continue; const r = q.r * (.5 + a * .8);
       const g = F.createRadialGradient(q.x, q.y, 0, q.x, q.y, r * 3); g.addColorStop(0, `rgba(${q.c},${a * .55})`); g.addColorStop(1, `rgba(${q.c},0)`); F.fillStyle = g; F.beginPath(); F.arc(q.x, q.y, r * 3, 0, 6.28); F.fill();
       F.strokeStyle = `rgba(${q.c},${a})`; F.lineWidth = 1.2; F.beginPath(); F.moveTo(q.x - r * 1.6, q.y); F.lineTo(q.x + r * 1.6, q.y); F.moveTo(q.x, q.y - r * 1.6); F.lineTo(q.x, q.y + r * 1.6); F.stroke(); }
+    // 겨울 김서림 + 물방울
+    if (mistC) { F.drawImage(mistC, 0, 0);
+      for (const d of drops) { if (d.w > 0) { d.w -= dt; continue; } d.y += d.sp * dt * (1 + Math.sin(d.y * .05) * .5); if (d.y > VH() + 6) Object.assign(d, spawnDrop(false));
+        const g = F.createRadialGradient(d.x - d.r * .3, d.y - d.r * .3, 0, d.x, d.y, d.r * 1.3); g.addColorStop(0, "rgba(255,255,255,.55)"); g.addColorStop(1, `rgba(${dk ? "200,220,245" : "170,195,225"},.18)`);
+        F.fillStyle = g; F.beginPath(); F.ellipse(d.x, d.y, d.r, d.r * 1.25, 0, 0, 6.28); F.fill(); } }
+    // 12/31 밤 불꽃놀이 (은은하게, 몇 초에 한 번)
+    if (cfg.season === "newyear") {
+      if (now > fwNext) { fwNext = now + rnd(2600, 5200); fw.push({ x: rnd(W * .15, W * .85), y: VH() * .95, ty: VH() * rnd(.1, .32), hue: [350, 45, 200, 140, 280][Math.random() * 5 | 0], up: true, p: [] }); }
+      for (let i = fw.length - 1; i >= 0; i--) { const f = fw[i];
+        if (f.up) { f.y -= 9 * dt; F.fillStyle = `hsla(${f.hue},90%,85%,.85)`; F.beginPath(); F.arc(f.x, f.y, 2, 0, 6.28); F.fill();
+          if (f.y <= f.ty) { f.up = false; for (let k = 0; k < 60; k++) { const a = k / 60 * 6.28 + rnd(-.05, .05), v = rnd(1.6, 3.4); f.p.push({ x: f.x, y: f.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, l: 1 }); } } continue; }
+        let alive = 0;
+        for (const q of f.p) { if (q.l <= 0) continue; alive++; q.vx *= .975; q.vy = q.vy * .975 + .035 * dt; q.x += q.vx * dt; q.y += q.vy * dt; q.l -= .011 * dt;
+          const al = Math.max(0, q.l), g = F.createRadialGradient(q.x, q.y, 0, q.x, q.y, 6);
+          g.addColorStop(0, `hsla(${f.hue},95%,${70 + al * 20}%,${al * .85})`); g.addColorStop(1, `hsla(${f.hue},95%,60%,0)`); F.fillStyle = g; F.beginPath(); F.arc(q.x, q.y, 6, 0, 6.28); F.fill(); }
+        if (!alive) fw.splice(i, 1); } }
     // 여름밤 반딧불
     for (const f of flies) { f.ph += .04 * dt; f.vx += rnd(-.04, .04); f.vy += rnd(-.04, .04); f.vx = Math.max(-.6, Math.min(.6, f.vx)); f.vy = Math.max(-.5, Math.min(.5, f.vy));
       f.x = (f.x + f.vx * dt + W) % W; f.y = Math.max(VH() * .25, Math.min(VH(), f.y + f.vy * dt)); const a = .35 + Math.max(0, Math.sin(f.ph)) * .65;
