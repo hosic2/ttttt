@@ -891,10 +891,10 @@ html,body{overscroll-behavior-y:none}
 .meet.in .mt-p b:after{content:" · 참여 중";color:var(--brand);font-size:12px}
 .mt-p{display:flex;gap:10px;align-items:center;text-align:left;width:100%}.mt-e{font-size:26px;width:42px;height:42px;border-radius:12px;background:var(--card-2);display:grid;place-items:center;flex-shrink:0}
 .mt-p b{display:block;font-size:15.5px}.mt-p small{color:var(--sub);font-size:12.5px;font-weight:700}
-.mt-memo{margin:8px 0 0 52px;font-size:13.5px;color:var(--ink)}
+.mt-room{margin:6px 0 0 52px;font-size:12.5px;font-weight:800;color:var(--brand);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mt-memo{margin:8px 0 0 52px;font-size:13.5px;color:var(--ink)}
 .mt-who{display:flex;align-items:center;gap:8px;margin:8px 0 0 52px}.avs{display:flex}.avs .pav{margin-left:-7px}.avs .pav:first-child{margin-left:0}
 .mt-n{font-size:12.5px;color:var(--sub);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mt-n b{color:var(--ink)}.mt-n em{font-style:normal;font-weight:800;color:var(--brand)}
-.mt-a{display:flex;gap:8px;margin:10px 0 0 52px}.mt-a .btn{flex:1;padding:9px 0;font-size:14px;margin:0}
+.mt-a{display:flex;gap:8px;margin:10px 0 0 52px}.mt-a .btn{flex:1;padding:9px 6px;font-size:14px;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .mt-old summary{font-size:13px;font-weight:800;color:var(--sub);padding:10px 0 4px;cursor:pointer}
 .mt-pick{display:flex;align-items:center;gap:8px;width:100%;text-align:left;padding:11px 2px;border-bottom:1px solid var(--line);font-size:15px}.mt-tbd{background:var(--brand-soft);border-radius:12px;padding:12px 10px;margin:6px 0 10px;border:0}.mtdays{display:flex;flex-wrap:wrap;gap:6px}.mtdays button{padding:8px 10px;border-radius:12px;background:var(--card-2);font-size:13.5px;font-weight:700;min-width:58px}.mtdays button.on{background:var(--brand);color:#fff}.mtdays button.sun{color:#e4002b}.mtdays button.sat{color:#2563eb}.mtdays button.on.sun,.mtdays button.on.sat{color:#fff}.mtdays button:disabled,.mkseg button:disabled{opacity:.35}.mkseg{display:flex}.mkseg button{flex:1}.mt-pick small{margin-left:auto;color:var(--sub);font-size:12.5px}
 .avrow{display:flex;align-items:center;gap:12px;margin-top:10px;padding:10px 12px;border-radius:14px;background:var(--card-2)}.avrow div{flex:1;min-width:0}.avrow b{display:block;font-size:14px}.avrow small{color:var(--sub);font-size:12px}.avrow .btn{width:auto;padding:8px 12px;margin:0;font-size:13.5px}
@@ -932,7 +932,7 @@ nav.tabs button{min-width:0}
 <script>
 {
 /* ================= 설정 ================= */
-const APP_VERSION = "v94";
+const APP_VERSION = "v95";
 const CFG = {
   SOURCE_URL: "https://dangjik.nextrade.co.kr/",
   AUTO_REFRESH_MIN: 5,   // 앱이 다시 보일 때 이 시간이 지났으면 재조회
@@ -1911,10 +1911,10 @@ function meetRow(m) {
   const me = syncOn() && SYNC.name, inn = m.joins.includes(me), host = m.host === me, full = m.cap && m.joins.length >= m.cap, past = meetPast(m);
   return `<div class="meet ${inn ? "in" : ""} ${past ? "past" : ""}">
     <button class="mt-p" data-mtplace="${esc(m.place_id)}"><span class="mt-e">${esc(m.emo || "🍽️")}</span><span><b>${esc(m.place_name)}</b><small>${meetDayLbl(m.day)} ${meetLbl(m)} · ${m.place_id === "tbd" ? "가게는 모여서 정해요" : esc(m.place_cat || "")}</small></span></button>
-    ${m.memo ? `<div class="mt-memo">“${esc(m.memo)}”</div>` : ""}
+    ${m.title && inn ? `<div class="mt-room">💬 ${esc(m.title)}</div>` : ""}${m.memo ? `<div class="mt-memo">“${esc(m.memo)}”</div>` : ""}
     <div class="mt-who"><span class="avs">${m.joins.slice(0, 7).map(n => avatarHTML(n, 26)).join("")}</span><span class="mt-n">${m.joins.map(n => n === m.host ? `<b>${esc(n)}</b>` : esc(n)).join(", ")} <em>${m.joins.length}${m.cap ? "/" + m.cap : ""}명</em></span></div>
     ${past && !inn ? "" : `<div class="mt-a">${past ? "" : host ? `<button class="btn ghost" data-mtdel="${m.id}">모집 삭제</button>` : inn ? `<button class="btn ghost" data-mtjoin="${m.id}" data-v="0">참여 취소</button>` : `<button class="btn" data-mtjoin="${m.id}" data-v="1" ${full ? "disabled" : ""}>${full ? "마감" : "🙋 나도 갈래"}</button>`}
-      ${inn ? `<button class="btn ${chatUnread(m) ? "" : "ghost"}" data-mtchat="${m.id}">💬 ${m.title ? esc(m.title) : "채팅"}${m.chat_n ? " " + m.chat_n : ""}${chatUnread(m) ? " · 새 메시지" : ""}</button>` : ""}</div>`}</div>`; }
+      ${inn ? `<button class="btn ${chatUnread(m) ? "" : "ghost"}" data-mtchat="${m.id}">💬 채팅${m.chat_n ? " " + m.chat_n : ""}${chatUnread(m) ? " · 새 메시지" : ""}</button>` : ""}</div>`}</div>`; }
 function renderMeets() {
   const card = $("#meetCard"); if (!card) return;
   if (!syncOn()) { card.innerHTML = `<div class="h"><b>👥 같이 먹을 사람</b></div><p class="k-note" style="margin:0 0 10px">동기화를 켜면 오늘 같이 먹을 사람을 모집하고, 다른 사람 약속에 참여할 수 있어요.</p><button class="btn ghost" data-opensync="1">동기화 켜기</button>`; return; }
@@ -1980,7 +1980,8 @@ function meetToCal(m) { const tbd = m.place_id === "tbd", x = !tbd && placeById(
 function syncMeetCal() {
   if (!syncOn()) return; const me = SYNC.name, ts = ymd(today()); let ch = false;
   const mine = new Map(MEETS.filter(m => m.joins.includes(me)).map(m => ["meet-" + m.id, m]));
-  for (const [id, m] of mine) { if (m.day < ts) continue;
+  const off = store.json("dangjik.meetCalOff", {});
+  for (const [id, m] of mine) { if (m.day < ts || off[m.id]) continue;
     const k = meetKind(m.hm), t = MK[m.hm] ? MK[k].cal(m.day) : { start: m.hm, end: fromMin(Math.min(1439, toMin(m.hm) + 60)) }, tbd = m.place_id === "tbd", x = !tbd && placeById(m.place_id);
     const want = { title: `👥 ${roomName(m)}`, date: m.day, allDay: false, start: t.start, end: t.end };
     const cur = EV.find(e => e.id === id);
@@ -2167,7 +2168,7 @@ document.addEventListener("click", async (e) => {
   if (t.dataset.mtplace) { if (t.dataset.mtplace === "tbd") return toast("가게는 모여서 정해요 · 룰렛 돌려 보는 것도 방법 🎱"); const x = placeById(t.dataset.mtplace); return x ? openPlace(x.id) : toast("내 목록에 없는 가게예요"); }
   if (t.dataset.mtcal) { const m = MEETS.find(m => m.id == t.dataset.mtcal); return m && meetToCal(m); }
   if (t.dataset.mtjoin) { t.disabled = true; const j = t.dataset.v === "1", r = await sx("nt_meet_join", { p_id: +t.dataset.mtjoin, p_join: j }); t.disabled = false;
-    if (r) { if (j) pushSend("join", +t.dataset.mtjoin); toast(j ? "참여했어요 · 📅 내 캘린더에도 넣었어요" : "참여를 취소했어요 · 캘린더에서도 뺐어요"); try { navigator.vibrate && navigator.vibrate(20); } catch (x) {} } return loadMeets(true); }
+    if (r) { if (j) { pushSend("join", +t.dataset.mtjoin); const off = store.json("dangjik.meetCalOff", {}); if (off[t.dataset.mtjoin]) { delete off[t.dataset.mtjoin]; store.set("dangjik.meetCalOff", JSON.stringify(off)); } } toast(j ? "참여했어요 · 📅 내 캘린더에도 넣었어요" : "참여를 취소했어요 · 캘린더에서도 뺐어요"); try { navigator.vibrate && navigator.vibrate(20); } catch (x) {} } return loadMeets(true); }
   if (t.dataset.mtdel) { if (!confirm("이 모집을 삭제할까요? 참여한 사람 목록도 같이 지워져요.")) return; const r = await sx("nt_meet_del", { p_id: +t.dataset.mtdel }); if (r) toast("모집을 삭제했어요"); return loadMeets(true); }
   if (t.dataset.bdref) return loadBoard(true);
   if (t.dataset.bdmore) return loadBoard(false, true);
@@ -3122,7 +3123,7 @@ function openEvent(ev, preset) {
     S.sel = rec.date; const d = parse(rec.date); S.cal = { y: d.getFullYear(), m: d.getMonth() };
     closeSheet(); renderAll(); toast(ev ? "수정했어요" : leave ? `${full ? "휴가" : leaveInfo(rec).label}를 추가했어요` : "일정을 추가했어요");
   });
-  const del = $("#delEv"); if (del) del.addEventListener("click", () => { EV = EV.filter(z => z.id !== e.id); saveEvents(); closeSheet(); renderAll(); toast("삭제했어요"); });
+  const del = $("#delEv"); if (del) del.addEventListener("click", () => { if (e.meetId) { const off = store.json("dangjik.meetCalOff", {}); off[e.meetId] = 1; store.set("dangjik.meetCalOff", JSON.stringify(off)); } EV = EV.filter(z => z.id !== e.id); saveEvents(); closeSheet(); renderAll(); toast(e.meetId ? "삭제했어요 · 이 모임은 다시 자동으로 넣지 않아요" : "삭제했어요"); });
 }
 
 /* ================= 내 당직 / 내보내기 ================= */
