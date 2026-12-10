@@ -376,7 +376,6 @@ button.drow.on{background:var(--card-2)}
       <div class="frow"><div class="seg fdist" id="foodDist"></div><button class="fav-only" id="favOnly">❤️ 즐겨찾기</button></div>
       <p class="k-note" style="margin:6px 0 0">종류를 안 고르면 전부에서, 고르면 그 안에서만 추천해요. 메인 점심 카드에도 같이 적용돼요.</p>
     </div>
-    <div class="card hidden" id="candBar"></div>
     <div class="card" id="foodTop"></div>
     <div class="card">
       <div class="h"><b>주변 음식점</b><span class="obs" id="foodMeta"></span><button class="link" id="foodMapBtn">🗺 지도</button></div>
@@ -464,6 +463,8 @@ nav.tabs button.on{color:var(--brand);background:var(--brand-soft)}
 .toast{position:fixed;left:50%;bottom:calc(96px + var(--safe-b));transform:translateX(-50%) translateY(10px);background:var(--me);color:var(--me-ink);padding:11px 18px;border-radius:999px;font-size:14px;font-weight:700;z-index:40;opacity:0;transition:.2s;pointer-events:none;white-space:nowrap}
 .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 </style>
+<div class="bscrim" aria-hidden="true"></div>
+<div class="cartfab hidden" id="cartFab"><button class="cf-cart" id="cartOpen" aria-label="장바구니 보기">🛒<b id="cartN">0</b></button><button class="cf-spin" data-roulette="1" id="cartSpin">🎱 룰렛 돌리기</button></div>
 <nav class="tabs">
   <button data-tab="home" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>홈</button>
   <button data-tab="cal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4.5" width="18" height="16.5" rx="3"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/><circle cx="8" cy="14" r="1" fill="currentColor"/><circle cx="12" cy="14" r="1" fill="currentColor"/><circle cx="16" cy="14" r="1" fill="currentColor"/></svg>캘린더</button>
@@ -648,6 +649,18 @@ main,header.top,nav.tabs,.sheet,.toast{zoom:var(--z,1)}
 .m-and .hero .in{padding:16px 18px}
 </style>
 <style>
+/* v54 하단 가림막 · 장바구니 */
+.bscrim{position:fixed;left:0;right:0;bottom:0;height:calc(var(--safe-b) + 96px);z-index:19;pointer-events:none;
+  background:linear-gradient(to bottom,color-mix(in srgb,var(--bg) 0%,transparent),color-mix(in srgb,var(--bg) 78%,transparent) 55%,color-mix(in srgb,var(--bg) 92%,transparent))}
+.prw{display:flex;align-items:center;gap:6px;border-bottom:1px solid var(--line)}.prw:last-of-type{border-bottom:0}.prw .prow{flex:1;min-width:0;border-bottom:0}
+.padd{width:34px;height:34px;flex-shrink:0;border-radius:50%;background:var(--card-2);font-size:17px;font-weight:900;color:var(--brand);transition:transform .15s,background .15s}
+.padd.on{background:var(--brand);color:#fff}.padd:active{transform:scale(.85)}
+.cartfab{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--safe-b) + 90px);z-index:21;display:flex;align-items:stretch;border-radius:999px;background:var(--brand);color:#fff;font-weight:800;font-size:15px;box-shadow:0 10px 26px -6px rgba(228,0,43,.6);overflow:hidden;white-space:nowrap}
+.cartfab button{color:#fff;font-weight:800;padding:12px 16px}.cf-cart{display:flex;align-items:center;gap:6px;font-size:18px;background:rgba(0,0,0,.14)}
+.cartfab b{min-width:22px;height:22px;border-radius:11px;background:#fff;color:var(--brand);display:grid;place-items:center;font-size:12.5px;padding:0 5px}
+.cf-spin{font-size:15px}.cf-spin:disabled{opacity:.75;font-size:13px}
+.cartfab.bump{animation:cbump .45s cubic-bezier(.2,.9,.25,1.4)}@keyframes cbump{0%{transform:translateX(-50%) scale(1)}40%{transform:translateX(-50%) scale(1.12)}100%{transform:translateX(-50%) scale(1)}}
+.m-and .cartfab{bottom:calc(var(--safe-b) + 86px)}
 /* v52 룰렛 · 시작 */
 .warnbox{background:#fff3c4!important;color:#6b3d00}.warnbox .quick button{background:#fff}
 .cchips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:4px}
@@ -789,7 +802,7 @@ html,body{overscroll-behavior-y:none}
 <script>
 {
 /* ================= 설정 ================= */
-const APP_VERSION = "v53";
+const APP_VERSION = "v54";
 const CFG = {
   SOURCE_URL: "https://dangjik.nextrade.co.kr/",
   DEFAULT_ME: "김주호",
@@ -1522,11 +1535,16 @@ function openMap(list, focusId, title, back) {
 /* ================= 🎯 후보 담기 + 마블 룰렛 ================= */
 let CANDS = store.json("dangjik.cands", []), CANDN = store.json("dangjik.candn", {});
 const saveCands = () => { store.set("dangjik.cands", JSON.stringify(CANDS)); store.set("dangjik.candn", JSON.stringify(CANDN)); renderCandBar(); };
+function openCart() { sheet(`<div class="grab"></div><div id="cartBody"></div><button class="btn ghost" data-close>닫기</button>`); renderCandBar(); }
 function toggleCand(id) { const i = CANDS.indexOf(id); if (i >= 0) CANDS.splice(i, 1); else { if (CANDS.length >= 10) return toast("후보는 10곳까지 담을 수 있어요"); CANDS.push(id); } saveCands(); return i < 0; }
 function renderCandBar() {
-  const bar = $("#candBar"); if (!bar) return; const xs = CANDS.map(placeById).filter(Boolean);
-  bar.classList.toggle("hidden", !xs.length);
-  bar.innerHTML = `<div class="h"><b>🎯 룰렛 후보 ${xs.length}곳</b><button class="link" data-candclear="1">비우기</button></div>
+  const xs = CANDS.map(placeById).filter(Boolean), fab = $("#cartFab");
+  if (fab) { fab.classList.toggle("hidden", !(S.tab === "food" && xs.length)); $("#cartN").textContent = xs.length;
+    const sp = $("#cartSpin"); sp.disabled = xs.length < 2; sp.textContent = xs.length < 2 ? "1곳 더 담아 주세요" : "🎱 룰렛 돌리기"; }
+  document.querySelectorAll("[data-cart]").forEach(b => { const on = CANDS.includes(b.dataset.cart); b.classList.toggle("on", on); b.textContent = on ? "✓" : "＋"; });
+  const bar = $("#cartBody"); if (!bar) return;
+  if (!xs.length) { bar.innerHTML = `<div class="empty" style="padding:14px 0">장바구니가 비었어요 · 음식점 옆 ＋를 눌러 담아 보세요</div>`; return; }
+  bar.innerHTML = `<div class="h"><b>🛒 룰렛 장바구니 ${xs.length}곳</b><button class="link" data-candclear="1">비우기</button></div>
     <div class="clist">${xs.map((x, i) => { const n = CANDN[x.id] || 1; return `<div class="crow"><i style="background:${MCOL[i % MCOL.length]}"></i><span class="cn">${FEMO[x.cat] || "🍽️"} ${esc(x.name)}</span>
       <span class="cstep"><button data-cdec="${x.id}" ${n <= 1 ? "disabled" : ""}>−</button><b>${n}</b><button data-cinc="${x.id}" ${n >= 5 ? "disabled" : ""}>＋</button></span><button class="cx" data-candx="${x.id}" aria-label="빼기">✕</button></div>`; }).join("")}</div>
     <div class="frow" style="margin-top:8px"><span class="k-note" style="margin:0">숫자 = 구슬 개수 (많을수록 유리)</span><div class="seg"><button data-rlast="0" class="${store.get("dangjik.rlast") === "1" ? "" : "on"}">1등 당첨</button><button data-rlast="1" class="${store.get("dangjik.rlast") === "1" ? "on" : ""}">꼴등 당첨</button></div></div>
@@ -1767,7 +1785,9 @@ function picksFor(ds, meal, n, radius, cat) {
 }
 function reroll(ds, meal) { try { sessionStorage.setItem(`dangjik.pick.${ds}.${meal}`, (Math.random() * 233279 | 0) + 1); } catch (e) {} }
 const stars = (n) => n ? "★".repeat(n) + `<i>${"★".repeat(5 - n)}</i>` : "";
-function placeRow(x, extra) { const rt = FME.rate[x.id];
+function placeRow(x, extra, noCart) { const rt = FME.rate[x.id], inC = CANDS.includes(x.id);
+  return `<div class="prw">${placeRow0(x, extra, rt)}${noCart ? "" : `<button class="padd ${inC ? "on" : ""}" data-cart="${x.id}" aria-label="룰렛 장바구니">${inC ? "✓" : "＋"}</button>`}</div>`; }
+function placeRow0(x, extra, rt) {
   return `<button class="prow" data-place="${x.id}"><span class="pe">${FEMO[x.cat] || "🍽️"}</span><span class="pb"><span class="pn">${esc(x.name)}${FME.fav[x.id] ? " ❤️" : ""}</span><span class="pc">${esc(x.cat)}${x.cn && !x.cn.endsWith(x.cat) ? " · " + esc(x.cn.split(" › ").pop()) : ""}${SCORES[x.id] ? ` · <span class="pst">★${SCORES[x.id].avg}</span> ${SCORES[x.id].n}명` : ""}${rt && rt.s ? ` · 내 <span class="pst">★${rt.s}</span>` : ""}</span></span><span class="pd">${fmtDist(x.dist)}<small>도보 ${walkMin(x.dist)}분</small></span>${extra || ""}</button>`; }
 function picksBlock(ds, meal, forHome) {
   if (!FOOD) return `<div class="empty" style="padding:8px 0">${S.foodErr ? "음식점을 불러오지 못했어요 · " + esc(S.foodErr) : "주변 음식점을 불러오는 중…"}</div>`;
@@ -1794,7 +1814,7 @@ function renderMeal() {
   if (!FOOD) ensureFood();
   if (planned) { const x = planned.place, wx = wxHour(ds, planned.start), bad = badWx(ds, planned.start);
     card.innerHTML = `<div class="h"><b>오늘 ${MEAL_L[meal]}</b><span class="obs">${planned.start}${planned.end ? "–" + planned.end : ""}</span></div>
-      ${placeRow({ ...x, dist: x.dist ?? 0 })}${bad.length || wx ? `<div class="mtip">${wx ? `${T(wx.temp)} ${esc(wxT(wx))}` : ""}${bad.length ? ` · ${bad.join("·")} — ${bad.includes("미세먼지") ? "마스크" : "우산"} 챙기세요` : ""}</div>` : ""}
+      ${placeRow({ ...x, dist: x.dist ?? 0 }, "", true)}${bad.length || wx ? `<div class="mtip">${wx ? `${T(wx.temp)} ${esc(wxT(wx))}` : ""}${bad.length ? ` · ${bad.join("·")} — ${bad.includes("미세먼지") ? "마스크" : "우산"} 챙기세요` : ""}</div>` : ""}
       <div class="mact"><button class="btn" data-mapev="${planned.id}">🧭 길 안내</button><button class="btn ghost" data-editev="${planned.id}">일정 수정</button></div>`;
     return; }
   card.innerHTML = `<div class="h"><b>${meal === "lunch" ? "오늘 점심 뭐 먹지?" : "저녁 뭐 먹지?"}</b><span class="obs">${condTxt()}</span></div>${picksBlock(ds, meal, true)}`;
@@ -1813,8 +1833,9 @@ function renderFood() {
   const q = FSTATE.q.trim().toLowerCase();
   const list = FOOD.items.filter(x => x.dist <= FSTATE.dist && (!FSTATE.cats.size || FSTATE.cats.has(x.cat)) && (!FSTATE.fav || FME.fav[x.id])
     && (!q || (x.name + " " + x.cn + " " + x.cat).toLowerCase().includes(q)) && (!FME.hide[x.id] || q));
-  S.foodList = list; renderCandBar(); const lim = 40 + FSTATE.more * 40;
+  S.foodList = list; const lim = 40 + FSTATE.more * 40;
   const d = new Date(FOOD.at); $("#foodMeta").textContent = `${list.length}곳 · ${d.getMonth() + 1}/${d.getDate()} 갱신`;
+  setTimeout(renderCandBar, 0);
   $("#foodList").innerHTML = list.slice(0, lim).map(x => placeRow(x)).join("") + (list.length > lim ? `<button class="btn ghost" data-fmore="1">더 보기 (${list.length - lim}곳)</button>` : "")
     + (!list.length ? `<div class="empty">조건에 맞는 곳이 없어요</div>` : "") + (Object.keys(FME.hide).length ? `<p class="k-note" style="margin:10px 0 0">숨긴 음식점 ${Object.keys(FME.hide).length}곳은 검색하면 보여요.</p>` : "");
 }
@@ -2357,7 +2378,7 @@ let TABS = ["home", "cal", "food", "wx", "duty"];
 function setTab(t) {
   const from = TABS.indexOf(S.tab), to = TABS.indexOf(t), dir = Math.sign(to - from);
   TABS.forEach(k => { const el = $("#tab-" + k); el.classList.toggle("hidden", k !== t); el.style.transform = ""; el.style.opacity = ""; el.style.transition = ""; });
-  S.tab = t; if (t === "food") { ensureFood(); loadScores(); }
+  S.tab = t; if (t === "food") { ensureFood(); loadScores(); } renderCandBar();
   document.querySelectorAll("nav.tabs button").forEach(b => b.classList.toggle("on", b.dataset.tab === t));
   SC().scrollTo({ top: 0 });
   const el = $("#tab-" + t);
@@ -2573,6 +2594,8 @@ document.addEventListener("click", (e) => {
   if (t.dataset.mapev) { e.stopPropagation(); const ev = EV.find(z => z.id === t.dataset.mapev); if (ev && ev.place) openMap([ev.place], ev.place.id, ev.title); return; }
   if (t.dataset.mapone) { const id = t.dataset.mapone, x = placeById(id); if (x) openMap([x], id, x.name, () => openPlace(id)); return; }
   if (t.id === "foodMapBtn") { const l = (S.foodList || []).slice(0, 150); return openMap(l, null, `주변 음식점 · ${condTxt()}`); }
+  if (t.dataset.cart) { e.stopPropagation(); const added = toggleCand(t.dataset.cart); if (added) { const f = $("#cartFab"); f.classList.remove("bump"); void f.offsetWidth; f.classList.add("bump"); } return; }
+  if (t.id === "cartOpen") return openCart();
   if (t.dataset.cand) { const added = toggleCand(t.dataset.cand); toast(added ? `후보에 담았어요 · ${CANDS.length}곳` : "후보에서 뺐어요"); return openPlace(t.dataset.cand); }
   if (t.dataset.candx) { toggleCand(t.dataset.candx); return; }
   if (t.dataset.cinc || t.dataset.cdec) { const id = t.dataset.cinc || t.dataset.cdec; CANDN[id] = Math.max(1, Math.min(5, (CANDN[id] || 1) + (t.dataset.cinc ? 1 : -1))); return saveCands(); }
