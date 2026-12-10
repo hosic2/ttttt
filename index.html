@@ -900,7 +900,7 @@ html,body{overscroll-behavior-y:none}
 .avrow{display:flex;align-items:center;gap:12px;margin-top:10px;padding:10px 12px;border-radius:14px;background:var(--card-2)}.avrow div{flex:1;min-width:0}.avrow b{display:block;font-size:14px}.avrow small{color:var(--sub);font-size:12px}.avrow .btn{width:auto;padding:8px 12px;margin:0;font-size:13.5px}
 .bd-new{display:flex;gap:10px;align-items:flex-start}.bd-new textarea{flex:1;border:1px solid var(--line);border-radius:14px;padding:10px 12px;font:inherit;font-size:15px;background:var(--card-2);color:var(--ink);resize:vertical;min-height:64px}
 .bd-go{display:flex;justify-content:flex-end;margin-top:8px}.bd-go .btn{width:auto;padding:9px 20px;margin:0}
-.post .po-h{display:flex;align-items:center;gap:10px}.post .po-h span{flex:1;min-width:0}.post .po-h b{display:block;font-size:14.5px}.post .po-h small{color:var(--sub);font-size:12px}
+.post .po-h{display:flex;align-items:center;gap:10px}.post .po-h>span:not(.pav){flex:1;min-width:0}.post .po-h b{display:block;font-size:14.5px}.post .po-h small{color:var(--sub);font-size:12px}
 .po-b{margin:10px 0 6px;font-size:15px;line-height:1.55;white-space:pre-wrap;word-break:break-word}
 .po-c{font-size:13px;font-weight:800;color:var(--sub);padding:4px 0}
 .bc-list{margin:8px 0 0 17px;padding:2px 0 0 14px;border-left:2px solid var(--line)}
@@ -919,7 +919,7 @@ nav.tabs button{min-width:0}
 .ch-m p{margin:0;padding:8px 11px;border-radius:16px 16px 16px 4px;background:var(--card);font-size:14.5px;line-height:1.45;white-space:pre-wrap;word-break:break-word;box-shadow:0 1px 2px rgba(0,0,0,.06)}
 .ch-m small{font-size:10.5px;color:var(--sub);flex-shrink:0}.ch-sp{width:30px;flex-shrink:0}
 .ch-m.me{flex-direction:row-reverse}.ch-m.me p{background:var(--brand);color:#fff;border-radius:16px 16px 4px 16px}
-.post.flash{animation:pflash 1.6s ease-out}@keyframes pflash{0%,30%{box-shadow:0 0 0 3px var(--brand)}100%{box-shadow:none}}
+.post.pflashed{animation:pflash 1.6s ease-out}@keyframes pflash{0%,30%{box-shadow:0 0 0 3px var(--brand)}100%{box-shadow:none}}
 .ch-in{display:flex;gap:8px;align-items:flex-end;margin-top:10px}.ch-in textarea{flex:1;border:1px solid var(--line);border-radius:18px;padding:10px 14px;font:inherit;font-size:15px;background:var(--card-2);color:var(--ink);resize:none;max-height:110px}
 .ch-in .btn{width:44px;height:44px;padding:0;margin:0;border-radius:50%;font-size:20px;flex-shrink:0}.ch-push{display:block;margin:10px auto 0}
 .ppl{display:flex;flex-wrap:wrap;gap:6px}.pchip{display:inline-flex;align-items:center;gap:5px;padding:4px 6px 4px 4px;border-radius:999px;background:var(--card-2);font-size:13.5px;font-weight:700}.pchip button{font-size:12px;color:var(--sub);padding:0 4px}
@@ -932,7 +932,7 @@ nav.tabs button{min-width:0}
 <script>
 {
 /* ================= 설정 ================= */
-const APP_VERSION = "v93";
+const APP_VERSION = "v94";
 const CFG = {
   SOURCE_URL: "https://dangjik.nextrade.co.kr/",
   AUTO_REFRESH_MIN: 5,   // 앱이 다시 보일 때 이 시간이 지났으면 재조회
@@ -2075,8 +2075,8 @@ function pushSend(kind, id) { if (!syncOn()) return;
 async function goHash(h) {
   h = h || location.hash; if (!h || h.length < 2) return; history.replaceState(null, "", location.pathname + location.search);
   const m = /meet=(\d+)/.exec(h);
-  if (m) { closeSheet(); setTab("food"); await loadMeets(true); const x = MEETS.find(y => y.id == m[1]); if (x && syncOn() && x.joins.includes(SYNC.name)) openChat(x.id); else toast("지나서 정리된 약속이에요"); return; }
-  const pm = /post=(\d+)/.exec(h); if (pm) { closeSheet(); setTab("board"); openC.add(+pm[1]); await loadBoard(true); const el = document.querySelector(`[data-bdc="${pm[1]}"]`); if (el) { flashPost = +pm[1]; setTimeout(() => { flashPost = 0; }, 2500); renderBoard(); const el2 = document.querySelector(`[data-bdc="${pm[1]}"]`); el2 && el2.closest(".post").scrollIntoView({ block: "start" }); } else toast("지워진 글이에요"); return; }
+  if (m) { closeSheet(); setTab("food"); for (let i = 0; i < 40 && meetBusy; i++) await new Promise(r => setTimeout(r, 150)); await loadMeets(true); const x = MEETS.find(y => y.id == m[1]); if (x && syncOn() && x.joins.includes(SYNC.name)) openChat(x.id); else toast("지나서 정리된 약속이에요"); return; }
+  const pm = /post=(\d+)/.exec(h); if (pm) { closeSheet(); setTab("board"); openC.add(+pm[1]); for (let i = 0; i < 40 && boardBusy; i++) await new Promise(r => setTimeout(r, 150)); await loadBoard(true); const el = document.querySelector(`[data-bdc="${pm[1]}"]`); if (el) { flashPost = +pm[1]; setTimeout(() => { flashPost = 0; }, 2500); renderBoard(); const el2 = document.querySelector(`[data-bdc="${pm[1]}"]`); el2 && el2.closest(".post").scrollIntoView({ block: "start" }); } else toast("지워진 글이에요"); return; }
   if (/board/.test(h)) setTab("board"); }
 let navBusy = false;
 async function navPending() {      // 알림을 눌러 켜졌을 때 서비스워커가 남겨 둔 이동 위치
@@ -2134,7 +2134,7 @@ function renderBoard() {
     <div class="bd-new">${avatarHTML(SYNC.name, 36)}<textarea id="bdIn" maxlength="2000" rows="2" placeholder="무슨 일이에요? (모두에게 보여요)"></textarea></div><div class="bd-go"><button class="btn" id="bdGo">올리기</button></div>`; }
   else top.querySelector(".bd-new .pav").outerHTML = avatarHTML(SYNC.name, 36);
   const me = SYNC.name;
-  el.innerHTML = BOARD.length ? BOARD.map(p => `<div class="card post ${p.id === flashPost ? "flash" : ""}">
+  el.innerHTML = BOARD.length ? BOARD.map(p => `<div class="card post ${p.id === flashPost ? "pflashed" : ""}">
       <div class="po-h">${avatarHTML(p.author, 36)}<span><b>${esc(p.author)}</b><small>${agoT(p.created_at)}</small></span>${p.author === me ? `<button class="link" data-bddel="${p.id}">삭제</button>` : ""}</div>
       <div class="po-b ${openB.has(p.id) ? "" : "clamp"}" data-pbody="${p.id}">${esc(p.body)}</div>${p.body.length > 180 || p.body.split("\n").length > 6 ? `<button class="po-more" data-pmore="${p.id}">${openB.has(p.id) ? "접기" : "더 보기"}</button>` : ""}
       <button class="po-c" data-bdc="${p.id}">💬 댓글 ${p.comments.length || ""}${p.comments.length ? (openC.has(p.id) ? " · 접기" : " · 펼치기") : ""}</button>
