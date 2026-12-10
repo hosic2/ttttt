@@ -882,7 +882,7 @@ html,body{overscroll-behavior-y:none}
 <script>
 {
 /* ================= 설정 ================= */
-const APP_VERSION = "v80";
+const APP_VERSION = "v81";
 const CFG = {
   SOURCE_URL: "https://dangjik.nextrade.co.kr/",
   AUTO_REFRESH_MIN: 5,   // 앱이 다시 보일 때 이 시간이 지났으면 재조회
@@ -1861,7 +1861,8 @@ function openRoulette(ids) {
   const TH = pick(THEMES), dark = TH === THEMES[5];
   const SEC = {
     "핀볼": (y, h) => { const gap = rnd(44, 56), dens = rnd(.78, .95); for (let yy = y + 20, row = 0; yy < y + h - 10; yy += gap, row++) for (let x = 22 + (row % 2 ? gap / 2 : 0); x < W - 14; x += gap) if (Math.random() < dens) pegs.push({ x, y: yy, r: 5 }); },
-    "지그재그": (y, h) => { const n = Math.max(2, Math.floor(h / 110)); for (let k = 0; k < n; k++) { const yy = y + 40 + k * (h - 60) / n, L = k % 2 === 0, len = W * rnd(.62, .74); L ? segs.push({ ax: 0, ay: yy, bx: len, by: yy + len * rnd(.22, .3), e: .25 }) : segs.push({ ax: W, ay: yy, bx: W - len, by: yy + len * rnd(.22, .3), e: .25 }); } },
+    "지그재그": (y, h) => { const n = Math.max(2, Math.floor(h / 120)); for (let k = 0; k < n; k++) { const yy = y + 40 + k * (h - 60) / n, L = k % 2 === 0, len = W * rnd(.6, .7), dy = Math.min(len * rnd(.2, .28), y + h - 30 - yy, (h - 60) / n - 2 * MR - 18);
+      L ? segs.push({ ax: 0, ay: yy, bx: len, by: yy + dy, e: .25 }) : segs.push({ ax: W, ay: yy, bx: W - len, by: yy + dy, e: .25 }); } },
     "풍차": (y, h) => { const n = Math.round(rnd(4, 7)); for (let k = 0; k < n; k++) bars.push({ x: rnd(W * .18, W * .82), y: y + 40 + (h - 80) * k / n + rnd(-20, 20), len: rnd(34, 62), a: rnd(0, 6.28), w: rnd(.025, .06) * (Math.random() < .5 ? -1 : 1) }); for (let k = 0; k < 10; k++) pegs.push({ x: rnd(16, W - 16), y: rnd(y + 20, y + h - 20), r: 4 }); },
     "범퍼": (y, h) => { const n = Math.round(rnd(6, 10)); for (let k = 0; k < n; k++) bumps.push({ x: rnd(30, W - 30), y: y + 30 + (h - 60) * k / n + rnd(-25, 25), r: rnd(13, 21), f: 0 }); },
     "깔때기": (y, h) => { const gp = rnd(28, 40), cx = rnd(W * .35, W * .65); segs.push({ ax: 0, ay: y + 30, bx: cx - gp, by: y + h * .55, e: .3 }); segs.push({ ax: W, ay: y + 30, bx: cx + gp, by: y + h * .55, e: .3 });
@@ -1878,7 +1879,13 @@ function openRoulette(ids) {
     "워프": (y, h) => { for (let k = 0; k < 14; k++) pegs.push({ x: rnd(16, W - 16), y: rnd(y + 10, y + h - 10), r: 5 }); portals.push({ x: rnd(40, W - 40), y: y + h * .35, r: 18, ty: null }); },
   };
   let y = 120; const nsec = Math.round(rnd(14, 17)), keys = Object.keys(SEC);       // 길게: 20–30초 레이스
-  for (let k = 0; k < nsec; k++) { const key = k === 0 ? pick(["핀볼", "범퍼", "풍차"]) : pick(keys.filter(x => x !== names[names.length - 1])), h = rnd(380, 520); SEC[key](y, h); names.push(key); y += h; }
+  for (let k = 0; k < nsec; k++) { const key = k === 0 ? pick(["핀볼", "범퍼", "풍차"]) : pick(keys.filter(x => x !== names[names.length - 1])), h = rnd(380, 520); SEC[key](y, h); names.push(key); y += h + 50; }   // 구간 사이 여유
+  // 막힘 검사: 벽 막대끼리 구슬이 못 지나갈 만큼 붙거나 겹치면 뒤에 생긴 막대를 없앰
+  { const pd = (px, py, s2) => { const dx = s2.bx - s2.ax, dy = s2.by - s2.ay, t = Math.max(0, Math.min(1, ((px - s2.ax) * dx + (py - s2.ay) * dy) / (dx * dx + dy * dy))); return Math.hypot(px - s2.ax - dx * t, py - s2.ay - dy * t); };
+    const cross = (a, b) => { const o = (p1x, p1y, p2x, p2y, p3x, p3y) => Math.sign((p2x - p1x) * (p3y - p1y) - (p2y - p1y) * (p3x - p1x));
+      return o(a.ax, a.ay, a.bx, a.by, b.ax, b.ay) !== o(a.ax, a.ay, a.bx, a.by, b.bx, b.by) && o(b.ax, b.ay, b.bx, b.by, a.ax, a.ay) !== o(b.ax, b.ay, b.bx, b.by, a.bx, a.by); };
+    const sd = (a, b) => cross(a, b) ? 0 : Math.min(pd(a.ax, a.ay, b), pd(a.bx, a.by, b), pd(b.ax, b.ay, a), pd(b.bx, b.by, a));
+    for (let i = segs.length - 1; i > 0; i--) for (let j = 0; j < i; j++) if (sd(segs[i], segs[j]) < MR * 2 + 12) { segs.splice(i, 1); break; } }
   const H = y + 260, finish = H - 70;
   portals.forEach(pt => { pt.ty = Math.min(finish - 300, pt.y + rnd(250, 600)); pt.tx = rnd(40, W - 40); });           // 워프: 아래쪽 어딘가로
   segs.push({ ax: 0, ay: H - 230, bx: W / 2 - 30, by: H - 120, e: .3 }); segs.push({ ax: W, ay: H - 230, bx: W / 2 + 30, by: H - 120, e: .3 });   // 결승 깔때기
@@ -2019,8 +2026,8 @@ function openRoulette(ids) {
       if (now > nextEv && !order.length && ts === 1) { nextEv = now + rnd(3800, 6500); const ld = ms.filter(m => !m.fin).reduce((a, b) => a.y > b.y ? a : b, { y: 0 }); if (ld.y < finish * .9) bigEvent(now); }
       // 막힘 방지: 5초 동안 못 내려간 구슬은 툭 쳐 주고, 9초면 아래로 구조
       for (const m of ms) { if (m.fin) continue; if (!m.bt || m.y > m.by + 30) { m.by = m.y; m.bt = now; }
-        else if (now - m.bt > 9000) { fx(m.x, m.y, "#38bdf8", 14, 3); m.y += 140; m.x = rnd(30, W - 30); m.vx = 0; m.vy = 2; m.tr.length = 0; m.by = m.y; m.bt = now; fx(m.x, m.y, "#38bdf8", 14, 3); }
-        else if (now - m.bt > 5000 && !m.kick) { m.kick = 1; m.vx = rnd(-5, 5); m.vy = rnd(3, 6); m.cd = 30; } if (now - m.bt < 1000) m.kick = 0; }
+        else if (now - m.bt > 6000) { fx(m.x, m.y, "#38bdf8", 14, 3); m.y += 140; m.x = rnd(30, W - 30); m.vx = 0; m.vy = 2; m.tr.length = 0; m.by = m.y; m.bt = now; fx(m.x, m.y, "#38bdf8", 14, 3); }
+        else if (now - m.bt > 3500 && !m.kick) { m.kick = 1; m.vx = rnd(-5, 5); m.vy = rnd(3, 6); m.cd = 30; } if (now - m.bt < 1000) m.kick = 0; }
       if (now - start > 90000 && !done) { ms.filter(m => !m.fin).sort((a2, b2) => b2.y - a2.y).forEach(m => { m.fin = order.length + 1; order.push(m); }); }   // 최후 안전장치
       acc += Math.min(4, (now - (loop._t || now)) / 16.67) * 1.35 * ts; while (acc >= 1) { step(); acc -= 1; } }
     loop._t = now;
