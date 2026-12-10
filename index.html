@@ -856,13 +856,14 @@ html,body{overscroll-behavior-y:none}
 .fxgrid{grid-template-columns:repeat(4,minmax(0,1fr))!important}
 /* v64 iOS 홈화면 앱에서 화면 높이가 덜 잡히는 문제 보정 (--gap: 실제 화면 - 잡힌 높이) */
 :root{--gap:0px;--safe-b:calc(env(safe-area-inset-bottom,0px) - var(--gap))}
+html,body{height:calc(100% + var(--gap))}
 #scroller,.mapov,.rov{bottom:calc(-1 * var(--gap))}
 .bscrim{bottom:calc(-1 * var(--gap));height:calc(var(--safe-b) + var(--gap) + 96px)}
 </style>
 <script>
 {
 /* ================= 설정 ================= */
-const APP_VERSION = "v65";
+const APP_VERSION = "v66";
 const CFG = {
   SOURCE_URL: "https://dangjik.nextrade.co.kr/",
   AUTO_REFRESH_MIN: 5,   // 앱이 다시 보일 때 이 시간이 지났으면 재조회
