@@ -671,7 +671,7 @@ html,body{overscroll-behavior-y:none}
 <script>
 {
 /* ================= 설정 ================= */
-const APP_VERSION = "v41";
+const APP_VERSION = "v42";
 const CFG = {
   SOURCE_URL: "https://dangjik.nextrade.co.kr/",
   DEFAULT_ME: "김주호",
@@ -1232,7 +1232,7 @@ function renderTomorrow() {
 }
 /* 고정 근무자 메인: 출퇴근길 날씨 + 이번 주 근무 */
 const lunchOv = (a, b) => Math.max(0, Math.min(b, toMin(LUNCH.end)) - Math.max(a, toMin(LUNCH.start)));
-const workMin = (w) => { if (!w) return 0; const a = toMin(w.start), b = toMin(w.end) + (w.over ? 1440 : 0); return Math.max(0, b - a - lunchOv(a, b)); };
+const workMin = (w) => { if (!w) return 0; const a = toMin(w.start), b = toMin(w.end) + (w.over ? 1440 : 0); return Math.max(0, b - a - Math.min(60, lunchOv(a, b))); };   // 점심은 근무시간 계산에서 1시간만 뺌 (9시간 근무 = 8시간)
 const fmtH = (m) => { const h = m / 60; return `${Number.isInteger(h) ? h : h.toFixed(1)}시간`; };
 function renderCommute() {
   const card = $("#cmCard"); if (!card) return;
