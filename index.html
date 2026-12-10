@@ -951,7 +951,7 @@ nav.tabs button{min-width:0}
 <script>
 {
 /* ================= 설정 ================= */
-const APP_VERSION = "v97";
+const APP_VERSION = "v98";
 const CFG = {
   SOURCE_URL: "https://dangjik.nextrade.co.kr/",
   AUTO_REFRESH_MIN: 5,   // 앱이 다시 보일 때 이 시간이 지났으면 재조회
@@ -2058,7 +2058,8 @@ async function pullChat(first) {
   if (redraw) drawChat();
   CHATSEEN[C.id] = Math.max(CHATSEEN[C.id] || 0, C.last); store.set("dangjik.chatSeen", JSON.stringify(CHATSEEN));
   const mm = MEETS.find(x => x.id == C.id); if (mm) mm.unread = 0; badges();
-  if (C.v2 && C.last > C.sentRead && !document.hidden) { C.sentRead = C.last; sx("nt_chat_read", { p_meet: C.id, p_last: C.last }, true); }
+  // 서버가 아는 내 읽음 위치가 뒤처져 있으면 다시 보냄 (한 번 실패해도 다음 확인 때 재시도)
+  if (C.v2 && !document.hidden && C.last > Math.max(C.sentRead, (C.reads && C.reads[SYNC.name]) || 0) || (C.v2 && !document.hidden && C.sentRead && ((C.reads && C.reads[SYNC.name]) || 0) < C.sentRead && Date.now() - (C.sentAt || 0) > 8000)) { C.sentRead = C.last; C.sentAt = Date.now(); sx("nt_chat_read", { p_meet: C.id, p_last: C.last }, true); }
   C.t = setTimeout(() => pullChat(), document.hidden ? 8000 : 2500); }
 function drawChat() {
   const el = $("#chList"); if (!el || !CHAT) return; const me = SYNC.name, near = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
@@ -4225,7 +4226,7 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden) { sy
 setInterval(() => { if (!document.hidden) syncNow(); }, 3 * 60000);
 setInterval(() => { if (!document.hidden && syncOn()) { loadMeets(); loadBoard(); } }, 90000);
 setTimeout(() => { if (syncOn()) { loadMeets(); loadBoard(); needAv([SYNC.name]); } renderMeets(); }, 1500);
-document.addEventListener("visibilitychange", () => { if (!document.hidden && syncOn()) { loadMeets(); loadBoard(); } });          // "n분 전" 표시 갱신
+document.addEventListener("visibilitychange", () => { if (!document.hidden && syncOn()) { loadMeets(); loadBoard(); if (CHAT) pullChat(); } });          // "n분 전" 표시 갱신
 /* 새 버전 자동 적용: 열 때·다시 볼 때 업데이트 확인 → 새 버전이 활성화되면 한 번 새로고침 */
 if ("serviceWorker" in navigator && location.protocol === "https:") {
   const hadController = !!navigator.serviceWorker.controller; let reloaded = false;
