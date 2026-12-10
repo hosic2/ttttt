@@ -925,7 +925,7 @@ nav.tabs button{min-width:0}
 <script>
 {
 /* ================= 설정 ================= */
-const APP_VERSION = "v88";
+const APP_VERSION = "v89";
 const CFG = {
   SOURCE_URL: "https://dangjik.nextrade.co.kr/",
   AUTO_REFRESH_MIN: 5,   // 앱이 다시 보일 때 이 시간이 지났으면 재조회
@@ -2015,6 +2015,26 @@ async function pushOff() {
   try { const reg = await navigator.serviceWorker.ready, sub = await reg.pushManager.getSubscription();
     if (sub) { await sx("nt_push_sub", { p_endpoint: sub.endpoint, p_p256dh: "", p_auth: "", p_on: false }, true); await sub.unsubscribe(); } } catch (e) {}
   store.set("dangjik.push", "0"); toast("이 폰 알림을 껐어요"); openMe(); }
+/* 알림 테스트: 어디서 막혔는지 그대로 보여 줌 */
+async function pushTest() {
+  toast("테스트 알림 보내는 중…"); let st = 0, j = null, txt = "";
+  try { const reg = await navigator.serviceWorker.ready, sub = await reg.pushManager.getSubscription();
+    if (!sub) return pushSheet("이 폰의 알림 구독이 없어요", "끄기 → 켜기를 한 번 다시 눌러 주세요.");
+    const j0 = sub.toJSON(); await sx("nt_push_sub", { p_endpoint: j0.endpoint, p_p256dh: j0.keys.p256dh, p_auth: j0.keys.auth, p_on: true }, true);
+    const r = await fetch(`${SB.url}/functions/v1/nt-push`, { method: "POST", headers: { "Content-Type": "application/json", apikey: SB.key }, body: JSON.stringify({ name: SYNC.name, pin: SYNC.pin, kind: "test", id: 0 }) });
+    st = r.status; txt = await r.text(); try { j = JSON.parse(txt); } catch (e) {} }
+  catch (e) { return pushSheet("알림 함수에 연결이 안 돼요", "Edge Function 이름이 nt-push 인지, 배포(Deploy)됐는지 확인해 주세요.<br><small>" + esc(String(e.message || e)) + "</small>"); }
+  if (st === 404) return pushSheet("알림 함수(nt-push)를 찾지 못했어요", "Edge Functions에 이름이 정확히 <b>nt-push</b>인 함수가 배포돼 있는지 확인해 주세요.");
+  if (st === 401 || st === 403) return pushSheet("함수의 JWT 검증이 켜져 있어요", "Edge Functions → nt-push → 설정에서 <b>Verify JWT</b>(JWT 검증)를 끄고 저장해 주세요.");
+  if (j && j.error === "no_vapid") return pushSheet("비밀값이 없어요", "Edge Functions → Secrets에 <b>VAPID_PUBLIC</b>, <b>VAPID_PRIVATE</b> 두 개를 넣어 주세요. (넣은 뒤 함수를 한 번 다시 Deploy)");
+  if (j && j.error && /nt_push_targets|function/.test(j.error)) return pushSheet("SQL이 아직이에요", "SQL Editor에서 nextime_v89.sql(또는 v88)을 실행해 주세요.<br><small>" + esc(j.error) + "</small>");
+  if (j && j.error) return pushSheet("서버 오류", esc(j.error));
+  if (!j || !j.ok) return pushSheet(`응답이 이상해요 (${st})`, "<small>" + esc(txt.slice(0, 200)) + "</small>");
+  if (j.n === undefined) return pushSheet("함수 코드가 예전 버전이에요", "nt-push.ts 새 버전을 붙여넣고 다시 Deploy 해 주세요. (테스트 결과를 보여 주는 기능이 추가됐어요)");
+  if (!j.n) return pushSheet("내 알림 구독이 서버에 없어요", "끄기 → 켜기를 다시 눌러 주세요.");
+  if (!j.sent) return pushSheet("보내기에 실패했어요", "VAPID 두 값이 서로 짝이 맞는지 확인해 주세요. 값을 바꿨다면 이 폰에서 끄기 → 켜기를 다시 해 주세요.<br><small>" + esc((j.fails || []).join(" / ")) + "</small>");
+  pushSheet("✅ 보냈어요", `서버는 정상이에요 (${j.sent}/${j.n}). 몇 초 안에 알림이 안 뜨면 폰 설정 → 알림에서 NexTime(또는 브라우저) 알림이 허용돼 있는지, 방해 금지 모드인지 확인해 주세요.<br><br>참고: 채팅·참여 알림은 <b>다른 사람</b>이 했을 때만 와요. 혼자 테스트하면 안 와요.`); }
+function pushSheet(t, b) { sheet(`<div class="grab"></div><h3>${t}</h3><p style="line-height:1.6">${b}</p><button class="btn ghost" data-close>닫기</button>`); }
 function pushSend(kind, id) { if (!syncOn()) return;
   fetch(`${SB.url}/functions/v1/nt-push`, { method: "POST", headers: { "Content-Type": "application/json", apikey: SB.key }, body: JSON.stringify({ name: SYNC.name, pin: SYNC.pin, kind, id }) }).catch(() => {}); }
 /* 알림을 눌러 들어왔을 때: #meet=ID → 채팅, #board → 게시판 */
@@ -2059,11 +2079,12 @@ function badges() {
   if (fb && S.tab === "food" && MEETS.some(chatUnread)) fb.classList.remove("ndot");
   if (S.tab === "food" && MEETS.length) store.set("dangjik.meetSeen", MEETS.reduce((a, m) => m.created_at > a ? m.created_at : a, mSeen)); }
 document.addEventListener("click", async (e) => {
-  const t = e.target.closest("[data-mtnew],[data-mtform],[data-mtjoin],[data-mtdel],[data-mtcal],[data-mtplace],[data-opensync],[data-bdref],[data-bddel],[data-bdc],[data-cmgo],[data-cmdel],[data-bdmore],[data-pmore],[data-callc],[data-mtchat],[data-pushon],[data-pushoff],#bdGo,#avPick,#avDel,[data-meetfrom]"); if (!t) return;
+  const t = e.target.closest("[data-mtnew],[data-mtform],[data-mtjoin],[data-mtdel],[data-mtcal],[data-mtplace],[data-opensync],[data-bdref],[data-bddel],[data-bdc],[data-cmgo],[data-cmdel],[data-bdmore],[data-pmore],[data-callc],[data-mtchat],[data-pushon],[data-pushoff],[data-pushtest],#bdGo,#avPick,#avDel,[data-meetfrom]"); if (!t) return;
   if (t.dataset.opensync) return openMe();
   if (t.dataset.mtchat) return openChat(+t.dataset.mtchat);
   if (t.dataset.pushon) return pushOn();
   if (t.dataset.pushoff) return pushOff();
+  if (t.dataset.pushtest) return pushTest();
   if (t.dataset.mtnew) { if (!syncOn()) return toast("동기화를 켜면 모집할 수 있어요"); return openMeetPick(); }
   if (t.dataset.mtform) return openMeetForm(t.dataset.mtform);
   if (t.dataset.meetfrom) { closeSheet(); return setTimeout(() => openMeetForm(t.dataset.meetfrom), 120); }
@@ -3222,7 +3243,7 @@ function openMe() {
     <div class="sec">동기화</div>
     ${syncOn() ? `<div class="lockbox"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18h10a4 4 0 0 0 .5-7.97A6 6 0 0 0 6 11a3.5 3.5 0 0 0 1 7z"/></svg><span><b>${esc(SYNC.name)}</b> 님 동기화 중${SYNC.at ? ` · ${hm(SYNC.at)}` : ""}</span><button id="syNow">지금 맞추기</button></div>
        <div class="avrow">${avatarHTML(SYNC.name, 52)}<div><b>프로필 사진</b><small>게시판·같이 먹기에 보여요</small></div><button class="btn ghost" id="avPick">📷 바꾸기</button>${AV[SYNC.name] ? `<button class="link" id="avDel">삭제</button>` : ""}<input type="file" id="avFile" accept="image/*" hidden></div>
-       <div class="avrow"><span style="font-size:26px;width:52px;text-align:center">🔔</span><div><b>알림</b><small>${pushState() === "on" ? "이 폰에서 받는 중 · 채팅·참여·내 글 댓글" : pushState() === "denied" ? "폰 설정에서 이 앱 알림이 꺼져 있어요" : pushState() === "no" ? (/iPhone|iPad/.test(navigator.userAgent) ? "홈 화면에 추가한 앱에서만 돼요 (iOS 16.4+)" : "이 브라우저는 알림을 지원하지 않아요") : "채팅·참여·내 글 댓글을 알려 드려요"}</small></div>${pushState() === "on" ? `<button class="btn ghost" data-pushoff="1">끄기</button>` : pushState() === "off" ? `<button class="btn ghost" data-pushon="1">켜기</button>` : ""}</div>
+       <div class="avrow"><span style="font-size:26px;width:52px;text-align:center">🔔</span><div><b>알림</b><small>${pushState() === "on" ? "이 폰에서 받는 중 · 채팅·참여·내 글 댓글" : pushState() === "denied" ? "폰 설정에서 이 앱 알림이 꺼져 있어요" : pushState() === "no" ? (/iPhone|iPad/.test(navigator.userAgent) ? "홈 화면에 추가한 앱에서만 돼요 (iOS 16.4+)" : "이 브라우저는 알림을 지원하지 않아요") : "채팅·참여·내 글 댓글을 알려 드려요"}</small></div>${pushState() === "on" ? `<button class="btn ghost" data-pushtest="1">테스트</button><button class="btn ghost" data-pushoff="1">끄기</button>` : pushState() === "off" ? `<button class="btn ghost" data-pushon="1">켜기</button>` : ""}</div>
        ${S.syncErr ? `<div class="tip" style="margin-top:8px">${esc(S.syncErr)}</div>` : ""}
        <p class="k-note" style="margin-top:8px">다른 폰에서도 같은 이름·비밀번호로 켜면 일정·설정·메뉴 기록이 똑같이 보여요.</p>
        <button class="btn ghost" id="syOff">이 기기에서 동기화 끄기</button>`
