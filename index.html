@@ -661,12 +661,32 @@ main,header.top,nav.tabs,.sheet,.toast{zoom:var(--z,1)}
 .pnames{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}.pnadd{display:flex;gap:8px}.pnadd input{flex:1;padding:11px 12px;border-radius:12px;background:var(--card-2);border:0;font-size:15px;color:var(--ink)}.pnadd .btn{width:auto;margin:0;padding:11px 16px}
 .pratio{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:8px}.pratio label{display:flex;align-items:center;gap:4px;background:var(--card-2);border-radius:10px;padding:6px 8px;font-size:12.5px;font-weight:700}
 .pratio input{width:44px;border:0;background:var(--card);border-radius:6px;padding:4px;font-size:14px;text-align:right;color:var(--ink)}.pratio em{font-style:normal;color:var(--sub)}.pratio .k-note{grid-column:1/-1;margin:2px 0 0}
-.race .lanes{flex:1;display:flex;flex-direction:column;justify-content:center;gap:8px;padding:16px 12px calc(16px + var(--safe-b));overflow-y:auto}
-.lane{display:flex;align-items:center;gap:8px}.lane .ln{width:56px;font-size:13px;font-weight:800;color:#222;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:right}
-.lane .lt{flex:1;position:relative;height:44px;border-radius:12px;background:repeating-linear-gradient(90deg,#f3dde1 0 24px,#fbeef0 24px 48px);border-right:6px solid transparent;border-image:repeating-linear-gradient(#222 0 6px,#fff 6px 12px) 6}
+.rstage{flex:1;display:flex;flex-direction:column;background:var(--bg);overflow:hidden}
+.rsky{height:70px;background:linear-gradient(var(--sky),var(--bg));position:relative;overflow:hidden;flex-shrink:0}.rdeco{position:absolute;left:0;bottom:4px;height:40px}.rdeco span{position:absolute;bottom:0}
+.rmini{position:relative;height:26px;margin:8px 14px 0;border-radius:13px;background:rgba(0,0,0,.06)}.rmini b{position:absolute;top:1px;font-size:18px;transform:translateX(-50%) scaleX(-1);transition:none}.rmini i{position:absolute;right:6px;top:4px;bottom:4px;width:4px;background:repeating-linear-gradient(#222 0 3px,#fff 3px 6px)}
+.race .lanes{flex:1;display:flex;flex-direction:column;justify-content:center;gap:8px;padding:12px 10px calc(16px + var(--safe-b));overflow-y:auto}
+.lw{position:absolute;left:0;top:0;bottom:0;will-change:transform}
+.ob{position:absolute;top:50%;left:0;transform:translateY(-50%);font-size:18px;line-height:1}
+.ob-hurdle{width:8px;height:30px;border-radius:3px;background:repeating-linear-gradient(#e4002b 0 6px,#fff 6px 12px);box-shadow:0 2px 3px rgba(0,0,0,.25)}
+.ob-mud{height:32px;border-radius:16px;background:radial-gradient(#7a5a3a,#5c4026);opacity:.55}.ob-boost{height:30px;border-radius:8px;background:rgba(59,130,246,.25);display:flex;align-items:center;justify-content:center;font-size:14px}
+.finl{position:absolute;top:0;bottom:0;left:0;width:10px;background:repeating-linear-gradient(#222 0 6px,#fff 6px 12px)}
+.behind.ahead{left:auto;right:4px}.behind{position:absolute;left:4px;top:50%;transform:translateY(-50%);font-size:11px;font-weight:900;color:#e4002b;background:rgba(255,255,255,.85);border-radius:8px;padding:1px 5px}.behind:empty{display:none}
+.ani.fast:before{content:"💨";position:absolute;left:-22px;top:8px;font-size:16px;opacity:.75;animation:dust .25s infinite alternate}
+@keyframes dust{from{transform:translateX(0) scale(.8);opacity:.4}to{transform:translateX(-8px) scale(1.1);opacity:.85}}
+.ani.boost:after{content:"";position:absolute;left:-60px;top:50%;width:56px;height:14px;margin-top:-7px;background:repeating-linear-gradient(180deg,transparent 0 3px,rgba(255,255,255,.9) 3px 5px);border-radius:7px;opacity:.8}
+.rstage.final .lt{box-shadow:inset 0 0 0 2px rgba(228,0,43,.35)}
+.rstage.slowmo:before,.rstage.slowmo:after{content:"";position:absolute;left:0;right:0;height:44px;background:#000;z-index:6;animation:lbx .3s ease-out}
+.rstage.slowmo:before{top:0}.rstage.slowmo:after{bottom:0}.rstage{position:relative}
+@keyframes lbx{from{height:0}to{height:44px}}
+.zap{position:absolute;z-index:5;font-size:24px;transition:transform .45s cubic-bezier(.3,.7,.4,1);pointer-events:none}
+.anigrid{display:grid;grid-template-columns:repeat(8,1fr);gap:4px;margin:0 0 10px;padding:8px;border-radius:14px;background:var(--card-2)}
+.anigrid button{font-size:24px;padding:4px 0;border-radius:10px}.anigrid button.on{background:var(--brand-soft);box-shadow:inset 0 0 0 2px var(--brand)}.anigrid button.taken{opacity:.45}.anigrid .rnd{grid-column:span 2;font-size:13px;font-weight:800;background:var(--card)}
+.cchip .pani{width:auto;height:auto;background:none;font-size:18px;margin-right:2px}.cchip.sel{box-shadow:inset 0 0 0 2px var(--brand)}
+.lane{display:flex;align-items:center;gap:8px}.lane .ln{width:52px;font-size:12.5px;font-weight:800;color:#222;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:right}
+.lane .lt{flex:1;position:relative;height:56px;border-radius:12px;overflow:hidden;background:repeating-linear-gradient(90deg,var(--ln) 0 40px,var(--ln2) 40px 80px)}
 .lane .lr{width:34px;font-size:14px;font-weight:900;text-align:center;color:#e4002b}
-.ani{position:absolute;top:50%;transform:translateY(-50%);display:flex;align-items:center}.ani em{font-style:normal;font-size:30px;display:inline-block;transform:scaleX(-1);filter:drop-shadow(0 2px 2px rgba(0,0,0,.2))}
-.ani small{position:absolute;left:4px;top:-12px;font-size:15px}.ani.boost em{animation:hop .25s infinite alternate}.ani.fall em{transform:scaleX(-1) rotate(80deg)}
+.ani{position:absolute;top:50%;left:0;transform:translateY(-50%);display:flex;align-items:center;z-index:2}.ani em{font-style:normal;font-size:34px;display:inline-block;transform:scaleX(-1);filter:drop-shadow(0 2px 2px rgba(0,0,0,.2))}
+.ani small{position:absolute;left:4px;top:-12px;font-size:15px}.ani.boost em{animation:hop .25s infinite alternate}.ani.fall em{transform:scaleX(-1) rotate(80deg)}.race .lane .ln{color:var(--lnc,#222)}
 @keyframes hop{from{transform:scaleX(-1) translateY(0)}to{transform:scaleX(-1) translateY(-5px)}}
 .race .rflash{top:18%;font-size:24px}
 .rlist{display:flex;flex-direction:column;gap:4px;margin:10px 0 4px;max-height:40vh;overflow-y:auto}
@@ -838,7 +858,7 @@ html,body{overscroll-behavior-y:none}
 <script>
 {
 /* ================= 설정 ================= */
-const APP_VERSION = "v61";
+const APP_VERSION = "v63";
 const CFG = {
   SOURCE_URL: "https://dangjik.nextrade.co.kr/",
   AUTO_REFRESH_MIN: 5,   // 앱이 다시 보일 때 이 시간이 지났으면 재조회
@@ -1569,8 +1589,8 @@ function openMap(list, focusId, title, back) {
 
 /* ================= 💸 계산: 더치페이 / 동물 레이스 내기 ================= */
 const won = (n) => (Math.round(n) || 0).toLocaleString("ko-KR") + "원";
-const PAY = Object.assign({ names: [], rule: "last", ratio: {}, unit: 100 }, store.json("dangjik.pay", {}));
-const savePay = () => store.set("dangjik.pay", JSON.stringify({ names: PAY.names, rule: PAY.rule, ratio: PAY.ratio, unit: PAY.unit }));
+const PAY = Object.assign({ names: [], rule: "last", ratio: {}, unit: 100, ani: {} }, store.json("dangjik.pay", {}));
+const savePay = () => store.set("dangjik.pay", JSON.stringify({ names: PAY.names, rule: PAY.rule, ratio: PAY.ratio, unit: PAY.unit, ani: PAY.ani }));
 function defRatio(n) { const w = Array.from({ length: n }, (_, i) => i + 1), t = w.reduce((a, b) => a + b, 0); const r = w.map(x => Math.round(x / t * 100)); r[n - 1] += 100 - r.reduce((a, b) => a + b, 0); return r; }   // 등수 낮을수록 많이
 function getRatio(n) { const r = PAY.ratio[n]; return r && r.length === n ? r.slice() : defRatio(n); }
 function openPay(opt) {
@@ -1585,7 +1605,8 @@ function openPay(opt) {
         <div class="f"><span>단위</span><div class="seg">${[[10, "10원"], [100, "100원"], [1000, "1000원"]].map(([v, l]) => `<button data-punit="${v}" class="${PAY.unit === v ? "on" : ""}">${l} 올림</button>`).join("")}</div></div>
         <div class="payres" id="payRes"></div>`
       : `<div class="f"><span>참가자 (${n}명)</span>
-          <div class="pnames">${PAY.names.map((x, i) => `<span class="cchip">${esc(x)}<button data-pdel="${i}" aria-label="빼기">✕</button></span>`).join("")}</div>
+          <div class="pnames">${PAY.names.map((x, i) => `<span class="cchip ${S.paniFor === i ? "sel" : ""}"><button class="pani" data-pani="${i}" aria-label="동물 고르기">${PAY.ani[x] || "🎲"}</button>${esc(x)}<button data-pdel="${i}" aria-label="빼기">✕</button></span>`).join("")}</div>
+          ${S.paniFor != null && PAY.names[S.paniFor] ? `<div class="anigrid"><span class="k-note" style="grid-column:1/-1;margin:0">${esc(PAY.names[S.paniFor])} 님 동물 고르기</span>${ANIMALS.map(a => { const who = Object.keys(PAY.ani).find(k => PAY.ani[k] === a && k !== PAY.names[S.paniFor] && PAY.names.includes(k)); return `<button data-apick="${a}" class="${PAY.ani[PAY.names[S.paniFor]] === a ? "on" : ""} ${who ? "taken" : ""}" title="${who ? esc(who) : ""}">${a}</button>`; }).join("")}<button data-apick="" class="rnd">🎲 랜덤</button></div>` : `<p class="k-note" style="margin:0 0 8px">이름 앞 🎲를 누르면 동물을 직접 고를 수 있어요</p>`}
           <form id="pnForm" class="pnadd"><input id="pnIn" maxlength="10" placeholder="이름 넣고 추가" autocomplete="off"><button class="btn" type="submit">추가</button></form></div>
         <div class="f"><span>누가 낼까</span><div class="seg kseg">${[["last", "꼴등 몰빵"], ["first", "1등 몰빵"], ["ratio", "등수별 비율"]].map(([k, l]) => `<button data-prule="${k}" class="${PAY.rule === k ? "on" : ""}">${l}</button>`).join("")}</div></div>
         ${PAY.rule === "ratio" && n >= 2 ? `<div class="pratio">${getRatio(n).map((v, i) => `<label><span>${i + 1 === n ? "꼴등" : i + 1 + "등"}</span><input type="number" inputmode="numeric" min="0" max="100" data-pr="${i}" value="${v}"><em>%</em></label>`).join("")}<div class="k-note" id="prSum"></div></div>` : ""}
@@ -1611,51 +1632,114 @@ function startRace() {
   const names = PAY.names.slice(), n = names.length, amt = +PAY.amt || 0, rule = PAY.rule, ratio = getRatio(n);
   if (rule === "ratio" && ratio.reduce((a, b) => a + b, 0) !== 100) return toast("비율 합계를 100%로 맞춰 주세요");
   closeSheet(); const ov = document.createElement("div"); ov.className = "rov race";
-  const an = ANIMALS.slice().sort(() => Math.random() - .5);
-  const rs = names.map((nm, i) => ({ nm, a: an[i % an.length], x: 0, v: .11, tv: .11, ev: 0, evt: "", fin: 0, el: null }));
-  ov.innerHTML = `<div class="rbar"><button class="mx" aria-label="닫기">✕</button><b>🏁 동물 레이스</b><span class="obs">${rule === "last" ? "꼴등이 다 내기" : rule === "first" ? "1등이 다 내기" : "등수별 비율"}${amt ? " · " + won(amt) : ""}</span></div>
+  const rnd = (a, b) => a + Math.random() * (b - a), pick = (a) => a[Math.random() * a.length | 0];
+  const free = ANIMALS.filter(a => !names.some(nm => PAY.ani[nm] === a)).sort(() => Math.random() - .5);
+  const THEMES = [{ k: "초원", bg: "#dff3d6", ln: "#cfe9c2", ln2: "#e6f6df", deco: ["🌳", "🌲", "🌼", "⛰️", "🌳"], sky: "#eaf7ff" },
+    { k: "해변", bg: "#f8ebc8", ln: "#f3e0b0", ln2: "#fbf1d6", deco: ["🌴", "🌊", "⛱️", "🐚", "🌴"], sky: "#e3f4ff" },
+    { k: "설원", bg: "#eef4fb", ln: "#dde9f6", ln2: "#f6f9fd", deco: ["⛄", "🌲", "❄️", "🏔️", "🌲"], sky: "#e9eef7" },
+    { k: "밤길", bg: "#262b45", ln: "#2f355a", ln2: "#363d66", deco: ["🌙", "⭐", "🏮", "🌃", "⭐"], sky: "#151a30" }];
+  const TH = pick(THEMES), L = Math.round(rnd(5200, 6800)), PX = 1;           // 전체 코스 길이(px) — 화면은 선두를 따라 움직임
+  // 레인별 장애물: 허들(점프) · 물웅덩이(느려짐) · 바나나(미끄러짐) · 가속판
+  const obs = names.map(() => { const o = []; for (let x = 500; x < L - 300; x += rnd(260, 520)) { const k = Math.random();
+    o.push(k < .4 ? { t: "hurdle", x } : k < .62 ? { t: "mud", x, w: rnd(90, 160) } : k < .8 ? { t: "banana", x } : { t: "boost", x, w: 90 }); } return o; });
+  const rs = names.map((nm, i) => ({ nm, a: PAY.ani[nm] || free.pop() || pick(ANIMALS), x: 0, v: 4, tv: 4, ev: 0, evt: "", st: 0, jump: 0, fin: 0, i, used: new Set() }));
+  ov.innerHTML = `<div class="rbar"><button class="mx" aria-label="닫기">✕</button><b>🏁 동물 레이스 · ${TH.k}</b><span class="obs">${rule === "last" ? "꼴등이 다 내기" : rule === "first" ? "1등이 다 내기" : "등수별 비율"}${amt ? " · " + won(amt) : ""}</span></div>
+    <div class="rmini">${rs.map(r => `<b id="mm${r.i}">${r.a}</b>`).join("")}<i></i></div>
     <div class="rflash"></div><div class="rcount"></div>
-    <div class="lanes">${rs.map((r, i) => `<div class="lane"><span class="ln">${esc(r.nm)}</span><div class="lt"><i class="lf"></i><span class="ani" id="ani${i}"><em>${r.a}</em><small></small></span></div><b class="lr" id="lr${i}"></b></div>`).join("")}</div>
-    <div class="rres hidden"></div>`;
+    <div class="rstage" style="--bg:${TH.bg};--ln:${TH.ln};--ln2:${TH.ln2};--sky:${TH.sky};--lnc:${TH.k === "밤길" ? "#f1f1f1" : "#222"}">
+      <div class="rsky"><div class="rdeco" id="rdeco"></div></div>
+      <div class="lanes">${rs.map(r => `<div class="lane"><span class="ln">${esc(r.nm)}</span><div class="lt"><div class="lw" id="lw${r.i}" style="width:${L + 200}px">
+        ${obs[r.i].map((o, k) => `<span class="ob ob-${o.t}" data-k="${k}">${o.t === "hurdle" ? "" : o.t === "banana" ? "🍌" : o.t === "boost" ? "⏩" : ""}</span>`).join("")}
+        <span class="finl"></span>
+        <span class="ani" id="ani${r.i}"><em>${r.a}</em><small></small></span></div><span class="behind" id="bh${r.i}"></span></div><b class="lr" id="lr${r.i}"></b></div>`).join("")}</div>
+    </div><div class="rres hidden"></div>`;
   document.body.appendChild(ov); lockBody();
-  const flash = ov.querySelector(".rflash"), cnt = ov.querySelector(".rcount"), res = ov.querySelector(".rres");
-  rs.forEach((r, i) => r.el = ov.querySelector("#ani" + i));
+  const deco = ov.querySelector("#rdeco"); { let h = ""; for (let x = 0; x < L + 800; x += rnd(90, 200)) h += `<span style="left:${x}px;font-size:${rnd(18, 34) | 0}px">${pick(TH.deco)}</span>`; deco.innerHTML = h; deco.style.width = (L + 800) + "px"; }
+  const flash = ov.querySelector(".rflash"), cnt = ov.querySelector(".rcount"), res = ov.querySelector(".rres"), lt0 = ov.querySelector(".lt");
+  rs.forEach(r => { r.el = ov.querySelector("#ani" + r.i); r.lw = ov.querySelector("#lw" + r.i); r.bh = ov.querySelector("#bh" + r.i); r.mm = ov.querySelector("#mm" + r.i);
+    r.lw.querySelectorAll(".ob").forEach(el => { obs[r.i][+el.dataset.k].el = el; }); r.fl = r.lw.querySelector(".finl"); });
+  let zm = 1, focus = null, focusT = 0, shakeR = 0, slow = 1, finalSaid = false, photo = false;
+  const stage = ov.querySelector(".rstage"), buzz = (ms) => { try { navigator.vibrate && navigator.vibrate(ms); } catch (e) {} };
+  const cut = (r, now) => { focus = r; focusT = now + 1100; };
   const say = (t) => { flash.textContent = t; flash.classList.remove("on"); void flash.offsetWidth; flash.classList.add("on"); };
-  const order = []; let raf = 0, start = performance.now() + 2600, last = 0, lead = null, lastSay = 0, done = false;
+  const order = []; let raf = 0, start = performance.now() + 2600, lead = null, lastSay = 0, done = false, cam = 0, lastF = performance.now();
+  const shout = (now, t, pri) => { if (pri || now - lastSay > 1100) { say(t); lastSay = now; } };
   const close = () => { cancelAnimationFrame(raf); ov.remove(); unlockBody(); };
   ov.querySelector(".mx").addEventListener("click", close);
   const share = (rank) => !amt ? 0 : rule === "last" ? (rank === n ? amt : 0) : rule === "first" ? (rank === 1 ? amt : 0) : Math.round(amt * ratio[rank - 1] / 100 / 10) * 10;
-  const finishUp = () => { done = true; const ord = order.concat(rs.filter(r => !r.fin));
-    let amts = ord.map((_, i) => share(i + 1)); if (amt && rule === "ratio") amts[n - 1] += amt - amts.reduce((a, b) => a + b, 0);       // 10원 단위 차이는 꼴등이
+  const finishUp = () => { done = true; const ord = order.slice();
+    let amts = ord.map((_, i) => share(i + 1)); if (amt && rule === "ratio") amts[n - 1] += amt - amts.reduce((a, b) => a + b, 0);
     res.classList.remove("hidden");
     const payer = rule === "last" ? ord[n - 1] : rule === "first" ? ord[0] : null;
     res.innerHTML = `<div class="rw-k">${payer ? "오늘 계산은" : "등수별 계산"}</div>${payer ? `<div class="rw-n">${payer.a} ${esc(payer.nm)}${amt ? ` · ${won(amt)}` : ""}</div>` : ""}
       <div class="rlist">${ord.map((r, i) => `<div class="${r === payer || (!payer && amts[i]) ? "pay" : ""}"><span>${i + 1 === n ? "꼴등" : i + 1 + "등"}</span><em>${r.a}</em><b>${esc(r.nm)}</b><i>${amt ? won(amts[i]) : ""}</i></div>`).join("")}</div>
-      <div class="mc-a"><button class="btn" data-ragain="1">🏁 다시 하기</button><button class="btn ghost" data-rclose="1">닫기</button></div>`;
+      <div class="mc-a"><button class="btn" data-ragain="1">🏁 새 코스로 다시</button><button class="btn ghost" data-rclose="1">닫기</button></div>`;
     res.querySelector("[data-ragain]").addEventListener("click", () => { close(); setTimeout(startRace, 80); });
     res.querySelector("[data-rclose]").addEventListener("click", close); };
+  const zap = (from, to) => { const f = document.createElement("span"); f.className = "zap"; f.textContent = pick(["💥", "⚡", "🥊", "🪨"]);
+    const a = from.el.getBoundingClientRect(), b = to.el.getBoundingClientRect(), st = ov.getBoundingClientRect();
+    f.style.left = (a.left - st.left + 10) + "px"; f.style.top = (a.top - st.top) + "px"; ov.appendChild(f);
+    requestAnimationFrame(() => { f.style.transform = `translate(${b.left - a.left}px, ${b.top - a.top}px) scale(1.4)`; }); setTimeout(() => f.remove(), 600); };
   const loop = (now) => { if (!ov.isConnected) return;
+    const dt = Math.min(2.5, (now - lastF) / 16.67); lastF = now;
     const left = Math.ceil((start - now) / 800); cnt.textContent = now < start ? (left > 0 ? left : "") : now < start + 600 ? "출발!" : ""; cnt.classList.toggle("on", now < start + 600);
     if (now >= start && !done) {
-      const run = rs.filter(r => !r.fin), maxX = Math.max(...run.map(r => r.x), 0);
+      const run = rs.filter(r => !r.fin);
       for (const r of run) {
-        if (now > r.ev) { r.evt = ""; r.ev = now + 400 + Math.random() * 1000;
-          r.tv = .04 + Math.random() * .15;                                                      // 속도는 완전 무작위 (따라잡기 보정 없음)
+        if (now > r.ev && now > r.st) { r.evt = ""; r.ev = now + rnd(350, 1300); r.tv = rnd(1.8, 8.5);       // 속도는 완전 무작위
           const k = Math.random();
-          if (k < .07 && r.x > 10) { r.evt = "💫"; r.tv = 0; r.ev = now + 900; if (now - lastSay > 1200) { say(`${r.a} ${r.nm} 넘어짐!`); lastSay = now; } }
-          else if (k < .15) { r.evt = "🔥"; r.tv = .3; r.ev = now + 700; if (now - lastSay > 1200) { say(`${r.a} ${r.nm} 부스터!`); lastSay = now; } }
-          else if (k < .19 && r.x > 30) { r.evt = "💤"; r.tv = .02; r.ev = now + 800; } }
-        r.v += (r.tv - r.v) * .12; r.x = Math.min(100, r.x + r.v);
-        if (r.x >= 100) { r.fin = order.length + 1; order.push(r); const i = rs.indexOf(r); ov.querySelector("#lr" + i).textContent = r.fin === 1 ? "🥇" : r.fin === 2 ? "🥈" : r.fin === 3 ? "🥉" : r.fin + "등"; if (r.fin === 1) say(`${r.a} ${r.nm} 1등!`); }
+          if (k < .05) { r.evt = "🔥"; r.tv = 13; r.ev = now + 700; shout(now, `${r.a} ${r.nm} 폭주!`); }
+          else if (k < .09 && r.x > 300) { r.evt = "💤"; r.tv = .6; r.ev = now + 900; shout(now, `${r.a} ${r.nm} 졸음…`); }
+          else if (k < .15 && run.length > 1) {                                           // 옆 동물 공격!
+            const tgt = run.filter(o => o !== r && Math.abs(o.x - r.x) < 260 && Math.abs(o.i - r.i) <= 2 && now > o.st).sort((a, b) => b.x - a.x)[0];
+            if (tgt) { tgt.st = now + rnd(700, 1200); tgt.evt = "😵"; r.evt = "😈"; r.tv = 9; zap(r, tgt); shout(now, `${r.a} ${r.nm} → ${tgt.a} ${tgt.nm} 공격!`, true); shakeR = 9; buzz(40); cut(tgt, now); } } }
+        if (now < r.st) { r.v *= .8; }                                                      // 기절·넘어짐
+        else { let tv = r.tv;
+          for (const o of obs[r.i]) {
+            if (o.t === "mud" && r.x > o.x && r.x < o.x + o.w) { tv = Math.min(tv, 1.6); if (!r.used.has(o)) { r.used.add(o); r.evt = "💦"; } }
+            if (o.t === "boost" && r.x > o.x && r.x < o.x + o.w && !r.used.has(o)) { r.used.add(o); r.tv = 12; r.ev = now + 600; r.evt = "⏩"; }
+            if (o.t === "banana" && !r.used.has(o) && r.x > o.x - 6 && r.x < o.x + 20) { r.used.add(o); if (Math.random() < .55) { r.st = now + 900; r.evt = "🌀"; shout(now, `${r.a} ${r.nm} 바나나 꽈당!`); shakeR = 5; cut(r, now); } }
+            if (o.t === "hurdle" && !r.used.has(o) && r.x > o.x - 34 && r.x < o.x) { r.used.add(o);
+              if (Math.random() < .82) r.jump = now; else { r.st = now + 850; r.evt = "💥"; r.x = o.x - 30; shout(now, `${r.a} ${r.nm} 허들에 걸림!`); shakeR = 7; buzz(30); cut(r, now); } } }
+          r.v += (tv - r.v) * .14; }
+        r.x = Math.min(L, r.x + r.v * dt * slow);
+        if (r.x >= L) { r.fin = order.length + 1; order.push(r); r.evt = ""; ov.querySelector("#lr" + r.i).textContent = r.fin === 1 ? "🥇" : r.fin === 2 ? "🥈" : r.fin === 3 ? "🥉" : r.fin + "등"; if (r.fin === 1) shout(now, `${r.a} ${r.nm} 1등!`, true); }
       }
       const ld = rs.filter(r => !r.fin).sort((a, b) => b.x - a.x)[0];
-      if (ld && !order.length && lead && ld !== lead && ld.x > 25 && now - lastSay > 1500) { say(`선두 교체! ${ld.a} ${ld.nm}`); lastSay = now; }
+      if (ld && !finalSaid && ld.x > L * .85) { finalSaid = true; shout(now, "🏁 마지막 직선!", true); stage.classList.add("final"); }
+      // 사진 판독: 승부가 갈리는 두 마리가 결승 직전에 붙어 있으면 슬로모션
+      const alive = rs.filter(r => !r.fin).sort((a, b) => b.x - a.x), key2 = rule === "last" ? alive.slice(-2) : alive.slice(0, 2);
+      const close2 = key2.length === 2 && Math.abs(key2[0].x - key2[1].x) < 70 && Math.max(key2[0].x, key2[1].x) > L - 260 && (rule !== "last" || alive.length === 2);
+      if (close2 && !photo) { photo = true; shout(now, "📸 사진 판독 접전!", true); stage.classList.add("slowmo"); buzz([20, 40, 20]); }
+      if (!close2 && photo) { photo = false; stage.classList.remove("slowmo"); }
+      slow += ((photo ? .3 : 1) - slow) * .15;
+      if (ld && !order.length && lead && ld !== lead && ld.x > 400) shout(now, `선두 교체! ${ld.a} ${ld.nm}`);
       if (ld) lead = ld;
       const remain = rs.filter(r => !r.fin);
-      if (remain.length === 1 && n > 1 && !done) { const r = remain[0]; r.fin = n; order.push(r); ov.querySelector("#lr" + rs.indexOf(r)).textContent = "꼴등"; say(`${r.a} ${r.nm} 꼴등…`); setTimeout(finishUp, 900); done = true; }
-      if (!remain.length && !done) { finishUp(); }
+      if (remain.length === 1 && n > 1) { const r = remain[0]; r.fin = n; order.push(r); ov.querySelector("#lr" + r.i).textContent = "꼴등"; shout(now, `${r.a} ${r.nm} 꼴등…`, true); done = true; setTimeout(finishUp, 900); }
     }
-    rs.forEach(r => { r.el.style.left = `calc(${r.x}% - ${r.x * .34}px)`; r.el.querySelector("small").textContent = r.evt; r.el.classList.toggle("boost", r.evt === "🔥"); r.el.classList.toggle("fall", r.evt === "💫"); });
+    // 화면: 달리는 무리 전체가 보이게 따라가며 확대·축소 (코스 전체는 화면보다 훨씬 김)
+    // 중계 카메라: 승부가 걸린 무리(꼴등 내기면 뒤쪽, 아니면 앞쪽)를 크게, 사건이 나면 그쪽으로 잠깐 컷
+    const vw = lt0.clientWidth, runs = rs.filter(r => !r.fin).sort((a, b) => b.x - a.x);
+    let grp = runs.length ? runs : rs.slice();
+    if (grp.length > 2) { const want = rule === "last" ? grp.slice(-Math.min(3, grp.length)) : grp.slice(0, Math.min(3, grp.length)); if (Math.max(...grp.map(r => r.x)) - Math.min(...grp.map(r => r.x)) > (vw - 70) / .5) grp = want; }
+    if (focus && now < focusT) grp = [focus]; else focus = null;
+    const xsR = grp.map(r => r.x), lo = Math.min(...xsR), hi = Math.max(...xsR);
+    const zt = Math.max(.5, Math.min(focus ? 1.15 : 1, (vw - 80) / (hi - lo + 100))); zm += (zt - zm) * .07;
+    const ct = Math.max(-20, Math.min(L + 60 - vw / zm, (lo + hi) / 2 - vw / zm / 2 + (focus ? 0 : 30 / zm))); cam += (ct - cam) * (focus ? .18 : .1);
+    shakeR *= .85; stage.style.transform = shakeR > .4 ? `translate(${rnd(-shakeR, shakeR)}px, ${rnd(-shakeR, shakeR) * .6}px)` : "";
+    const P = (x) => (x - cam) * zm;
+    rs.forEach(r => { for (const o of obs[r.i]) { const px = P(o.x); if (px < -200 || px > vw + 50) { o.el.style.display = "none"; continue; } o.el.style.display = ""; o.el.style.transform = `translate(${px}px,-50%)`; if (o.w) o.el.style.width = o.w * zm + "px"; }
+      r.fl.style.transform = `translateX(${P(L)}px)`;
+      const jy = r.jump && now - r.jump < 420 ? -Math.sin((now - r.jump) / 420 * Math.PI) * 30 : 0, run = !r.fin && now >= start && now > r.st;
+      r.ph = (r.ph || 0) + (run ? r.v * .09 * dt * slow : 0); const bob = run ? -Math.abs(Math.sin(r.ph)) * Math.min(7, 2 + r.v * .6) : 0;
+      r.el.style.transform = `translate(${P(r.x) - 14}px, calc(-50% + ${jy + bob}px)) rotate(${run ? Math.min(14, r.v * 1.4) * -1 : 0}deg)`;
+      r.el.classList.toggle("fast", run && r.v > 7); r.el.querySelector("small").textContent = r.evt;
+      r.el.classList.toggle("boost", r.evt === "🔥" || r.evt === "⏩" || r.evt === "😈"); r.el.classList.toggle("fall", now < r.st);
+      const px0 = P(r.x), gap = Math.round(px0 < 0 ? -px0 / zm / 10 : (px0 - vw + 20) / zm / 10);
+      r.bh.textContent = !r.fin && px0 < 0 ? `◀ ${gap}m` : !r.fin && px0 > vw - 20 ? `${gap}m ▶` : ""; r.bh.classList.toggle("ahead", px0 > vw - 20);
+      r.lt = r.lt || r.lw.parentElement; r.lt.style.backgroundPositionX = `${-cam * zm}px`; r.lt.style.backgroundSize = `${80 * zm}px 100%`; r.mm.style.left = `${r.x / L * 100}%`; });
+    deco.style.transform = `translateX(${-cam * zm * .5}px)`;
     raf = requestAnimationFrame(loop); };
   raf = requestAnimationFrame(loop);
 }
@@ -1693,7 +1777,7 @@ function openRoulette(ids) {
   { const r = cv.getBoundingClientRect(); W = r.width; VHh = r.height; cv.width = W * dpr; cv.height = VHh * dpr; g.setTransform(dpr, 0, 0, dpr, 0, 0); }
   const MR = 10, rnd = (a, b) => a + Math.random() * (b - a), pick = (a) => a[Math.random() * a.length | 0];
   /* ---------- 맵: 구간을 무작위로 쌓아서 매번 다른 판 ---------- */
-  const pegs = [], segs = [], bars = [], bumps = [], boosts = [], portals = [], names = [];
+  const pegs = [], segs = [], bars = [], bumps = [], boosts = [], portals = [], names = [], holes = [], sliders = [], tramps = [];
   const THEMES = [["#fff4f5", "#ffd9e1", "#e9b3bd", "#e4002b"], ["#eef6ff", "#cfe3ff", "#9dbbe6", "#2563eb"], ["#f1fbf4", "#cdeed8", "#94cfa8", "#059669"], ["#fff8e6", "#ffe7a8", "#e7c46d", "#d97706"], ["#f5f0ff", "#ddd0ff", "#b9a6ee", "#7c3aed"], ["#141a2e", "#273056", "#4a5590", "#f472b6"]];
   const TH = pick(THEMES), dark = TH === THEMES[5];
   const SEC = {
@@ -1704,6 +1788,9 @@ function openRoulette(ids) {
     "깔때기": (y, h) => { const gp = rnd(28, 40), cx = rnd(W * .35, W * .65); segs.push({ ax: 0, ay: y + 30, bx: cx - gp, by: y + h * .55, e: .3 }); segs.push({ ax: W, ay: y + 30, bx: cx + gp, by: y + h * .55, e: .3 });
       for (let x = 30; x < W - 20; x += 46) pegs.push({ x: x + rnd(-6, 6), y: y + h * .8, r: 5 }); },
     "가속": (y, h) => { for (let k = 0; k < 3; k++) boosts.push({ x: rnd(10, W * .55), y: y + 30 + k * (h - 60) / 3, w: rnd(W * .3, W * .45), h: 26, dx: Math.random() < .5 ? -1 : 1 }); for (let k = 0; k < 14; k++) pegs.push({ x: rnd(16, W - 16), y: rnd(y + 10, y + h - 10), r: 5 }); },
+    "블랙홀": (y, h) => { holes.push({ x: rnd(W * .3, W * .7), y: y + h * .45, r: 95, a: 0 }); for (let k = 0; k < 12; k++) pegs.push({ x: rnd(16, W - 16), y: rnd(y + 10, y + h - 10), r: 4 }); },
+    "슬라이더": (y, h) => { const n = Math.max(2, Math.floor(h / 120)); for (let k = 0; k < n; k++) sliders.push({ y: y + 50 + k * (h - 70) / n, w: rnd(W * .3, W * .45), ph: rnd(0, 6.28), sp: rnd(.02, .04), x: 0 }); },
+    "트램펄린": (y, h) => { for (let k = 0; k < 4; k++) tramps.push({ x: rnd(20, W - 90), y: y + 60 + k * (h - 90) / 4, w: rnd(55, 80), f: 0 }); for (let k = 0; k < 10; k++) pegs.push({ x: rnd(16, W - 16), y: rnd(y + 10, y + h - 10), r: 5 }); },
     "워프": (y, h) => { for (let k = 0; k < 14; k++) pegs.push({ x: rnd(16, W - 16), y: rnd(y + 10, y + h - 10), r: 5 }); portals.push({ x: rnd(40, W - 40), y: y + h * .35, r: 18, ty: null }); },
   };
   let y = 120; const nsec = Math.round(rnd(10, 13)), keys = Object.keys(SEC);       // 길게: 20–30초 레이스
@@ -1715,12 +1802,15 @@ function openRoulette(ids) {
   /* ---------- 구슬: 후보별 개수만큼 ---------- */
   const ms = []; xs.forEach((x, i) => { const n = Math.max(1, Math.min(5, CANDN[x.id] || 1)); for (let k = 0; k < n; k++) ms.push({ c: MCOL[i % MCOL.length], p: x, fin: 0, tr: [], cd: 0 }); });
   ms.sort(() => Math.random() - .5).forEach((m, i) => { const cols = Math.max(1, Math.floor((W - 40) / (MR * 2.4))); m.x = 30 + (i % cols) * MR * 2.4 + rnd(-2, 2); m.y = 30 + Math.floor(i / cols) * MR * 2.3; m.vx = rnd(-.5, .5); m.vy = 0; });
+  let lastBuzz = 0; const buzzR = (ms) => { const t = performance.now(); if (t - lastBuzz < 250) return; lastBuzz = t; try { navigator.vibrate && navigator.vibrate(ms); } catch (e) {} };
   const parts = [], fx = (x, y, c, n, sp) => { for (let k = 0; k < n; k++) { const a = rnd(0, 6.28), v = rnd(.5, sp || 3); parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, l: 1, c }); } };
-  let order = [], cam = 0, shake = 0, ts = 1, acc = 0, start = performance.now() + 2600, done = false, raf = 0;
+  let zoomR = 1, order = [], cam = 0, shake = 0, ts = 1, acc = 0, start = performance.now() + 2600, done = false, raf = 0;
   const segHit = (m, ax, ay, bx, by, e, th) => { const dx = bx - ax, dy = by - ay, L = dx * dx + dy * dy, t = Math.max(0, Math.min(1, ((m.x - ax) * dx + (m.y - ay) * dy) / L)), px = ax + dx * t, py = ay + dy * t, ex = m.x - px, ey = m.y - py, d = Math.hypot(ex, ey), md = MR + (th || 2);
     if (d < md && d > 0) { const nx = ex / d, ny = ey / d, vn = m.vx * nx + m.vy * ny; m.x = px + nx * md; m.y = py + ny * md; if (vn < 0) { m.vx -= (1 + e) * vn * nx; m.vy -= (1 + e) * vn * ny; return -vn; } } return 0; };
   const step = () => {
     for (const b of bars) b.a += b.w;
+    for (const sl of sliders) { sl.ph += sl.sp; sl.x = (W - sl.w) * (.5 + .5 * Math.sin(sl.ph)); }
+    for (const ho of holes) ho.a += .05; for (const tp of tramps) tp.f *= .9;
     for (const m of ms) { if (m.fin) continue;
       m.vy += .2; m.vx *= .997; m.vy *= .998; const sp = Math.hypot(m.vx, m.vy); if (sp > 13) { m.vx *= 13 / sp; m.vy *= 13 / sp; }
       m.x += m.vx; m.y += m.vy; if (m.cd) m.cd--;
@@ -1728,9 +1818,14 @@ function openRoulette(ids) {
       for (const pg of pegs) { const dx = m.x - pg.x, dy = m.y - pg.y; if (Math.abs(dy) > 20 || Math.abs(dx) > 20) continue; const d = Math.hypot(dx, dy), md = MR + pg.r;
         if (d < md && d > 0) { const nx = dx / d, ny = dy / d, vn = m.vx * nx + m.vy * ny; m.x = pg.x + nx * md; m.y = pg.y + ny * md; if (vn < 0) { m.vx -= 1.5 * vn * nx + rnd(-.3, .3); m.vy -= 1.5 * vn * ny; if (-vn > 3) fx(pg.x, pg.y, TH[3], 2, 1.5); } } }
       for (const bp of bumps) { const dx = m.x - bp.x, dy = m.y - bp.y, d = Math.hypot(dx, dy), md = MR + bp.r;
-        if (d < md && d > 0) { const nx = dx / d, ny = dy / d; m.x = bp.x + nx * md; m.y = bp.y + ny * md; m.vx = nx * 7.5 + rnd(-.5, .5); m.vy = ny * 7.5; bp.f = 1; shake = Math.max(shake, 3); fx(m.x, m.y, "#ffd166", 10, 4); } }
+        if (d < md && d > 0) { const nx = dx / d, ny = dy / d; m.x = bp.x + nx * md; m.y = bp.y + ny * md; m.vx = nx * 7.5 + rnd(-.5, .5); m.vy = ny * 7.5; bp.f = 1; shake = Math.max(shake, 4); fx(m.x, m.y, "#ffd166", 12, 4.5); buzzR(15); } }
       for (const b of bars) { const cx = Math.cos(b.a) * b.len, cy = Math.sin(b.a) * b.len; if (segHit(m, b.x - cx, b.y - cy, b.x + cx, b.y + cy, .7, 3) > 2) fx(m.x, m.y, TH[3], 3, 2); }
       for (const sg of segs) segHit(m, sg.ax, sg.ay, sg.bx, sg.by, sg.e, 2);
+      for (const ho of holes) { const dx = ho.x - m.x, dy = ho.y - m.y, d = Math.hypot(dx, dy);
+        if (d < ho.r && d > 4) { const f = .5 * (1 - d / ho.r); m.vx += dx / d * f + (-dy / d) * f * .9; m.vy += dy / d * f + (dx / d) * f * .9; }      // 빨려 들어가며 소용돌이
+        if (d < 12 && !m.cd) { m.cd = 50; m.vx = rnd(-7, 7); m.vy = rnd(4, 8); fx(ho.x, ho.y, "#a78bfa", 22, 5); shake = Math.max(shake, 4); buzzR(25); } }
+      for (const sl of sliders) segHit(m, sl.x, sl.y, sl.x + sl.w, sl.y + 6, .5, 4);
+      for (const tp of tramps) if (m.vy > 0 && m.x > tp.x && m.x < tp.x + tp.w && Math.abs(m.y + MR - tp.y) < 8) { m.vy = -rnd(8, 11); m.vx += rnd(-1.5, 1.5); tp.f = 1; fx(m.x, tp.y, "#34d399", 8, 3); }
       for (const bo of boosts) if (m.x > bo.x && m.x < bo.x + bo.w && m.y > bo.y && m.y < bo.y + bo.h) { m.vx += bo.dx * .5; m.vy += .35; if (Math.random() < .3) fx(m.x, m.y, "#60a5fa", 1, 1.5); }
       for (const pt of portals) if (!m.cd && Math.hypot(m.x - pt.x, m.y - pt.y) < pt.r) { fx(pt.x, pt.y, "#a78bfa", 16, 3.5); m.x = pt.tx; m.y = pt.ty; m.cd = 40; fx(m.x, m.y, "#a78bfa", 16, 3.5); shake = Math.max(shake, 2); }
       if (m.y > finish) { m.fin = order.length + 1; order.push(m); fx(m.x, finish, m.c, 18, 4); if (order.length === 1) shake = 5; }
@@ -1747,7 +1842,10 @@ function openRoulette(ids) {
   const draw = (now) => {
     const live = ms.filter(m => !m.fin), lead = live.length ? Math.max(...live.map(m => m.y)) : finish;
     cam += (Math.max(0, Math.min(H - VHh, lead - VHh * .55)) - cam) * .08;
-    g.clearRect(0, 0, W, VHh); g.save(); g.translate(shake ? rnd(-shake, shake) : 0, -cam + (shake ? rnd(-shake, shake) : 0)); shake *= .88; if (shake < .2) shake = 0;
+    g.clearRect(0, 0, W, VHh); g.save();
+    zoomR += ((ts < 1 ? 1.45 : 1) - zoomR) * .08;                                           // 접전이면 선두 쪽으로 확대
+    if (zoomR > 1.01 && live.length) { const lm = live.reduce((a, b) => a.y > b.y ? a : b); g.translate(W / 2, VHh * .55); g.scale(zoomR, zoomR); g.translate(-lm.x, -(lm.y - cam) - VHh * .05); g.translate(-0, -0); }
+    g.translate(shake ? rnd(-shake, shake) : 0, -cam + (shake ? rnd(-shake, shake) : 0)); shake *= .88; if (shake < .2) shake = 0;
     const bg = g.createLinearGradient(0, cam, 0, cam + VHh); bg.addColorStop(0, TH[0]); bg.addColorStop(1, TH[1]); g.fillStyle = bg; g.fillRect(-10, cam - 10, W + 20, VHh + 20);
     const vis = (yy) => yy > cam - 60 && yy < cam + VHh + 60;
     for (const bo of boosts) if (vis(bo.y)) { g.fillStyle = "rgba(96,165,250,.25)"; g.fillRect(bo.x, bo.y, bo.w, bo.h); g.fillStyle = "rgba(37,99,235,.7)"; g.font = "900 14px sans-serif"; g.textAlign = "center";
@@ -1757,6 +1855,12 @@ function openRoulette(ids) {
     g.fillStyle = TH[2]; for (const pg of pegs) if (vis(pg.y)) { g.beginPath(); g.arc(pg.x, pg.y, pg.r, 0, 6.28); g.fill(); }
     for (const bp of bumps) if (vis(bp.y)) { const rr = bp.r + bp.f * 5; g.fillStyle = bp.f > .1 ? "#ffd166" : TH[3]; g.beginPath(); g.arc(bp.x, bp.y, rr, 0, 6.28); g.fill(); g.strokeStyle = "rgba(255,255,255,.8)"; g.lineWidth = 3; g.beginPath(); g.arc(bp.x, bp.y, rr * .62, 0, 6.28); g.stroke(); }
     g.lineCap = "round"; g.strokeStyle = dark ? "#8b95c9" : "#b88a94"; g.lineWidth = 5; for (const sg of segs) if (vis(sg.ay) || vis(sg.by)) { g.beginPath(); g.moveTo(sg.ax, sg.ay); g.lineTo(sg.bx, sg.by); g.stroke(); }
+    for (const ho of holes) if (vis(ho.y)) { g.save(); g.translate(ho.x, ho.y); g.rotate(ho.a);
+      for (let k = 0; k < 4; k++) { g.strokeStyle = `rgba(124,58,237,${.6 - k * .12})`; g.lineWidth = 4; g.beginPath(); g.arc(0, 0, 18 + k * 18, k, k + 4.4); g.stroke(); }
+      g.fillStyle = "#1e1033"; g.beginPath(); g.arc(0, 0, 14, 0, 6.28); g.fill(); g.restore(); }
+    for (const sl of sliders) if (vis(sl.y)) { g.fillStyle = TH[3]; g.beginPath(); g.roundRect ? g.roundRect(sl.x, sl.y - 2, sl.w, 8, 4) : g.rect(sl.x, sl.y - 2, sl.w, 8); g.fill(); }
+    for (const tp of tramps) if (vis(tp.y)) { g.strokeStyle = "#10b981"; g.lineWidth = 5; g.beginPath(); g.moveTo(tp.x, tp.y); g.quadraticCurveTo(tp.x + tp.w / 2, tp.y + 10 * tp.f + 3, tp.x + tp.w, tp.y); g.stroke();
+      g.fillStyle = "#065f46"; g.fillRect(tp.x - 2, tp.y - 3, 5, 12); g.fillRect(tp.x + tp.w - 3, tp.y - 3, 5, 12); }
     g.strokeStyle = TH[3]; g.lineWidth = 6; for (const b of bars) if (vis(b.y)) { const cx = Math.cos(b.a) * b.len, cy = Math.sin(b.a) * b.len; g.beginPath(); g.moveTo(b.x - cx, b.y - cy); g.lineTo(b.x + cx, b.y + cy); g.stroke(); g.fillStyle = "#fff"; g.beginPath(); g.arc(b.x, b.y, 4, 0, 6.28); g.fill(); }
     for (let k = 0; k < 14; k++) { g.fillStyle = k % 2 ? "#222" : "#fff"; g.fillRect(W / 2 - 70 + k * 10, finish, 10, 8); g.fillStyle = k % 2 ? "#fff" : "#222"; g.fillRect(W / 2 - 70 + k * 10, finish + 8, 10, 8); }
     if (now < start) { g.strokeStyle = TH[3]; g.lineWidth = 5; g.beginPath(); g.moveTo(10, 100); g.lineTo(W - 10, 100); g.stroke(); }
@@ -2832,6 +2936,10 @@ document.addEventListener("click", (e) => {
   if (t.dataset.pmode) { S.payMode = t.dataset.pmode; return S.payRender(); }
   if (t.dataset.pn) { S.payN = Math.max(2, Math.min(30, (S.payN || Math.max(2, PAY.names.length || 2)) + +t.dataset.pn)); return S.payRender(); }
   if (t.dataset.punit) { PAY.unit = +t.dataset.punit; savePay(); return S.payRender(); }
+  if (t.dataset.pani !== undefined) { S.paniFor = S.paniFor === +t.dataset.pani ? null : +t.dataset.pani; return S.payRender(); }
+  if (t.dataset.apick !== undefined) { const nm = PAY.names[S.paniFor], a = t.dataset.apick; if (!nm) return;
+    const other = Object.keys(PAY.ani).find(k => PAY.ani[k] === a && k !== nm); if (a && other) { if (PAY.ani[nm]) PAY.ani[other] = PAY.ani[nm]; else delete PAY.ani[other]; }   // 이미 고른 동물이면 서로 바꿈
+    if (a) PAY.ani[nm] = a; else delete PAY.ani[nm]; S.paniFor = null; savePay(); return S.payRender(); }
   if (t.dataset.pdel !== undefined) { PAY.names.splice(+t.dataset.pdel, 1); savePay(); return S.payRender(); }
   if (t.dataset.prule) { PAY.rule = t.dataset.prule; savePay(); return S.payRender(); }
   if (t.id === "raceGo") return startRace();
