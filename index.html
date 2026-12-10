@@ -854,11 +854,15 @@ html,body{overscroll-behavior-y:none}
 .startopt:active{background:var(--brand-soft)}
 .quick button.on{background:var(--brand);color:var(--brand-ink)}
 .fxgrid{grid-template-columns:repeat(4,minmax(0,1fr))!important}
+/* v64 iOS 홈화면 앱에서 화면 높이가 덜 잡히는 문제 보정 (--gap: 실제 화면 - 잡힌 높이) */
+:root{--gap:0px;--safe-b:calc(env(safe-area-inset-bottom,0px) - var(--gap))}
+#scroller,.mapov,.rov{bottom:calc(-1 * var(--gap))}
+.bscrim{bottom:calc(-1 * var(--gap));height:calc(var(--safe-b) + var(--gap) + 96px)}
 </style>
 <script>
 {
 /* ================= 설정 ================= */
-const APP_VERSION = "v63";
+const APP_VERSION = "v64";
 const CFG = {
   SOURCE_URL: "https://dangjik.nextrade.co.kr/",
   AUTO_REFRESH_MIN: 5,   // 앱이 다시 보일 때 이 시간이 지났으면 재조회
@@ -3549,6 +3553,16 @@ function applyDisplay() {
 
 /* ================= 시작 / 자동 갱신 ================= */
 addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); deferredInstall = e; });
+
+/* v64 iOS 홈화면 앱: 레이아웃 높이가 실제 화면보다 짧게 잡히면 하단 요소를 화면 끝으로 내림 */
+const fixGap = () => {
+  const ios = navigator.standalone === true, ae = document.activeElement;
+  let g = 0;
+  if (ios && innerWidth < innerHeight && !(ae && /INPUT|TEXTAREA|SELECT/.test(ae.tagName))) g = Math.max(0, Math.min(90, screen.height - innerHeight));
+  document.documentElement.style.setProperty("--gap", g + "px"); };
+["resize", "orientationchange", "pageshow", "focusout"].forEach(e => addEventListener(e, () => { fixGap(); setTimeout(fixGap, 350); }));
+document.addEventListener("visibilitychange", () => { if (!document.hidden) { fixGap(); setTimeout(fixGap, 500); } });
+fixGap(); setTimeout(fixGap, 300); setTimeout(fixGap, 1200);
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) return;
   renderAll();
