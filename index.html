@@ -951,7 +951,7 @@ nav.tabs button{min-width:0}
 <script>
 {
 /* ================= 설정 ================= */
-const APP_VERSION = "v98";
+const APP_VERSION = "v99";
 const CFG = {
   SOURCE_URL: "https://dangjik.nextrade.co.kr/",
   AUTO_REFRESH_MIN: 5,   // 앱이 다시 보일 때 이 시간이 지났으면 재조회
@@ -2149,16 +2149,35 @@ async function sendChat() {
 const VAPID_PUB = "BGVOLVpPKJz8e8j9AWV5gPkZWJsYIc3Lkv7vBMYmCzhNAlNQ2_fN8pg0RQm_C8PayHBxpnI1vwF9JmiJebK6UsQ";
 const pushState = () => !("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window) ? "no" : Notification.permission === "denied" ? "denied" : store.get("dangjik.push") === "1" && Notification.permission === "granted" ? "on" : "off";
 const b64u = (s) => { const p = "=".repeat((4 - s.length % 4) % 4), b = atob((s + p).replace(/-/g, "+").replace(/_/g, "/")); return Uint8Array.from(b, c => c.charCodeAt(0)); };
+const withT = (p, ms) => Promise.race([p, new Promise((_, rj) => setTimeout(() => rj(new Error("timeout")), ms))]);
+function pushHelp(why) {
+  const and = /Android/i.test(navigator.userAgent), sam = /SamsungBrowser/i.test(navigator.userAgent);
+  pushSheet(why || "알림이 막혀 있어요", (and ? (sam
+    ? "<b>삼성 인터넷</b><br>① 화면 아래 ≡ 메뉴 → 설정 → <b>사이트 및 다운로드</b> → <b>알림</b> → hosic2.github.io를 <b>허용</b><br>② 그래도 안 되면 폰 <b>설정 → 애플리케이션 → 삼성 인터넷(또는 NexTime) → 알림</b>을 켜 주세요"
+    : "<b>크롬</b><br>① 주소창 왼쪽 아이콘(또는 ⋮ → 설정) → <b>사이트 설정 → 알림</b> → hosic2.github.io를 <b>허용</b><br>② 폰 <b>설정 → 애플리케이션 → Chrome(또는 NexTime) → 알림</b>을 켜 주세요")
+    : "폰·브라우저 설정에서 이 사이트(hosic2.github.io) 알림을 허용해 주세요.")
+    + "<br><br>허용한 뒤 앱으로 돌아와 <b>설정 → 🔔 알림 → 켜기</b>를 다시 눌러 주세요."); }
 async function pushOn() {
   if (!syncOn()) return toast("동기화를 먼저 켜 주세요");
   if (pushState() === "no") return toast(/iPhone|iPad/.test(navigator.userAgent) && !navigator.standalone ? "아이폰은 홈 화면에 추가한 앱에서만 알림을 받을 수 있어요" : "이 브라우저는 알림을 지원하지 않아요");
+  toast("🔔 알림 켜는 중…"); let step = "권한";
   try {
-    const perm = await Notification.requestPermission(); if (perm !== "granted") return toast("알림이 허용되지 않았어요 · 폰 설정에서 허용해 주세요");
-    const reg = await navigator.serviceWorker.ready;
-    const sub = (await reg.pushManager.getSubscription()) || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64u(VAPID_PUB) });
+    let perm = Notification.permission;
+    if (perm !== "granted") perm = await new Promise((res) => { const p = Notification.requestPermission(res); if (p && p.then) p.then(res, () => res("default")); });   // 옛 방식(콜백) 브라우저도
+    if (perm !== "granted") return pushHelp(perm === "denied" ? "이 폰에서 알림이 차단돼 있어요" : "알림 허용 창이 안 떴거나 닫혔어요");
+    step = "서비스워커";
+    let reg = await withT(navigator.serviceWorker.getRegistration(), 3000).catch(() => null);
+    if (!reg || !reg.active) reg = await withT(navigator.serviceWorker.register("sw.js").then(() => navigator.serviceWorker.ready), 8000);
+    step = "구독";
+    let sub = await reg.pushManager.getSubscription();
+    if (!sub) sub = await withT(reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64u(VAPID_PUB) }), 15000);
+    step = "서버 저장";
     const j = sub.toJSON(), r = await sx("nt_push_sub", { p_endpoint: j.endpoint, p_p256dh: j.keys.p256dh, p_auth: j.keys.auth, p_on: true });
     if (!r) return; store.set("dangjik.push", "1"); toast("🔔 이 폰에서 알림을 받아요"); if ($("#chList")) { const x = document.querySelector(".ch-push"); x && x.remove(); } else openMe();
-  } catch (e) { toast("알림 켜기에 실패했어요"); } }
+  } catch (e) {
+    const msg = String((e && (e.name + ": " + e.message)) || e);
+    if (/NotAllowed|denied|permission/i.test(msg)) return pushHelp("알림 권한이 막혀 있어요");
+    pushSheet("알림 켜기에 실패했어요", `막힌 단계: <b>${step}</b><br><small>${esc(msg)}</small><br><br>${step === "구독" ? "브라우저의 푸시 서비스(구글 플레이 서비스)가 꺼져 있거나 데이터 절약·절전 모드일 수 있어요. 잠시 뒤 다시 눌러 보고, 계속 안 되면 이 화면을 캡처해 주세요." : "이 화면을 캡처해서 알려 주세요."}`); } }
 async function pushOff() {
   try { const reg = await navigator.serviceWorker.ready, sub = await reg.pushManager.getSubscription();
     if (sub) { await sx("nt_push_sub", { p_endpoint: sub.endpoint, p_p256dh: "", p_auth: "", p_on: false }, true); await sub.unsubscribe(); } } catch (e) {}
@@ -2267,7 +2286,7 @@ function badges() {
   if (fb && S.tab === "food" && MEETS.some(chatUnread)) fb.classList.remove("ndot");
   if (S.tab === "food" && MEETS.length) store.set("dangjik.meetSeen", MEETS.reduce((a, m) => m.created_at > a ? m.created_at : a, mSeen)); }
 document.addEventListener("click", async (e) => {
-  const t = e.target.closest("[data-mtnew],[data-mtform],[data-mtjoin],[data-mtdel],[data-mtcal],[data-mtplace],[data-opensync],[data-bdref],[data-bddel],[data-bdc],[data-cmgo],[data-cmdel],[data-bdmore],[data-pmore],[data-callc],[data-mtchat],[data-chname],[data-members],[data-chpanel],[data-vote],[data-vfix],[data-vadd],[data-vspin],[data-padd],[data-pmark],[data-pdel],[data-plike],[data-ppin],[data-pushon],[data-pushoff],[data-pushtest],#bdGo,#avPick,#avDel,[data-meetfrom]"); if (!t) return;
+  const t = e.target.closest("[data-mtnew],[data-mtform],[data-mtjoin],[data-mtdel],[data-mtcal],[data-mtplace],[data-opensync],[data-bdref],[data-bddel],[data-bdc],[data-cmgo],[data-cmdel],[data-bdmore],[data-pmore],[data-callc],[data-mtchat],[data-chname],[data-members],[data-chpanel],[data-vote],[data-vfix],[data-vadd],[data-vspin],[data-padd],[data-pmark],[data-pdel],[data-plike],[data-ppin],[data-pushon],[data-pushoff],[data-pushtest],[data-pushhelp],#bdGo,#avPick,#avDel,[data-meetfrom]"); if (!t) return;
   if (t.dataset.opensync) return openMe();
   if (t.dataset.mtchat) return openChat(+t.dataset.mtchat);
   if (t.dataset.members) return openMembers(+t.dataset.members);
@@ -2290,6 +2309,7 @@ document.addEventListener("click", async (e) => {
   if (t.dataset.pushon) return pushOn();
   if (t.dataset.pushoff) return pushOff();
   if (t.dataset.pushtest) return pushTest();
+  if (t.dataset.pushhelp) return pushHelp("이 폰에서 알림이 차단돼 있어요");
   if (t.dataset.mtnew) { if (!syncOn()) return toast("동기화를 켜면 모집할 수 있어요"); return openMeetPick(); }
   if (t.dataset.mtform) return openMeetForm(t.dataset.mtform);
   if (t.dataset.meetfrom) { closeSheet(); return setTimeout(() => openMeetForm(t.dataset.meetfrom), 120); }
@@ -3455,7 +3475,7 @@ function openMe() {
     <div class="sec">동기화</div>
     ${syncOn() ? `<div class="lockbox"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18h10a4 4 0 0 0 .5-7.97A6 6 0 0 0 6 11a3.5 3.5 0 0 0 1 7z"/></svg><span><b>${esc(SYNC.name)}</b> 님 동기화 중${SYNC.at ? ` · ${hm(SYNC.at)}` : ""}</span><button id="syNow">지금 맞추기</button></div>
        <div class="avrow">${avatarHTML(SYNC.name, 52)}<div><b>프로필 사진</b><small>게시판·같이 먹기에 보여요</small></div><button class="btn ghost" id="avPick">📷 바꾸기</button>${AV[SYNC.name] ? `<button class="link" id="avDel">삭제</button>` : ""}<input type="file" id="avFile" accept="image/*" hidden></div>
-       <div class="avrow"><span style="font-size:26px;width:52px;text-align:center">🔔</span><div><b>알림</b><small>${pushState() === "on" ? "이 폰에서 받는 중 · 채팅·참여·내 글 댓글" : pushState() === "denied" ? "폰 설정에서 이 앱 알림이 꺼져 있어요" : pushState() === "no" ? (/iPhone|iPad/.test(navigator.userAgent) ? "홈 화면에 추가한 앱에서만 돼요 (iOS 16.4+)" : "이 브라우저는 알림을 지원하지 않아요") : "채팅·참여·내 글 댓글을 알려 드려요"}</small></div>${pushState() === "on" ? `<button class="btn ghost" data-pushtest="1">테스트</button><button class="btn ghost" data-pushoff="1">끄기</button>` : pushState() === "off" ? `<button class="btn ghost" data-pushon="1">켜기</button>` : ""}</div>
+       <div class="avrow"><span style="font-size:26px;width:52px;text-align:center">🔔</span><div><b>알림</b><small>${pushState() === "on" ? "이 폰에서 받는 중 · 채팅·참여·내 글 댓글" : pushState() === "denied" ? "폰 설정에서 이 앱 알림이 꺼져 있어요" : pushState() === "no" ? (/iPhone|iPad/.test(navigator.userAgent) ? "홈 화면에 추가한 앱에서만 돼요 (iOS 16.4+)" : "이 브라우저는 알림을 지원하지 않아요") : "채팅·참여·내 글 댓글을 알려 드려요"}</small></div>${pushState() === "on" ? `<button class="btn ghost" data-pushtest="1">테스트</button><button class="btn ghost" data-pushoff="1">끄기</button>` : pushState() === "off" ? `<button class="btn ghost" data-pushon="1">켜기</button>` : pushState() === "denied" ? `<button class="btn ghost" data-pushhelp="1">허용 방법</button>` : ""}</div>
        ${S.syncErr ? `<div class="tip" style="margin-top:8px">${esc(S.syncErr)}</div>` : ""}
        <p class="k-note" style="margin-top:8px">다른 폰에서도 같은 이름·비밀번호로 켜면 일정·설정·메뉴 기록이 똑같이 보여요.</p>
        <button class="btn ghost" id="syOff">이 기기에서 동기화 끄기</button>`
