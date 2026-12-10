@@ -473,7 +473,7 @@ nav.tabs button.on{color:var(--brand);background:var(--brand-soft)}
 .toast{position:fixed;left:50%;bottom:calc(96px + var(--safe-b));transform:translateX(-50%) translateY(10px);background:var(--me);color:var(--me-ink);padding:11px 18px;border-radius:999px;font-size:14px;font-weight:700;z-index:40;opacity:0;transition:.2s;pointer-events:none;white-space:nowrap}
 .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 </style>
-<div class="cartfab hidden" id="cartFab"><button class="cf-cart" id="cartOpen" aria-label="장바구니 보기">🛒<b id="cartN">0</b></button><button class="cf-spin" data-roulette="1" id="cartSpin">🎱 룰렛 돌리기</button></div>
+<div class="cartfab hidden" id="cartFab"><button class="cf-cart" id="cartOpen" aria-label="장바구니 보기">🛒<b id="cartN">0</b></button><button class="cf-spin" data-roulette="1" id="cartSpin">🎱 룰렛 돌리기</button><button class="cf-race" id="cartRace" aria-label="가게 레이스">🏁</button></div>
 <nav class="tabs">
   <button data-tab="home" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>홈</button>
   <button data-tab="cal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4.5" width="18" height="16.5" rx="3"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/><circle cx="8" cy="14" r="1" fill="currentColor"/><circle cx="12" cy="14" r="1" fill="currentColor"/><circle cx="16" cy="14" r="1" fill="currentColor"/></svg>캘린더</button>
@@ -713,7 +713,7 @@ main,header.top,nav.tabs,.sheet,.toast{zoom:var(--z,1)}
 .cartfab{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--safe-b) + 90px);z-index:21;display:flex;align-items:stretch;border-radius:999px;background:var(--brand);color:#fff;font-weight:800;font-size:15px;box-shadow:0 10px 26px -6px rgba(228,0,43,.6);overflow:hidden;white-space:nowrap}
 .cartfab button{color:#fff;font-weight:800;padding:12px 16px}.cf-cart{display:flex;align-items:center;gap:6px;font-size:18px;background:rgba(0,0,0,.14)}
 .cartfab b{min-width:22px;height:22px;border-radius:11px;background:#fff;color:var(--brand);display:grid;place-items:center;font-size:12.5px;padding:0 5px}
-.cf-spin{font-size:15px}.cf-spin:disabled{opacity:.75;font-size:13px}
+.cf-race{font-size:18px;background:rgba(0,0,0,.14);padding:12px 14px!important}.cf-race:disabled{opacity:.5}.cf-spin{font-size:15px}.cf-spin:disabled{opacity:.75;font-size:13px}
 .cartfab.bump{animation:cbump .45s cubic-bezier(.2,.9,.25,1.4)}@keyframes cbump{0%{transform:translateX(-50%) scale(1)}40%{transform:translateX(-50%) scale(1.12)}100%{transform:translateX(-50%) scale(1)}}
 .m-and .cartfab{bottom:calc(var(--safe-b) + 86px)}
 /* v52 룰렛 · 시작 */
@@ -952,7 +952,7 @@ nav.tabs button{min-width:0}
 <script>
 {
 /* ================= 설정 ================= */
-const APP_VERSION = "v101";
+const APP_VERSION = "v102";
 const CFG = {
   SOURCE_URL: "https://dangjik.nextrade.co.kr/",
   AUTO_REFRESH_MIN: 5,   // 앱이 다시 보일 때 이 시간이 지났으면 재조회
@@ -1694,7 +1694,7 @@ function openPay(opt) {
     const n = PAY.names.length, mode = S.payMode, amt = +(($("#payAmt") || {}).value || PAY.amt || 0);
     sheet(`<div class="grab"></div><h3>💸 ${opt.place ? esc(opt.place.name) + " · " : ""}계산은?</h3>
       <label class="f"><span>총 금액 (원)</span><input id="payAmt" type="number" inputmode="numeric" min="0" step="100" placeholder="예: 48000" value="${amt || ""}"></label>
-      <div class="seg kseg" style="margin-bottom:12px"><button data-pmode="dutch" class="${mode === "dutch" ? "on" : ""}">🧾 더치페이</button><button data-pmode="race" class="${mode === "race" ? "on" : ""}">🏁 동물 레이스 내기</button></div>
+      <div class="seg kseg" style="margin-bottom:12px"><button data-pmode="dutch" class="${mode === "dutch" ? "on" : ""}">🧾 더치페이</button><button data-pmode="race" class="${mode === "race" ? "on" : ""}">🏁 레이스 내기</button><button data-pmode="roul" class="${mode === "roul" ? "on" : ""}">🎱 룰렛 내기</button></div>
       ${mode === "dutch" ? `
         <div class="f"><span>인원</span><div class="cstep big"><button data-pn="-1">−</button><b id="payN">${S.payN || Math.max(2, n || 2)}</b><button data-pn="1">＋</button></div></div>
         <div class="f"><span>단위</span><div class="seg">${[[10, "10원"], [100, "100원"], [1000, "1000원"]].map(([v, l]) => `<button data-punit="${v}" class="${PAY.unit === v ? "on" : ""}">${l} 올림</button>`).join("")}</div></div>
@@ -1703,9 +1703,11 @@ function openPay(opt) {
           <div class="pnames">${PAY.names.map((x, i) => `<span class="cchip ${S.paniFor === i ? "sel" : ""}"><button class="pani" data-pani="${i}" aria-label="동물 고르기">${PAY.ani[x] || "🎲"}</button>${esc(x)}<button data-pdel="${i}" aria-label="빼기">✕</button></span>`).join("")}</div>
           ${S.paniFor != null && PAY.names[S.paniFor] ? `<div class="anigrid"><span class="k-note" style="grid-column:1/-1;margin:0">${esc(PAY.names[S.paniFor])} 님 동물 고르기</span>${ANIMALS.map(a => { const who = Object.keys(PAY.ani).find(k => PAY.ani[k] === a && k !== PAY.names[S.paniFor] && PAY.names.includes(k)); return `<button data-apick="${a}" class="${PAY.ani[PAY.names[S.paniFor]] === a ? "on" : ""} ${who ? "taken" : ""}" title="${who ? esc(who) : ""}">${a}</button>`; }).join("")}<button data-apick="" class="rnd">🎲 랜덤</button></div>` : `<p class="k-note" style="margin:0 0 8px">이름 앞 🎲를 누르면 동물을 직접 고를 수 있어요</p>`}
           <form id="pnForm" class="pnadd"><input id="pnIn" maxlength="10" placeholder="이름 넣고 추가" autocomplete="off"><button class="btn" type="submit">추가</button></form></div>
+        ${mode === "roul" ? `<div class="f"><span>누가 낼까</span><div class="seg kseg"><button data-prl="0" class="${PAY.rlast ? "" : "on"}">먼저 들어온 사람</button><button data-prl="1" class="${PAY.rlast ? "on" : ""}">끝까지 남은 사람</button></div></div>
+        <button class="btn" id="roulGo" ${n < 2 ? "disabled" : ""}>${n < 2 ? "2명 이상 넣어 주세요" : `🎱 ${n}명 마블 룰렛`}</button>` : `
         <div class="f"><span>누가 낼까</span><div class="seg kseg">${[["last", "꼴등 몰빵"], ["first", "1등 몰빵"], ["ratio", "등수별 비율"]].map(([k, l]) => `<button data-prule="${k}" class="${PAY.rule === k ? "on" : ""}">${l}</button>`).join("")}</div></div>
         ${PAY.rule === "ratio" && n >= 2 ? `<div class="pratio">${getRatio(n).map((v, i) => `<label><span>${i + 1 === n ? "꼴등" : i + 1 + "등"}</span><input type="number" inputmode="numeric" min="0" max="100" data-pr="${i}" value="${v}"><em>%</em></label>`).join("")}<div class="k-note" id="prSum"></div></div>` : ""}
-        <button class="btn" id="raceGo" ${n < 2 ? "disabled" : ""}>${n < 2 ? "2명 이상 넣어 주세요" : `🏁 ${n}명 레이스 시작`}</button>`}
+        <button class="btn" id="raceGo" ${n < 2 ? "disabled" : ""}>${n < 2 ? "2명 이상 넣어 주세요" : `🏁 ${n}명 레이스 시작`}</button>`}`}
       <button class="btn ghost" data-close>닫기</button>`);
     const a = $("#payAmt"); a.addEventListener("input", () => { PAY.amt = +a.value || 0; calc(); });
     const pf = $("#pnForm"); if (pf) pf.addEventListener("submit", (e) => { e.preventDefault(); const v = $("#pnIn").value.trim(); if (!v) return; if (PAY.names.length >= 12) return toast("12명까지예요");
@@ -1725,7 +1727,8 @@ function openPay(opt) {
 const ANIMALS = ["🐎", "🐇", "🐢", "🐕", "🐈", "🐖", "🐄", "🐓", "🦆", "🐧", "🦔", "🐿️", "🦘", "🐘", "🦒", "🐊"];
 function startRace(opt) {
   opt = opt || {};
-  const names = (opt.names || PAY.names).slice(), n = names.length, amt = opt.amt != null ? +opt.amt : (+PAY.amt || 0), rule = opt.rule || PAY.rule, ratio = opt.ratio || getRatio(n);
+  const PL = opt.places || null;      // 🍽 가게 레이스: 1등 가게로 가요
+  const names = PL ? PL.map(x => x.name) : (opt.names || PAY.names).slice(), n = names.length, amt = PL ? 0 : opt.amt != null ? +opt.amt : (+PAY.amt || 0), rule = PL ? "first" : opt.rule || PAY.rule, ratio = PL ? [100] : opt.ratio || getRatio(n);
   if (rule === "ratio" && ratio.reduce((a, b) => a + b, 0) !== 100) return toast("비율 합계를 100%로 맞춰 주세요");
   closeSheet(); const ov = document.createElement("div"); ov.className = "rov race";
   const rnd = (a, b) => a + Math.random() * (b - a), pick = (a) => a[Math.random() * a.length | 0];
@@ -1738,8 +1741,8 @@ function startRace(opt) {
   // 레인별 장애물: 허들(점프) · 물웅덩이(느려짐) · 가속판 · ❓아이템 상자(미사일·비행기·탱크·폭탄·번개·방패)
   const obs = names.map(() => { const o = []; for (let x = 450; x < L - 300; x += rnd(240, 480)) { const k = Math.random();
     o.push(k < .32 ? { t: "hurdle", x } : k < .5 ? { t: "mud", x, w: rnd(90, 150) } : k < .62 ? { t: "boost", x, w: 90 } : { t: "item", x }); } return o; });
-  const rs = names.map((nm, i) => ({ nm, a: PAY.ani[nm] || free.pop() || pick(ANIMALS), x: 0, v: 4, tv: 4, ev: 0, evt: "", st: 0, jump: 0, fin: 0, i, used: new Set() }));
-  ov.innerHTML = `<div class="rbar"><button class="mx" aria-label="닫기">✕</button><b>🏁 동물 레이스 · ${TH.k}</b><span class="obs">${rule === "last" ? "꼴등이 다 내기" : rule === "first" ? "1등이 다 내기" : "등수별 비율"}${amt ? " · " + won(amt) : ""}</span><button class="rland" aria-label="가로로 보기">↻ 가로</button></div>
+  const rs = names.map((nm, i) => ({ nm, a: PL ? EMO(PL[i]) : PAY.ani[nm] || free.pop() || pick(ANIMALS), x: 0, v: 4, tv: 4, ev: 0, evt: "", st: 0, jump: 0, fin: 0, i, used: new Set() }));
+  ov.innerHTML = `<div class="rbar"><button class="mx" aria-label="닫기">✕</button><b>🏁 ${PL ? "가게" : "동물"} 레이스 · ${TH.k}</b><span class="obs">${PL ? "1등 가게로 가요" : rule === "last" ? "꼴등이 다 내기" : rule === "first" ? "1등이 다 내기" : "등수별 비율"}${amt ? " · " + won(amt) : ""}</span><button class="rland" aria-label="가로로 보기">↻ 가로</button></div>
     <div class="rmini">${rs.map(r => `<b id="mm${r.i}">${r.a}</b>`).join("")}<i></i></div>
     <div class="rflash"></div><div class="rcount"></div>
     <div class="rstage" style="--bg:${TH.bg};--ln:${TH.ln};--ln2:${TH.ln2};--sky:${TH.sky};--lnc:${TH.k === "밤길" ? "#f1f1f1" : "#222"}">
@@ -1774,6 +1777,15 @@ function startRace(opt) {
   ov.querySelector(".mx").addEventListener("click", close);
   const share = (rank) => !amt ? 0 : rule === "last" ? (rank === n ? amt : 0) : rule === "first" ? (rank === 1 ? amt : 0) : Math.round(amt * ratio[rank - 1] / 100 / 10) * 10;
   const finishUp = () => { done = true; const ord = order.slice();
+    if (PL) { const w = PL[names.indexOf(ord[0].nm)]; res.classList.remove("hidden");
+      res.innerHTML = `<div class="rw-k">🏁 1등! 오늘은 여기</div><div class="rw-n">${EMO(w)} ${esc(w.name)}</div><div class="rw-s">${esc(w.cat)} · 걸어서 ${walkMin(w.dist)}분</div>
+        <div class="rlist">${ord.map((r, i) => `<div class="${i === 0 ? "pay" : ""}"><span>${i + 1}등</span><em>${r.a}</em><b>${esc(r.nm)}</b><i></i></div>`).join("")}</div>
+        <div class="mc-a"><button class="btn" data-rwev="1">📅 일정에 넣기</button><button class="btn ghost" data-rwmap="1">🧭 길 안내</button></div>
+        <div class="mc-a"><button class="btn ghost" data-rwmeet="1">👥 같이 먹을 사람</button><button class="btn ghost" data-ragain="1">🏁 다시</button></div>`;
+      res.querySelector("[data-rwev]").addEventListener("click", () => { close(); setTimeout(() => placeEvent(w.id, new Date().getHours() < 15 ? "lunch" : "dinner"), 80); });
+      res.querySelector("[data-rwmap]").addEventListener("click", () => { close(); setTimeout(() => openMap([w], w.id, w.name), 80); });
+      res.querySelector("[data-rwmeet]").addEventListener("click", () => { close(); setTimeout(() => openMeetForm(w.id), 80); });
+      res.querySelector("[data-ragain]").addEventListener("click", () => { close(); setTimeout(() => startRace(opt), 80); }); return; }
     let amts = ord.map((_, i) => share(i + 1)); if (amt && rule === "ratio") amts[n - 1] += amt - amts.reduce((a, b) => a + b, 0);
     res.classList.remove("hidden");
     const payer = rule === "last" ? ord[n - 1] : rule === "first" ? ord[0] : null;
@@ -2353,7 +2365,7 @@ function toggleCand(id) { const i = CANDS.indexOf(id); if (i >= 0) CANDS.splice(
 function renderCandBar() {
   const xs = CANDS.map(placeById).filter(Boolean), fab = $("#cartFab");
   if (fab) { fab.classList.toggle("hidden", !(S.tab === "food" && xs.length)); $("#cartN").textContent = xs.length;
-    const sp = $("#cartSpin"); sp.disabled = xs.length < 2; sp.textContent = xs.length < 2 ? "1곳 더 담아 주세요" : "🎱 룰렛 돌리기"; }
+    const sp = $("#cartSpin"); sp.disabled = xs.length < 2; sp.textContent = xs.length < 2 ? "1곳 더 담아 주세요" : "🎱 룰렛 돌리기"; const rc = $("#cartRace"); if (rc) rc.disabled = xs.length < 2; }
   document.querySelectorAll("[data-cart]").forEach(b => { const on = CANDS.includes(b.dataset.cart); b.classList.toggle("on", on); b.textContent = on ? "✓" : "＋"; });
   const bar = $("#cartBody"); if (!bar) return;
   if (!xs.length) { bar.innerHTML = `<div class="empty" style="padding:14px 0">장바구니가 비었어요 · 음식점 옆 ＋를 눌러 담아 보세요</div>`; return; }
@@ -2542,8 +2554,8 @@ function openRoulette(ids, opt) {
   const finishUp = (w) => { done = true;
     res.classList.remove("hidden");
     if (opt.people) { res.innerHTML = `<div class="rw-k">${last ? "끝까지 남은 사람이 내기!" : "먼저 들어온 사람이 내기!"}</div><div class="rw-n">${EMO(w)} ${esc(w.name)}${opt.amt ? ` · ${won(opt.amt)}` : ""}</div>
-      <div class="mc-a"><button class="btn" data-rwback="1">💬 채팅방으로</button><button class="btn ghost" data-rwclose="1">닫기</button></div>`;
-      res.querySelector("[data-rwback]").addEventListener("click", () => { close(); opt.back && opt.back(); }); res.querySelector("[data-rwclose]").addEventListener("click", close);
+      <div class="mc-a"><button class="btn" data-rwback="1">${opt.back ? "💬 채팅방으로" : "🎱 다시"}</button><button class="btn ghost" data-rwclose="1">닫기</button></div>`;
+      res.querySelector("[data-rwback]").addEventListener("click", () => { close(); if (opt.back) opt.back(); else setTimeout(() => openRoulette(null, opt), 80); }); res.querySelector("[data-rwclose]").addEventListener("click", close);
       opt.onDone && opt.onDone(w.name); return; }
     res.innerHTML = `<div class="rw-k">${last ? "끝까지 남은 곳 당첨!" : "오늘은 여기!"}</div><div class="rw-n">${EMO(w)} ${esc(w.name)}</div><div class="rw-s">${esc(w.cat)} · 걸어서 약 ${walkMin(w.dist || 0)}분</div>
       <div class="mc-a"><button class="btn" data-rwev="1">📅 일정에 넣기</button><button class="btn ghost" data-rwmap="1">🧭 길 안내</button></div>
@@ -3618,6 +3630,9 @@ document.addEventListener("click", (e) => {
   if (t.dataset.pdel !== undefined) { PAY.names.splice(+t.dataset.pdel, 1); savePay(); return S.payRender(); }
   if (t.dataset.prule) { PAY.rule = t.dataset.prule; savePay(); return S.payRender(); }
   if (t.id === "raceGo") return startRace();
+  if (t.id === "cartRace") { const xs = CANDS.map(placeById).filter(Boolean); if (xs.length < 2) return toast("2곳 이상 담아 주세요"); return startRace({ places: xs.slice(0, 10) }); }
+  if (t.id === "roulGo") { if (PAY.names.length < 2) return; return openRoulette(null, { people: PAY.names.slice(), last: !!PAY.rlast, amt: +PAY.amt || 0 }); }
+  if (t.dataset.prl != null) { PAY.rlast = t.dataset.prl === "1"; savePay(); return S.payRender(); }
   if (t.dataset.cart) { e.stopPropagation(); const added = toggleCand(t.dataset.cart); if (added) { const f = $("#cartFab"); f.classList.remove("bump"); void f.offsetWidth; f.classList.add("bump"); } return; }
   if (t.id === "cartOpen") return openCart();
   if (t.dataset.cand) { const added = toggleCand(t.dataset.cand); toast(added ? `후보에 담았어요 · ${CANDS.length}곳` : "후보에서 뺐어요"); return openPlace(t.dataset.cand); }
