@@ -925,7 +925,7 @@ nav.tabs button{min-width:0}
 <script>
 {
 /* ================= 설정 ================= */
-const APP_VERSION = "v89";
+const APP_VERSION = "v90";
 const CFG = {
   SOURCE_URL: "https://dangjik.nextrade.co.kr/",
   AUTO_REFRESH_MIN: 5,   // 앱이 다시 보일 때 이 시간이 지났으면 재조회
@@ -1907,7 +1907,7 @@ function meetRow(m) {
     ${m.memo ? `<div class="mt-memo">“${esc(m.memo)}”</div>` : ""}
     <div class="mt-who"><span class="avs">${m.joins.slice(0, 7).map(n => avatarHTML(n, 26)).join("")}</span><span class="mt-n">${m.joins.map(n => n === m.host ? `<b>${esc(n)}</b>` : esc(n)).join(", ")} <em>${m.joins.length}${m.cap ? "/" + m.cap : ""}명</em></span></div>
     ${past && !inn ? "" : `<div class="mt-a">${past ? "" : host ? `<button class="btn ghost" data-mtdel="${m.id}">모집 삭제</button>` : inn ? `<button class="btn ghost" data-mtjoin="${m.id}" data-v="0">참여 취소</button>` : `<button class="btn" data-mtjoin="${m.id}" data-v="1" ${full ? "disabled" : ""}>${full ? "마감" : "🙋 나도 갈래"}</button>`}
-      ${inn ? `<button class="btn ${chatUnread(m) ? "" : "ghost"}" data-mtchat="${m.id}">💬 채팅${m.chat_n ? " " + m.chat_n : ""}${chatUnread(m) ? " · 새 메시지" : ""}</button>${past ? "" : `<button class="btn ghost mt-cal" data-mtcal="${m.id}" aria-label="내 일정에">📅</button>`}` : ""}</div>`}</div>`; }
+      ${inn ? `<button class="btn ${chatUnread(m) ? "" : "ghost"}" data-mtchat="${m.id}">💬 ${m.title ? esc(m.title) : "채팅"}${m.chat_n ? " " + m.chat_n : ""}${chatUnread(m) ? " · 새 메시지" : ""}</button>${past ? "" : `<button class="btn ghost mt-cal" data-mtcal="${m.id}" aria-label="내 일정에">📅</button>`}` : ""}</div>`}</div>`; }
 function renderMeets() {
   const card = $("#meetCard"); if (!card) return;
   if (!syncOn()) { card.innerHTML = `<div class="h"><b>👥 같이 먹을 사람</b></div><p class="k-note" style="margin:0 0 10px">동기화를 켜면 오늘 같이 먹을 사람을 모집하고, 다른 사람 약속에 참여할 수 있어요.</p><button class="btn ghost" data-opensync="1">동기화 켜기</button>`; return; }
@@ -1942,6 +1942,7 @@ function openMeetForm(id) {
     <label class="f" style="margin-top:8px"><span>📅 다른 날</span><input type="date" id="mtDate" min="${days[0]}" max="${ymd(maxD)}"></label>
     <div class="sec">인원</div><div class="quick" id="mtCap">${[[0, "제한 없음"], [2, "2명"], [3, "3명"], [4, "4명"], [6, "6명"], [8, "8명"]].map(([v, l]) => `<button data-mcap="${v}">${l}</button>`).join("")}</div>
     <label class="f" style="margin-top:10px"><span>한마디</span><input id="mtMemo" maxlength="60" placeholder="예: 11시 25분 로비에서 만나요"></label>
+    <label class="f" style="margin-top:8px"><span>채팅방 이름</span><input id="mtTitle" maxlength="30" placeholder="비우면 가게·끼니 이름으로 (예: 금요일 초밥팟)"></label>
     <div class="mact"><button class="btn" id="mtGo">올리기</button><button class="btn ghost" data-close>취소</button></div>`);
   const sync = () => {
     if (!kindOpen(st.day, st.kind)) { const nk = ["점심", "저녁", "술"].find(k => kindOpen(st.day, k)); if (nk) st.kind = nk; else st.day = days[1]; }
@@ -1954,7 +1955,7 @@ function openMeetForm(id) {
   $("#mtDate").addEventListener("change", (e) => { const v = e.target.value; if (!v) return; if (!kindOpen(v, st.kind) && !["점심", "저녁", "술"].some(k => kindOpen(v, k))) return toast("오늘은 이미 지난 시간이에요"); st.day = v; sync(); });
   $("#mtGo").addEventListener("click", async (e) => { if (!kindOpen(st.day, st.kind)) return toast(`오늘 ${st.kind}은 이미 지났어요`); e.target.disabled = true;
     const r = await sx("nt_meet_put", { p_place_id: x.id, p_place_name: x.name, p_place_cat: x.cat, p_emo: x === TBD ? "🤷" : EMO(x), p_day: st.day, p_hm: st.kind, p_memo: $("#mtMemo").value.trim(), p_cap: st.cap });
-    e.target.disabled = false; if (!r) return; closeSheet(); toast(`${meetDayLbl(st.day)} ${st.kind} · ${x.name} 모집을 올렸어요`); if (S.tab !== "food") setTab("food"); await loadMeets(true); });
+    e.target.disabled = false; if (!r) return; const tt = $("#mtTitle").value.trim(); if (tt) await sx("nt_meet_title", { p_id: r.id, p_title: tt }, true); closeSheet(); toast(`${meetDayLbl(st.day)} ${st.kind} · ${x.name} 모집을 올렸어요`); if (S.tab !== "food") setTab("food"); await loadMeets(true); });
   sync(); }
 function meetToCal(m) { const tbd = m.place_id === "tbd", x = !tbd && placeById(m.place_id), pl = tbd ? undefined : x ? slimPlace(x) : { id: m.place_id, k: "food", name: m.place_name, cat: m.place_cat };
   const k = meetKind(m.hm), t = MK[m.hm] ? MK[k].cal(m.day) : { start: m.hm, end: fromMin(Math.min(1439, toMin(m.hm) + 60)) };
@@ -1962,6 +1963,8 @@ function meetToCal(m) { const tbd = m.place_id === "tbd", x = !tbd && placeById(
 
 
 /* 💬 모집별 채팅 (참여한 사람만) · 🔔 푸시 알림 */
+const roomName = (m) => m.title || `${m.place_id === "tbd" ? "같이 먹기" : m.place_name} ${MK[m.hm] ? m.hm : ""}`.trim();
+const clearNoti = (tag) => { try { navigator.serviceWorker.ready.then(r => r.active && r.active.postMessage({ clearTag: tag })); } catch (e) {} };
 let CHATSEEN = store.json("dangjik.chatSeen", {});
 const chatUnread = (m) => m.last_chat && m.last_chat > (CHATSEEN[m.id] || 0) && syncOn() && m.joins.includes(SYNC.name);
 let CHAT = null;          // { id, msgs, last, t }
@@ -1969,7 +1972,8 @@ function openChat(id) {
   const m = MEETS.find(x => x.id == id); if (!m) return toast("약속을 찾지 못했어요");
   if (!m.joins.includes(SYNC.name)) return toast("참여한 사람만 채팅할 수 있어요");
   CHAT = { id: m.id, msgs: [], last: 0, t: 0, seq: sheetSeq + 1 };
-  sheet(`<div class="grab"></div><div class="ch-h"><span class="mt-e">${esc(m.emo || "🍽️")}</span><div><b>${esc(m.place_name)}</b><small>${meetDayLbl(m.day)} ${meetLbl(m)} · ${m.joins.length}명</small></div></div>
+  clearNoti("meet-" + m.id);
+  sheet(`<div class="grab"></div><div class="ch-h"><span class="mt-e">${esc(m.emo || "🍽️")}</span><div><b id="chTitle">${esc(roomName(m))}</b><small>${m.place_id === "tbd" ? "가게 미정" : esc(m.place_name)} · ${meetDayLbl(m.day)} ${meetLbl(m)} · ${m.joins.length}명</small></div><button class="link" data-chname="${m.id}">✏️ 방 이름</button></div>
     <div class="ch-list" id="chList"><div class="empty">불러오는 중…</div></div>
     <div class="ch-in"><textarea id="chIn" rows="1" maxlength="500" placeholder="메시지"></textarea><button class="btn" id="chGo" aria-label="보내기">↑</button></div>
     ${pushState() === "off" ? `<button class="link ch-push" data-pushon="1">🔔 이 폰에서 새 메시지 알림 받기</button>` : ""}`);
@@ -2042,6 +2046,7 @@ async function goHash(h) {
   h = h || location.hash; if (!h || h.length < 2) return; history.replaceState(null, "", location.pathname + location.search);
   const m = /meet=(\d+)/.exec(h);
   if (m) { setTab("food"); await loadMeets(true); const x = MEETS.find(y => y.id == m[1]); if (x && syncOn() && x.joins.includes(SYNC.name)) openChat(x.id); return; }
+  const pm = /post=(\d+)/.exec(h); if (pm) { setTab("board"); openC.add(+pm[1]); await loadBoard(true); const el = document.querySelector(`[data-bdc="${pm[1]}"]`); el && el.scrollIntoView({ block: "center" }); return; }
   if (/board/.test(h)) setTab("board"); }
 if ("serviceWorker" in navigator) navigator.serviceWorker.addEventListener("message", (e) => { if (e.data && e.data.nav) goHash(new URL(e.data.nav).hash); });
 setTimeout(() => goHash(), 1800);
@@ -2079,9 +2084,11 @@ function badges() {
   if (fb && S.tab === "food" && MEETS.some(chatUnread)) fb.classList.remove("ndot");
   if (S.tab === "food" && MEETS.length) store.set("dangjik.meetSeen", MEETS.reduce((a, m) => m.created_at > a ? m.created_at : a, mSeen)); }
 document.addEventListener("click", async (e) => {
-  const t = e.target.closest("[data-mtnew],[data-mtform],[data-mtjoin],[data-mtdel],[data-mtcal],[data-mtplace],[data-opensync],[data-bdref],[data-bddel],[data-bdc],[data-cmgo],[data-cmdel],[data-bdmore],[data-pmore],[data-callc],[data-mtchat],[data-pushon],[data-pushoff],[data-pushtest],#bdGo,#avPick,#avDel,[data-meetfrom]"); if (!t) return;
+  const t = e.target.closest("[data-mtnew],[data-mtform],[data-mtjoin],[data-mtdel],[data-mtcal],[data-mtplace],[data-opensync],[data-bdref],[data-bddel],[data-bdc],[data-cmgo],[data-cmdel],[data-bdmore],[data-pmore],[data-callc],[data-mtchat],[data-chname],[data-pushon],[data-pushoff],[data-pushtest],#bdGo,#avPick,#avDel,[data-meetfrom]"); if (!t) return;
   if (t.dataset.opensync) return openMe();
   if (t.dataset.mtchat) return openChat(+t.dataset.mtchat);
+  if (t.dataset.chname) { const m = MEETS.find(x => x.id == t.dataset.chname); if (!m) return; const v = prompt("채팅방 이름 (알림 제목으로 보여요)", roomName(m)); if (v == null) return;
+    const r = await sx("nt_meet_title", { p_id: m.id, p_title: v.trim() }); if (!r) return; m.title = v.trim() || null; const h = $("#chTitle"); if (h) h.textContent = roomName(m); toast("방 이름을 바꿨어요"); return loadMeets(true); }
   if (t.dataset.pushon) return pushOn();
   if (t.dataset.pushoff) return pushOff();
   if (t.dataset.pushtest) return pushTest();
@@ -3143,7 +3150,7 @@ let TABS = ["home", "cal", "food", "board", "wx", "duty"];
 function setTab(t) {
   const from = TABS.indexOf(S.tab), to = TABS.indexOf(t), dir = Math.sign(to - from);
   TABS.forEach(k => { const el = $("#tab-" + k); el.classList.toggle("hidden", k !== t); el.style.transform = ""; el.style.opacity = ""; el.style.transition = ""; });
-  S.tab = t; if (t === "food") { ensureFood(); loadScores(); setTimeout(() => radUI(), 30); renderMeets(); loadMeets(); } if (t === "board") { renderBoard(); loadBoard(); } renderCandBar(); badges();
+  S.tab = t; if (t === "food") { ensureFood(); loadScores(); setTimeout(() => radUI(), 30); renderMeets(); loadMeets(); } if (t === "board") { renderBoard(); loadBoard(); clearNoti("post-*"); } renderCandBar(); badges();
   document.querySelectorAll("nav.tabs button").forEach(b => b.classList.toggle("on", b.dataset.tab === t));
   SC().scrollTo({ top: 0 });
   const el = $("#tab-" + t);

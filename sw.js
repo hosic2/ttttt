@@ -1,6 +1,6 @@
 // 당직표 서비스워커 v34
 // 페이지(index.html)는 항상 네트워크에서 캐시 없이 최신본을 받고, 실패할 때만 저장본으로 오프라인 표시
-const CACHE = "dangjik-v89";
+const CACHE = "dangjik-v90";
 const SHELL = ["./", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png", "icons/apple-touch-icon.png", "icons/logo.svg"];
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL.map(u => new Request(u, { cache: "reload" })))).then(() => self.skipWaiting()));
@@ -22,8 +22,16 @@ self.addEventListener("fetch", e => {
 // 푸시 알림: 채팅·참여·댓글
 self.addEventListener("push", e => {
   let d = {}; try { d = e.data ? e.data.json() : {}; } catch (x) { d = { title: "NexTime", body: e.data && e.data.text() }; }
-  e.waitUntil(self.registration.showNotification(d.title || "NexTime", { body: d.body || "", tag: d.tag, renotify: !!d.tag, icon: "icons/icon-192.png", badge: "icons/icon-192.png", data: { url: d.url || "./" } }));
+  // 같은 방(같은 tag) 알림은 하나로 묶어서 최근 내용을 줄줄이 보여 줌 (카톡처럼 · 펼치면 다 보임)
+  e.waitUntil((d.tag ? self.registration.getNotifications({ tag: d.tag }) : Promise.resolve([])).then(old => {
+    const prev = old[0] && old[0].data && old[0].data.lines || [], lines = prev.concat(d.body || "").slice(-8), n = (old[0] && old[0].data && old[0].data.n || 0) + 1;
+    old.forEach(x => x.close());
+    return self.registration.showNotification(n > 1 ? `${d.title || "NexTime"} (${n})` : (d.title || "NexTime"), {
+      body: n > 1 ? lines.slice().reverse().join("\n") : (d.body || ""), tag: d.tag, renotify: true, icon: "icons/icon-192.png", badge: "icons/icon-192.png",
+      data: { url: d.url || "./", lines, n } });
+  }));
 });
+self.addEventListener("message", e => { if (e.data && e.data.clearTag) self.registration.getNotifications().then(ns => ns.forEach(x => { if (x.tag === e.data.clearTag || (e.data.clearTag.endsWith("*") && (x.tag || "").startsWith(e.data.clearTag.slice(0, -1)))) x.close(); })); });
 self.addEventListener("notificationclick", e => {
   e.notification.close(); const url = new URL((e.notification.data && e.notification.data.url) || "./", self.registration.scope).href;
   e.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(cs => {
