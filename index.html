@@ -855,7 +855,7 @@ html,body{overscroll-behavior-y:none}
 <script>
 {
 /* ================= 설정 ================= */
-const APP_VERSION = "v75";
+const APP_VERSION = "v76";
 const CFG = {
   SOURCE_URL: "https://dangjik.nextrade.co.kr/",
   AUTO_REFRESH_MIN: 5,   // 앱이 다시 보일 때 이 시간이 지났으면 재조회
@@ -1400,16 +1400,17 @@ function renderProg() {
   let folded = false; try { folded = sessionStorage.getItem("dangjik.progFold") === "1"; } catch {}
   const before = m < a, pr = before ? 0 : after ? 1 : (m - a) / (b - a), hue = Math.round(360 - pr * 145);
   const fill = before ? "" : `<b style="width:${(pr * 100).toFixed(1)}%;background:linear-gradient(90deg,hsl(${Math.min(360, hue + 20)} 90% 62%),hsl(${hue} 90% 58%));box-shadow:0 0 10px hsl(${hue} 90% 58% / .55)"></b>`;
-  const la = Math.max(a, toM(LUNCH.start)), lb = Math.min(b, toM(LUNCH.end)), hasL = lb > la;
+  const BR = w.duty === "night" ? { start: "17:00", end: "18:00", k: "저녁" } : { start: LUNCH.start, end: LUNCH.end, k: "점심" };   // 야간 당번은 저녁시간
+  const la = Math.max(a, toM(BR.start)), lb = Math.min(b, toM(BR.end)), hasL = lb > la;
   const lunch = hasL ? [(la - a) / (b - a), (lb - a) / (b - a)] : null, inL = hasL && m >= la && m < lb;
-  const label = inL ? `${w.name} · <b>점심시간</b> · ${LUNCH.end}까지 ${dur(lb - m)}`
+  const label = inL ? `${w.name} · <b>${BR.k}시간</b> · ${BR.end}까지 ${dur(lb - m)}`
     : `${w.name} · 퇴근까지 <b>${dur(b - m)}</b>`;
-  const lunchTxt = hasL ? (inL ? "점심 중" : m < la ? `점심 ${dur(la - m)} 후` : "점심") : "";
+  const lunchTxt = hasL ? (inL ? `${BR.k} 중` : m < la ? `${BR.k} ${dur(la - m)} 후` : BR.k) : "";
   const xsegs = (w.segs || []).filter(x => !(w.extraOnly && w.segs.length === 1)).map(x => [(Math.max(a, x.a) - a) / (b - a), (Math.min(b, x.b) - a) / (b - a), x.title]);
   el.className = `pbar ${folded ? "folded" : ""}`;
   el.innerHTML = `<button id="progToggle" aria-label="근무 진행 ${folded ? "펼치기" : "접기"}">
     ${folded ? "" : `<span class="pl"><span>${label}</span><em>${before ? w.start + " 시작" : after ? "완료" : Math.round(pr * 100) + "%"}</em></span>`}
-    ${track(pr, "work", folded ? `<em>${inL ? "점심" : Math.round(pr * 100) + "%"}</em>` : "", lunch, lunchTxt, xsegs)}
+    ${track(pr, "work", folded ? `<em>${inL ? BR.k : Math.round(pr * 100) + "%"}</em>` : "", lunch, lunchTxt, xsegs)}
     ${folded ? "" : `<span class="pr2"><span>${w.start}${ov ? "(어제)" : ""}</span><span>${w.end}${w.over && !ov ? "(+1)" : ""}</span></span>`}</button>`;
 }
 /* 내일 당직 안내: 앱을 열 때마다 펼침, 접으면 앱 종료 전까지 접힘(sessionStorage) */
