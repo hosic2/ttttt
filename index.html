@@ -882,7 +882,7 @@ html,body{overscroll-behavior-y:none}
 <script>
 {
 /* ================= 설정 ================= */
-const APP_VERSION = "v78";
+const APP_VERSION = "v79";
 const CFG = {
   SOURCE_URL: "https://dangjik.nextrade.co.kr/",
   AUTO_REFRESH_MIN: 5,   // 앱이 다시 보일 때 이 시간이 지났으면 재조회
@@ -1855,7 +1855,8 @@ function openRoulette(ids) {
   { const r = cv.getBoundingClientRect(); W = r.width; VHh = r.height; cv.width = W * dpr; cv.height = VHh * dpr; g.setTransform(dpr, 0, 0, dpr, 0, 0); }
   const MR = 10, rnd = (a, b) => a + Math.random() * (b - a), pick = (a) => a[Math.random() * a.length | 0];
   /* ---------- 맵: 구간을 무작위로 쌓아서 매번 다른 판 ---------- */
-  const pegs = [], segs = [], bars = [], bumps = [], boosts = [], portals = [], names = [], holes = [], sliders = [], tramps = [];
+  const pegs = [], segs = [], bars = [], bumps = [], boosts = [], portals = [], names = [], holes = [], sliders = [], tramps = [], mines = [], cannons = [], fans = [], lasers = [], bolts = [];
+  let grav = .2, gravT = 0, whiteA = 0, nextEv = 0, turbo = null;
   const THEMES = [["#fff4f5", "#ffd9e1", "#e9b3bd", "#e4002b"], ["#eef6ff", "#cfe3ff", "#9dbbe6", "#2563eb"], ["#f1fbf4", "#cdeed8", "#94cfa8", "#059669"], ["#fff8e6", "#ffe7a8", "#e7c46d", "#d97706"], ["#f5f0ff", "#ddd0ff", "#b9a6ee", "#7c3aed"], ["#141a2e", "#273056", "#4a5590", "#f472b6"]];
   const TH = pick(THEMES), dark = TH === THEMES[5];
   const SEC = {
@@ -1869,6 +1870,11 @@ function openRoulette(ids) {
     "블랙홀": (y, h) => { holes.push({ x: rnd(W * .3, W * .7), y: y + h * .45, r: 95, a: 0 }); for (let k = 0; k < 12; k++) pegs.push({ x: rnd(16, W - 16), y: rnd(y + 10, y + h - 10), r: 4 }); },
     "슬라이더": (y, h) => { const n = Math.max(2, Math.floor(h / 120)); for (let k = 0; k < n; k++) sliders.push({ y: y + 50 + k * (h - 70) / n, w: rnd(W * .3, W * .45), ph: rnd(0, 6.28), sp: rnd(.02, .04), x: 0 }); },
     "트램펄린": (y, h) => { for (let k = 0; k < 4; k++) tramps.push({ x: rnd(20, W - 90), y: y + 60 + k * (h - 90) / 4, w: rnd(55, 80), f: 0 }); for (let k = 0; k < 10; k++) pegs.push({ x: rnd(16, W - 16), y: rnd(y + 10, y + h - 10), r: 5 }); },
+    "지뢰밭": (y, h) => { const n = Math.round(rnd(4, 7)); for (let k = 0; k < n; k++) mines.push({ x: rnd(30, W - 30), y: y + 40 + (h - 80) * k / n + rnd(-20, 20), r: 11, live: 1, t: rnd(0, 6) }); for (let k = 0; k < 10; k++) pegs.push({ x: rnd(16, W - 16), y: rnd(y + 10, y + h - 10), r: 4 }); },
+    "대포": (y, h) => { const R = Math.random() < .5, cy = y + h * .45; cannons.push({ x: R ? W - 22 : 22, y: cy, dir: R ? -1 : 1, f: 0 }); segs.push({ ax: R ? 0 : W, ay: y + 30, bx: R ? W - 40 : 40, by: cy - 14, e: .2 });
+      for (let k = 0; k < 12; k++) pegs.push({ x: rnd(16, W - 16), y: rnd(cy + 50, y + h - 10), r: 5 }); },
+    "선풍기": (y, h) => { fans.push({ x: rnd(10, W * .45), y: y + h * .35, w: rnd(W * .4, W * .5), h: h * .45, ph: rnd(0, 6.28) }); for (let k = 0; k < 12; k++) pegs.push({ x: rnd(16, W - 16), y: rnd(y + 10, y + h - 10), r: 5 }); },
+    "레이저": (y, h) => { const n = 2; for (let k = 0; k < n; k++) lasers.push({ y: y + 80 + k * (h - 120) / n, ph: rnd(0, 6.28), sp: rnd(.025, .04), on: 0 }); for (let k = 0; k < 14; k++) pegs.push({ x: rnd(16, W - 16), y: rnd(y + 10, y + h - 10), r: 5 }); },
     "워프": (y, h) => { for (let k = 0; k < 14; k++) pegs.push({ x: rnd(16, W - 16), y: rnd(y + 10, y + h - 10), r: 5 }); portals.push({ x: rnd(40, W - 40), y: y + h * .35, r: 18, ty: null }); },
   };
   let y = 120; const nsec = Math.round(rnd(10, 13)), keys = Object.keys(SEC);       // 길게: 20–30초 레이스
@@ -1890,7 +1896,7 @@ function openRoulette(ids) {
     for (const sl of sliders) { sl.ph += sl.sp; sl.x = (W - sl.w) * (.5 + .5 * Math.sin(sl.ph)); }
     for (const ho of holes) ho.a += .05; for (const tp of tramps) tp.f *= .9;
     for (const m of ms) { if (m.fin) continue;
-      m.vy += .2; m.vx *= .997; m.vy *= .998; const sp = Math.hypot(m.vx, m.vy); if (sp > 13) { m.vx *= 13 / sp; m.vy *= 13 / sp; }
+      m.vy += grav; m.vx *= .997; m.vy *= .998; const sp = Math.hypot(m.vx, m.vy), cap = m === turbo ? 19 : 13; if (sp > cap) { m.vx *= cap / sp; m.vy *= cap / sp; }
       m.x += m.vx; m.y += m.vy; if (m.cd) m.cd--;
       if (m.x < MR) { m.x = MR; m.vx = Math.abs(m.vx) * .6; } if (m.x > W - MR) { m.x = W - MR; m.vx = -Math.abs(m.vx) * .6; }
       for (const pg of pegs) { const dx = m.x - pg.x, dy = m.y - pg.y; if (Math.abs(dy) > 20 || Math.abs(dx) > 20) continue; const d = Math.hypot(dx, dy), md = MR + pg.r;
@@ -1905,6 +1911,10 @@ function openRoulette(ids) {
       for (const sl of sliders) segHit(m, sl.x, sl.y, sl.x + sl.w, sl.y + 6, .5, 4);
       for (const tp of tramps) if (m.vy > 0 && m.x > tp.x && m.x < tp.x + tp.w && Math.abs(m.y + MR - tp.y) < 8) { m.vy = -rnd(8, 11); m.vx += rnd(-1.5, 1.5); tp.f = 1; fx(m.x, tp.y, "#34d399", 8, 3); }
       for (const bo of boosts) if (m.x > bo.x && m.x < bo.x + bo.w && m.y > bo.y && m.y < bo.y + bo.h) { m.vx += bo.dx * .5; m.vy += .35; if (Math.random() < .3) fx(m.x, m.y, "#60a5fa", 1, 1.5); }
+      for (const mn of mines) if (mn.live && Math.hypot(m.x - mn.x, m.y - mn.y) < MR + mn.r) { mn.live = 0; boom(mn.x, mn.y, 95, 10); say(`💣 ${m.p.name} 지뢰 펑!`, "#ef4444"); }
+      for (const cn of cannons) if (!m.cd && Math.abs(m.y - cn.y) < 18 && Math.abs(m.x - cn.x) < 26) { m.cd = 45; m.x = cn.x + cn.dir * 30; m.y = cn.y; m.vx = cn.dir * rnd(12, 15); m.vy = -rnd(3, 6.5); cn.f = 1; fx(cn.x + cn.dir * 30, cn.y, "#9ca3af", 18, 4); fx(cn.x + cn.dir * 30, cn.y, "#f97316", 10, 5); shake = Math.max(shake, 7); buzzR(30); }
+      for (const fn of fans) if (Math.sin(fn.ph) > -.2 && m.x > fn.x && m.x < fn.x + fn.w && m.y > fn.y && m.y < fn.y + fn.h) { m.vy -= .42; m.vx += rnd(-.25, .25) + (m.x < fn.x + fn.w / 2 ? -.06 : .06); }
+      for (const lz of lasers) if (lz.on && !m.cd && Math.abs(m.y - lz.y) < MR) { m.cd = 60; fx(m.x, m.y, "#ef4444", 16, 4); m.y = Math.max(110, m.y - 170); m.vy = 0; m.vx = rnd(-2, 2); fx(m.x, m.y, "#ef4444", 12, 3); say(`🔴 ${m.p.name} 레이저 맞고 후퇴!`, "#ef4444"); buzzR(20); }
       for (const pt of portals) if (!m.cd && Math.hypot(m.x - pt.x, m.y - pt.y) < pt.r) { fx(pt.x, pt.y, "#a78bfa", 16, 3.5); m.x = pt.tx; m.y = pt.ty; m.cd = 40; fx(m.x, m.y, "#a78bfa", 16, 3.5); shake = Math.max(shake, 2); }
       if (m.y > finish) { m.fin = order.length + 1; order.push(m); fx(m.x, finish, m.c, 18, 4); if (order.length === 1) shake = 5; }
       if (sp < .06 && m.y < finish) { m.vx += rnd(-1.2, 1.2); m.vy -= 1.5; }
@@ -1915,7 +1925,22 @@ function openRoulette(ids) {
         const dv = (b.vx - a.vx) * nx + (b.vy - a.vy) * ny; if (dv < 0) { a.vx += dv * nx; a.vy += dv * ny; b.vx -= dv * nx; b.vy -= dv * ny; } } } }
     for (let k = parts.length - 1; k >= 0; k--) { const q = parts[k]; q.x += q.vx; q.y += q.vy; q.vy += .06; q.l -= .03; if (q.l <= 0) parts.splice(k, 1); }
     for (const bp of bumps) bp.f *= .9;
+    for (const cn of cannons) cn.f *= .9; for (const fn of fans) fn.ph += .012; for (const lz of lasers) { lz.ph += lz.sp; lz.on = Math.sin(lz.ph) > .35; } for (const mn of mines) mn.t += .15;
+    if (gravT > 0 && --gravT === 0) grav = .2;
+    if (turbo && (turbo.fin || --turbo.tt <= 0)) turbo = null; else if (turbo) { turbo.vy += .5; if (Math.random() < .7) fx(turbo.x, turbo.y - MR, "#f97316", 1, 1.5); }
   };
+  // 폭발: 반경 안 구슬을 모두 날려버림
+  const boom = (x, y, R, pw) => { for (const o of ms) { if (o.fin) continue; const dx = o.x - x, dy = o.y - y, d = Math.hypot(dx, dy); if (d < R && d > 0) { const k = (1 - d / R) * pw; o.vx += dx / d * k; o.vy += dy / d * k - 2; } }
+    fx(x, y, "#f97316", 26, 6); fx(x, y, "#fde047", 16, 4); fx(x, y, "#6b7280", 14, 2.5); shake = Math.max(shake, 12); whiteA = Math.max(whiteA, .35); buzzR([30, 20, 50]); };
+  // 판 전체 이벤트: 지진 · 낙뢰 · 무중력 · 자리 바꾸기 · 터보
+  const bigEvent = (now) => { const live = ms.filter(m => !m.fin).sort((a, b) => b.y - a.y); if (live.length < 2) return; const lead = live[0], tail = live[live.length - 1], k = Math.random();
+    if (k < .24) { live.forEach(m => { m.vx += rnd(-6, 6); m.vy -= rnd(2, 6); }); shake = 16; say("🌋 지진 발생!", "#b45309"); buzzR([50, 30, 50]); }
+    else if (k < .48) { bolts.push({ x: lead.x, y1: lead.y, l: 1 }); fx(lead.x, lead.y, "#fde047", 24, 5); lead.y = Math.max(110, lead.y - rnd(180, 300)); lead.vy = 0; lead.vx = rnd(-3, 3); lead.tr.length = 0; whiteA = .6; shake = 10; say(`⚡ 선두 낙뢰! ${lead.p.name}`, "#ca8a04"); buzzR([20, 20, 60]); }
+    else if (k < .66) { grav = -.06; gravT = 80; live.forEach(m => { m.vy -= rnd(1, 3); }); say("🌀 무중력!", "#7c3aed"); }
+    else if (k < .82) { const lo = live.find(m => m.p.id !== lead.p.id && m.y < lead.y - 120) ? live.slice().reverse().find(m => m.p.id !== lead.p.id) : null;
+      if (!lo) return bigEvent(now); const t = [lead.x, lead.y]; fx(lead.x, lead.y, "#a78bfa", 20, 4); fx(lo.x, lo.y, "#a78bfa", 20, 4); [lead.x, lead.y] = [lo.x, lo.y]; [lo.x, lo.y] = t; lead.tr.length = lo.tr.length = 0;
+      whiteA = .4; say(`🔀 자리 바꾸기! ${lo.p.name} ↔ ${lead.p.name}`, "#7c3aed"); buzzR(40); }
+    else { turbo = tail; tail.tt = 90; say(`🚀 꼴찌 ${tail.p.name} 터보!`, "#ea580c"); fx(tail.x, tail.y, "#f97316", 20, 4); } };
   const winnerP = () => { if (!last) return order[0] && order[0].p; const left = new Set(ms.filter(m => !m.fin).map(m => m.p.id)); if (left.size === 1 && order.length) return ms.find(m => !m.fin).p; return null; };
   const draw = (now) => {
     const live = ms.filter(m => !m.fin), lead = live.length ? Math.max(...live.map(m => m.y)) : finish;
@@ -1930,6 +1955,16 @@ function openRoulette(ids) {
       for (let x = bo.x + 14; x < bo.x + bo.w; x += 26) g.fillText(bo.dx > 0 ? "»" : "«", x + ((now / 40) % 26) * bo.dx * .3, bo.y + 18); }
     for (const pt of portals) { if (vis(pt.y)) { g.save(); g.translate(pt.x, pt.y); g.rotate(now / 300); for (let k = 0; k < 3; k++) { g.strokeStyle = `rgba(167,139,250,${.9 - k * .25})`; g.lineWidth = 3; g.beginPath(); g.arc(0, 0, pt.r - k * 5, k, k + 4.2); g.stroke(); } g.restore(); }
       if (vis(pt.ty)) { g.strokeStyle = "rgba(167,139,250,.5)"; g.setLineDash([4, 4]); g.beginPath(); g.arc(pt.tx, pt.ty, 14, 0, 6.28); g.stroke(); g.setLineDash([]); } }
+    for (const fn of fans) if (vis(fn.y) || vis(fn.y + fn.h)) { const on = Math.sin(fn.ph) > -.2; g.fillStyle = on ? "rgba(56,189,248,.13)" : "rgba(56,189,248,.04)"; g.fillRect(fn.x, fn.y, fn.w, fn.h);
+      if (on) { g.strokeStyle = "rgba(56,189,248,.55)"; g.lineWidth = 2; for (let x = fn.x + 10; x < fn.x + fn.w; x += 22) { const yy = fn.y + fn.h - ((now / 6 + x * 3) % fn.h); g.beginPath(); g.moveTo(x, yy); g.lineTo(x, yy - 16); g.stroke(); } }
+      g.fillStyle = "#0284c7"; g.fillRect(fn.x, fn.y + fn.h, fn.w, 6); g.font = "16px sans-serif"; g.textAlign = "center"; g.fillText("🌀", fn.x + fn.w / 2, fn.y + fn.h + 22); }
+    for (const lz of lasers) if (vis(lz.y)) { g.fillStyle = "#475569"; g.fillRect(0, lz.y - 7, 10, 14); g.fillRect(W - 10, lz.y - 7, 10, 14);
+      if (lz.on) { g.strokeStyle = "rgba(239,68,68,.35)"; g.lineWidth = 9; g.beginPath(); g.moveTo(8, lz.y); g.lineTo(W - 8, lz.y); g.stroke(); g.strokeStyle = "#ff3b3b"; g.lineWidth = 2.5; g.beginPath(); g.moveTo(8, lz.y); g.lineTo(W - 8, lz.y); g.stroke(); }
+      else { g.strokeStyle = "rgba(239,68,68,.25)"; g.setLineDash([3, 7]); g.lineWidth = 1.5; g.beginPath(); g.moveTo(8, lz.y); g.lineTo(W - 8, lz.y); g.stroke(); g.setLineDash([]); } }
+    for (const mn of mines) if (mn.live && vis(mn.y)) { const pu = .5 + .5 * Math.sin(mn.t); g.fillStyle = `rgba(239,68,68,${.18 + pu * .2})`; g.beginPath(); g.arc(mn.x, mn.y, mn.r + 6 + pu * 4, 0, 6.28); g.fill();
+      g.fillStyle = "#1f2937"; g.beginPath(); g.arc(mn.x, mn.y, mn.r, 0, 6.28); g.fill(); g.fillStyle = pu > .5 ? "#ef4444" : "#7f1d1d"; g.beginPath(); g.arc(mn.x, mn.y - 3, 3.5, 0, 6.28); g.fill(); }
+    for (const cn of cannons) if (vis(cn.y)) { g.save(); g.translate(cn.x, cn.y); g.scale(cn.dir, 1); g.fillStyle = "#374151"; g.beginPath(); g.arc(-6, 6, 14, 0, 6.28); g.fill();
+      g.fillStyle = "#4b5563"; g.fillRect(-4 - cn.f * 6, -9, 34, 18); g.fillStyle = "#111827"; g.fillRect(26 - cn.f * 6, -11, 6, 22); if (cn.f > .3) { g.fillStyle = `rgba(249,115,22,${cn.f})`; g.beginPath(); g.arc(40, 0, 14 * cn.f, 0, 6.28); g.fill(); } g.restore(); }
     g.fillStyle = TH[2]; for (const pg of pegs) if (vis(pg.y)) { g.beginPath(); g.arc(pg.x, pg.y, pg.r, 0, 6.28); g.fill(); }
     for (const bp of bumps) if (vis(bp.y)) { const rr = bp.r + bp.f * 5; g.fillStyle = bp.f > .1 ? "#ffd166" : TH[3]; g.beginPath(); g.arc(bp.x, bp.y, rr, 0, 6.28); g.fill(); g.strokeStyle = "rgba(255,255,255,.8)"; g.lineWidth = 3; g.beginPath(); g.arc(bp.x, bp.y, rr * .62, 0, 6.28); g.stroke(); }
     g.lineCap = "round"; g.strokeStyle = dark ? "#8b95c9" : "#b88a94"; g.lineWidth = 5; for (const sg of segs) if (vis(sg.ay) || vis(sg.by)) { g.beginPath(); g.moveTo(sg.ax, sg.ay); g.lineTo(sg.bx, sg.by); g.stroke(); }
@@ -1947,7 +1982,12 @@ function openRoulette(ids) {
     for (const m of ms) { if (m.fin) continue; g.fillStyle = m.c; g.beginPath(); g.arc(m.x, m.y, MR, 0, 6.28); g.fill(); g.fillStyle = "rgba(255,255,255,.65)"; g.beginPath(); g.arc(m.x - 3, m.y - 3, 3, 0, 6.28); g.fill();
       g.fillStyle = dark ? "#fff" : "#1f1f1f"; g.fillText(m.p.name.slice(0, 6), m.x, m.y - MR - 3); }
     for (const q of parts) { g.globalAlpha = q.l; g.fillStyle = q.c; g.fillRect(q.x - 2, q.y - 2, 4, 4); } g.globalAlpha = 1;
+    if (turbo && !turbo.fin) { g.fillStyle = "rgba(249,115,22,.35)"; g.beginPath(); g.arc(turbo.x, turbo.y, MR + 7 + Math.sin(now / 40) * 2, 0, 6.28); g.fill(); g.font = "18px sans-serif"; g.fillText("🔥", turbo.x, turbo.y - MR - 14); }
+    for (let k = bolts.length - 1; k >= 0; k--) { const bt = bolts[k]; bt.l -= .05; if (bt.l <= 0) { bolts.splice(k, 1); continue; }
+      g.strokeStyle = `rgba(253,224,71,${bt.l})`; g.lineWidth = 6; g.beginPath(); let x = bt.x + rnd(-30, 30); g.moveTo(x, cam - 20);
+      for (let yy = cam; yy < bt.y1; yy += 28) { x += rnd(-18, 18); g.lineTo(x, yy); } g.lineTo(bt.x, bt.y1); g.stroke(); g.strokeStyle = `rgba(255,255,255,${bt.l})`; g.lineWidth = 2; g.stroke(); }
     g.restore();
+    if (whiteA > .01) { g.fillStyle = `rgba(255,255,255,${whiteA})`; g.fillRect(0, 0, W, VHh); whiteA *= .86; }
     const seen = new Set(), rows = []; [...order, ...live.sort((a, b) => b.y - a.y)].forEach(m => { if (!seen.has(m.p.id)) { seen.add(m.p.id); rows.push(m); } });
     rank.innerHTML = rows.slice(0, 5).map((m, i) => `<span style="--c:${m.c}"><i></i>${i + 1}. ${esc(m.p.name.slice(0, 8))}${m.fin ? " 🏁" : ""}</span>`).join("");
     // 오른쪽 진행 막대: 가게별 선두 구슬 위치
@@ -1975,6 +2015,8 @@ function openRoulette(ids) {
   const loop = (now) => { if (!ov.isConnected) return;
     if (now >= start) {                                                     // 결승 직전 접전이면 슬로모션
       const live = ms.filter(m => !m.fin).sort((a, b) => b.y - a.y); ts = !order.length && live.length > 1 && live[0].y > finish - 160 && live[0].y - live[1].y < 60 && live[0].p.id !== live[1].p.id ? .35 : 1;
+      if (!nextEv) nextEv = now + rnd(3500, 5500);
+      if (now > nextEv && !order.length && ts === 1) { nextEv = now + rnd(3800, 6500); const ld = ms.filter(m => !m.fin).reduce((a, b) => a.y > b.y ? a : b, { y: 0 }); if (ld.y < finish * .9) bigEvent(now); }
       acc += 2 * ts; while (acc >= 1) { step(); acc -= 1; } }
     draw(now); const w = !done && winnerP(); if (w) finishUp(w);
     raf = requestAnimationFrame(loop); };
