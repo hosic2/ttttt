@@ -855,7 +855,7 @@ html,body{overscroll-behavior-y:none}
 <script>
 {
 /* ================= 설정 ================= */
-const APP_VERSION = "v74";
+const APP_VERSION = "v75";
 const CFG = {
   SOURCE_URL: "https://dangjik.nextrade.co.kr/",
   AUTO_REFRESH_MIN: 5,   // 앱이 다시 보일 때 이 시간이 지났으면 재조회
@@ -1976,7 +1976,7 @@ const placeById = (id) => (FOOD && FOOD.items.find(x => x.id === id)) || FME.ext
 function mealTimes(ds, meal) {
   if (meal === "lunch") return { start: LUNCH.start, end: LUNCH.end };
   const w = workOn(parse(ds));
-  if (w && toMin(w.start) < toMin("18:00") && toMin(w.end) + (w.over ? 1440 : 0) > toMin("18:30")) return { start: "18:00", end: "19:00" };   // 근무 중 저녁(야간 당번·야근)
+  if (w && w.duty === "night") return { start: "17:00", end: "18:00" };   // 저녁 시간은 야간 당번만 17:00–18:00
   const st = w ? fromMin(Math.max(toMin(w.end), toMin("18:00"))) : "18:30"; return { start: st, end: fromMin(Math.min(toMin(st) + 90, 1439)) };
 }
 const mealOf = (hm) => toMin(hm) < toMin("15:00") ? "lunch" : "dinner";
@@ -2225,8 +2225,11 @@ function renderCommute() {
   if (!meName() || !DUTY.days.length || !WX || !WX.hourly) return hide();
   const now = new Date(), t0 = today(); let d = t0, w = workOn(t0), i = 0;
   if (!w || now >= wEnd(t0, w)) { const nx = nextWorkAfter(t0); if (!nx) return hide(); ({ d, w, i } = nx); }
-  const ds = ymd(d), lbl = i === 0 ? "오늘" : i === 1 ? "내일" : i === 2 ? "모레" : DOW[d.getDay()] + "요일";
-  const cell = (k, hm) => { const h = wxHour(ds, hm), past = i === 0 && now >= at(d, hm);
+  const dl = (i, d) => i === 0 ? "오늘" : i === 1 ? "내일" : i === 2 ? "모레" : DOW[d.getDay()] + "요일";
+  const lbl = dl(i, d);
+  // 출근 시간이 지나 근무 중이면: 오늘 퇴근 + 다음 출근
+  const working = i === 0 && now >= at(d, w.start), nx = working ? nextWorkAfter(t0) : null;
+  const cell = (k, hm, cd = d, ci = i) => { const ds = ymd(cd), h = wxHour(ds, hm), past = ci === 0 && now >= at(cd, hm);
     if (!h) return `<div class="cm ${past ? "past" : ""}"><span class="cmk">${k} ${hm}</span><div class="cmv"><b>-</b></div><span class="cms">예보 범위 밖</span></div>`;
     const kk = wmo(h.code).k, hr = +hm.slice(0, 2), isDay = hr >= 7 && hr < 18 ? 1 : 0, pop = h.pop || 0;
     const tip = kk === "snow" ? "눈 · 미끄럼 주의" : pop >= 50 ? `우산 챙기기 · ${pop}%` : h.temp <= -5 ? "한파 · 단단히" : h.temp <= 0 ? "영하 · 따뜻하게" : h.temp >= 30 ? "더위 조심" : pop >= 30 ? `비 소식 ${pop}%` : "걷기 좋아요";
@@ -2234,7 +2237,9 @@ function renderCommute() {
     return `<div class="cm ${past ? "past" : ""} ${pop >= 50 || kk === "snow" ? "warn" : ""}"><span class="cmk">${k} ${hm}${past ? " · 지남" : ""}</span><div class="cmv">${wxIcon(kk, isDay)}<b>${T(h.temp)}</b><span class="cms">${esc(wxT(h))}</span></div><div class="cmts">${dust && tip === "걷기 좋아요" ? "" : `<span class="cmt">${tip}</span>`}${dust}</div></div>`; };
   card.classList.remove("hidden");
   card.className = "card" + (w.duty ? " cm-" + w.duty : "");
-  card.innerHTML = `<div class="h"><b>${lbl} 출퇴근길${w.duty ? ` <span class="pill ${w.duty}">${w.duty === "dawn" ? "아침 당번" : "야간 당번"}</span>` : ""}</b><button class="link" data-tab="wx">날씨</button></div><div class="cmrow">${cell("출근", w.start)}${cell("퇴근", w.end)}</div>`;
+  card.innerHTML = `<div class="h"><b>${working ? "퇴근길 · 다음 출근" : lbl + " 출퇴근길"}${w.duty ? ` <span class="pill ${w.duty}">${w.duty === "dawn" ? "아침 당번" : "야간 당번"}</span>` : ""}</b><button class="link" data-tab="wx">날씨</button></div><div class="cmrow">${working
+    ? cell("퇴근", w.end) + (nx ? cell(`${nx.i === 1 ? "내일" : nx.i === 2 ? "모레" : `${nx.d.getMonth() + 1}/${nx.d.getDate()}(${DOW[nx.d.getDay()]})`} 출근`, nx.w.start, nx.d, nx.i) : "")
+    : cell("출근", w.start) + cell("퇴근", w.end)}</div>`;
 }
 function renderWeekStrip() {
   const card = $("#wkCard"); if (!card) return;
