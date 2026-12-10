@@ -5,14 +5,10 @@
   "lang": "ko",
   "start_url": "./",
   "scope": "./",
-  "display": "fullscreen",
-  "display_override": [
-    "fullscreen",
-    "standalone"
-  ],
+  "display": "standalone",
   "orientation": "portrait",
   "background_color": "#fff4f5",
-  "theme_color": "#e4002b",
+  "theme_color": "#fff4f5",
   "icons": [
     {
       "src": "icons/icon-192.png",
