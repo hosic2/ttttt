@@ -373,7 +373,9 @@ button.drow.on{background:var(--card-2)}
     <div class="card">
       <div class="h"><b>내 조건</b><button class="link" id="fReset">초기화</button></div>
       <div class="fchips" id="foodCats"></div>
-      <div class="frow"><div class="seg fdist" id="foodDist"></div><button class="fav-only" id="favOnly">❤️ 즐겨찾기</button></div>
+      <div class="rmap" id="radMap"><div class="rm-c" id="radMapC"></div><span class="rm-lbl" id="radLbl"></span></div>
+      <div class="frow rrow"><span class="rr-k">거리</span><input type="range" id="radRange" min="100" max="500" step="50" aria-label="금투센터에서 거리"><b id="radVal"></b></div>
+      <div class="frow"><span class="k-note" style="margin:0">금투센터 기준 직선거리 · 500m는 전체</span><button class="fav-only" id="favOnly">❤️ 즐겨찾기</button></div>
       <p class="k-note" style="margin:6px 0 0">종류를 안 고르면 전부에서, 고르면 그 안에서만 추천해요. 메인 점심 카드에도 같이 적용돼요.</p>
     </div>
     <div class="card" id="foodTop"></div>
@@ -649,6 +651,11 @@ main,header.top,nav.tabs,.sheet,.toast{zoom:var(--z,1)}
 .m-and .hero .in{padding:16px 18px}
 </style>
 <style>
+/* v55 반경 지도 */
+.rmap{position:relative;height:180px;border-radius:16px;overflow:hidden;background:var(--card-2);margin:2px 0 8px}
+.rm-c{position:absolute;inset:0}.rm-lbl{position:absolute;left:8px;bottom:8px;z-index:3;background:rgba(255,255,255,.92);color:#222;font-size:12.5px;font-weight:800;padding:4px 10px;border-radius:999px;box-shadow:0 2px 6px rgba(0,0,0,.12)}
+.rdot{width:8px;height:8px;border-radius:50%;background:#e4002b;border:1.5px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:opacity .2s}.rdot.out{opacity:.18;background:#888}
+.rrow{gap:10px}.rr-k{font-size:13px;font-weight:800;color:var(--sub)}.rrow input{flex:1;accent-color:var(--brand)}.rrow b{min-width:44px;text-align:right;font-size:14px}
 /* v54 하단 가림막 · 장바구니 */
 .bscrim{position:fixed;left:0;right:0;bottom:0;height:calc(var(--safe-b) + 96px);z-index:19;pointer-events:none;
   background:linear-gradient(to bottom,color-mix(in srgb,var(--bg) 0%,transparent),color-mix(in srgb,var(--bg) 78%,transparent) 55%,color-mix(in srgb,var(--bg) 92%,transparent))}
@@ -802,7 +809,7 @@ html,body{overscroll-behavior-y:none}
 <script>
 {
 /* ================= 설정 ================= */
-const APP_VERSION = "v54";
+const APP_VERSION = "v55";
 const CFG = {
   SOURCE_URL: "https://dangjik.nextrade.co.kr/",
   DEFAULT_ME: "김주호",
@@ -1819,13 +1826,37 @@ function renderMeal() {
     return; }
   card.innerHTML = `<div class="h"><b>${meal === "lunch" ? "오늘 점심 뭐 먹지?" : "저녁 뭐 먹지?"}</b><span class="obs">${condTxt()}</span></div>${picksBlock(ds, meal, true)}`;
 }
+/* 반경 지도: 금투센터 중심 원 + 슬라이더로 100–500m 조절, 원 안의 가게를 점으로 */
+const RADM = { map: null, circle: null, dots: [], key: "" };
+const radOf = () => FSTATE.dist >= 9999 ? 500 : Math.min(500, Math.max(100, FSTATE.dist));
+function radUI(live) {
+  const r = radOf(), rg = $("#radRange"); if (!rg) return;
+  if (!live) rg.value = r;
+  const n = FOOD ? FOOD.items.filter(x => x.dist <= r && !FME.hide[x.id] && (!FSTATE.cats.size || FSTATE.cats.has(x.cat)) && (!FSTATE.fav || FME.fav[x.id])).length : 0;
+  $("#radVal").textContent = r >= 500 ? "전체" : r + "m"; $("#radLbl").textContent = `${r >= 500 ? "500m 이내" : r + "m 이내"} · ${n}곳 · 걸어서 ${walkMin(r)}분`;
+  if (S.tab !== "food") return;
+  loadKakao().then(() => {
+    const el = $("#radMapC"); if (!el) return;
+    if (!RADM.map || !el.firstChild) { RADM.map = new kakao.maps.Map(el, { center: LL(HOME), level: 4, draggable: false, scrollwheel: false, disableDoubleClickZoom: true }); RADM.map.setZoomable && RADM.map.setZoomable(false);
+      RADM.circle = new kakao.maps.Circle({ center: LL(HOME), radius: r, strokeWeight: 2, strokeColor: "#e4002b", strokeOpacity: .9, fillColor: "#e4002b", fillOpacity: .1 }); RADM.circle.setMap(RADM.map);
+      addPin(RADM.map, HOME, `<span>🏢</span><b>${HOME.name}</b>`, "home"); RADM.key = ""; RADM.dots = []; }
+    RADM.circle.setRadius(r);
+    const key = [FOOD ? FOOD.at : 0, [...FSTATE.cats].join(), FSTATE.fav, Object.keys(FME.hide).length].join("|");
+    if (key !== RADM.key && FOOD) { RADM.key = key; RADM.dots.forEach(d => d.ov.setMap(null)); RADM.dots = [];
+      FOOD.items.filter(x => !FME.hide[x.id] && (!FSTATE.cats.size || FSTATE.cats.has(x.cat)) && (!FSTATE.fav || FME.fav[x.id])).slice(0, 300).forEach(x => {
+        const el2 = document.createElement("div"); el2.className = "rdot"; const ov = new kakao.maps.CustomOverlay({ position: LL(x), content: el2, zIndex: 1 }); ov.setMap(RADM.map); RADM.dots.push({ x, el: el2, ov }); }); }
+    RADM.dots.forEach(d => d.el.classList.toggle("out", d.x.dist > r));
+    const lv = r <= 150 ? 2 : r <= 300 ? 3 : 4; if (RADM.map.getLevel && RADM.map.getLevel() !== lv) RADM.map.setLevel(lv);
+    RADM.map.setCenter(LL(HOME));
+  }).catch(() => { const el = $("#radMapC"); if (el && !el.firstChild) el.innerHTML = `<div class="empty" style="padding:40px 0">지도를 불러오지 못했어요</div>`; });
+}
 const condTxt = () => `${FSTATE.dist >= 9999 ? "거리 무관" : FSTATE.dist + "m"}${FSTATE.cats.size ? " · " + [...FSTATE.cats][0] + (FSTATE.cats.size > 1 ? ` 외 ${FSTATE.cats.size - 1}` : "") : ""}${FSTATE.fav ? " · ❤️" : ""}`;
 /* 메뉴 탭 */
 function renderFood() {
   const top = $("#foodTop"); if (!top) return;
   const ds = ymd(today()), m = new Date().getHours() * 60 + new Date().getMinutes(), meal = m < toMin("15:00") ? "lunch" : "dinner";
   top.innerHTML = `<div class="h"><b>메뉴 추천</b><span class="obs">${condTxt()}</span></div>${picksBlock(ds, meal, false)}`;
-  $("#foodDist").innerHTML = [[100, "100m"], [200, "200m"], [400, "400m"], [9999, "전체"]].map(([v, l]) => `<button data-fdist="${v}" class="${FSTATE.dist === v ? "on" : ""}">${l}</button>`).join("");
+  radUI();
   $("#favOnly").classList.toggle("on", FSTATE.fav);
   if (!FOOD) { $("#foodList").innerHTML = `<div class="empty">${S.foodErr ? "불러오지 못했어요 · " + esc(S.foodErr) + `<br><button class="link" data-foodretry="1">다시 시도</button>` : "불러오는 중…"}</div>`; $("#foodCats").innerHTML = ""; return; }
   const cnt = {}; FOOD.items.forEach(x => { if (x.dist <= FSTATE.dist) cnt[x.cat] = (cnt[x.cat] || 0) + 1; });
@@ -2378,7 +2409,7 @@ let TABS = ["home", "cal", "food", "wx", "duty"];
 function setTab(t) {
   const from = TABS.indexOf(S.tab), to = TABS.indexOf(t), dir = Math.sign(to - from);
   TABS.forEach(k => { const el = $("#tab-" + k); el.classList.toggle("hidden", k !== t); el.style.transform = ""; el.style.opacity = ""; el.style.transition = ""; });
-  S.tab = t; if (t === "food") { ensureFood(); loadScores(); } renderCandBar();
+  S.tab = t; if (t === "food") { ensureFood(); loadScores(); setTimeout(() => radUI(), 30); } renderCandBar();
   document.querySelectorAll("nav.tabs button").forEach(b => b.classList.toggle("on", b.dataset.tab === t));
   SC().scrollTo({ top: 0 });
   const el = $("#tab-" + t);
@@ -2580,9 +2611,11 @@ document.addEventListener("submit", async (e) => {
   openMe(); toast(r.created ? `${name} 님으로 동기화를 켰어요` : `${name} 님 데이터를 불러왔어요 · 일정 ${(r.events || []).filter(x => !x.deleted).length}개`);
 });
 document.addEventListener("input", (e) => {
+  if (e.target.id === "radRange") { FSTATE.dist = +e.target.value >= 500 ? 9999 : +e.target.value; radUI(true); return; }
   if (e.target.id === "foodQ") { FSTATE.q = e.target.value; FSTATE.more = 0; renderFood(); }
 });
 document.addEventListener("change", (e) => {
+  if (e.target.id === "radRange") { FSTATE.more = 0; saveFstate(); const d = ymd(today()); ["lunch", "dinner"].forEach(m => rerollMenu(d, m)); renderMeal(); renderFood(); return; }
   if (e.target.id === "pMemo") { const id = e.target.dataset.pid; FME.rate[id] = { ...(FME.rate[id] || {}), t: e.target.value.trim(), at: Date.now() }; saveFme(); if (FME.rate[id].s) shareReview(id); toast("메모를 저장했어요"); return; }
   if (e.target.id === "meLockChk" && e.target.checked && S.me) { store.set("dangjik.meLock", "1"); toast(`${S.me} 님으로 고정했어요`); return openMe(); }
   if (e.target.id === "bkInput" && e.target.files[0]) e.target.files[0].text().then(importBackup);
@@ -2706,7 +2739,7 @@ document.addEventListener("click", (e) => {
 {
   let x0 = null, y0 = null, t0 = 0, dx = 0, axis = null;
   const cur = () => $("#tab-" + S.tab);
-  const skip = (el) => !$("#sheet").classList.contains("hidden") || el.closest(".mapov, .rov, #calGrid, .hscroll, .wchips, .fchips, .fdist, nav.tabs, input, textarea, select");
+  const skip = (el) => !$("#sheet").classList.contains("hidden") || el.closest(".mapov, .rov, .rmap, .rrow, #calGrid, .hscroll, .wchips, .fchips, .fdist, nav.tabs, input, textarea, select");
   document.addEventListener("touchstart", e => {
     if (e.touches.length !== 1 || skip(e.target)) { x0 = null; return; }
     x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; t0 = performance.now(); dx = 0; axis = null;
