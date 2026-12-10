@@ -596,10 +596,16 @@ header.top.scrolled{padding-top:calc(10px + var(--safe-t))}
 .xst b{color:#5b52e0;font-weight:800}
 .kseg button{font-size:12.5px}
 </style>
+<style>
+.lockbox{display:flex;align-items:center;gap:10px;background:var(--brand-soft);border-radius:14px;padding:12px 14px;font-size:14px}
+.lockbox svg{width:20px;height:20px;color:var(--brand);flex-shrink:0}
+.lockbox span{flex:1}.lockbox b{color:var(--brand)}
+.lockbox button{font-size:12.5px;font-weight:800;padding:6px 12px;border-radius:999px;background:var(--card);color:var(--sub)}
+</style>
 <script>
 {
 /* ================= 설정 ================= */
-const APP_VERSION = "v32";
+const APP_VERSION = "v33";
 const CFG = {
   SOURCE_URL: "https://dangjik.nextrade.co.kr/",
   DEFAULT_ME: "김주호",
@@ -765,7 +771,7 @@ async function refresh(manual) {
     const changed = JSON.stringify(data) !== JSON.stringify(DUTY);
     setData(data, published); lastFetch = Date.now(); fetchState = "ok"; fetchErr = "";
     store.set("dangjik.cache", JSON.stringify({ data, published, fetchedAt: lastFetch }));
-    if (S.me && !people[S.me]) S.me = "";
+    if (S.me && !people[S.me] && store.get("dangjik.meLock") !== "1") S.me = "";
     detectChanges();
     renderAll();
     if (manual) toast(changed ? "당직표를 새로 받았어요" : "이미 최신이에요");
@@ -1369,10 +1375,11 @@ async function recoverEvents() {
     else if (!raw && EV.length) IDB.set("events", JSON.stringify(EV));
   } catch {}
 }
-function backupText() { return JSON.stringify({ app: "dangjik", v: 1, at: new Date().toISOString(), me: S.me, events: EV }); }
+function backupText() { return JSON.stringify({ app: "dangjik", v: 1, at: new Date().toISOString(), me: S.me, meLock: store.get("dangjik.meLock") === "1", events: EV }); }
 function importBackup(text) {
   let j; try { j = JSON.parse(text.trim()); } catch { return toast("백업 내용을 읽지 못했어요"); }
-  const list = Array.isArray(j) ? j : j.events; if (!Array.isArray(list)) return toast("일정 백업이 아니에요");
+  const list = Array.isArray(j) ? j : j.events;
+  if (!Array.isArray(j) && j.me && people[j.me]) { S.me = j.me; store.set("dangjik.me", j.me); if (j.meLock) store.set("dangjik.meLock", "1"); } if (!Array.isArray(list)) return toast("일정 백업이 아니에요");
   const map = new Map(EV.map(e => [e.id, e])); let n = 0;
   list.forEach(e => { if (e && e.id && e.title && /^\d{4}-\d{2}-\d{2}$/.test(e.date)) { if (!map.has(e.id)) n++; map.set(e.id, e); } });
   EV = [...map.values()]; saveEvents(); renderAll(); toast(`일정 ${n}개를 가져왔어요`);
@@ -1648,7 +1655,10 @@ function openMe() {
     <div class="tip">마지막 갱신 <b>${lastFetch ? hm(lastFetch) : "-"}</b>${PUBLISHED_AT ? `<br>원본 업데이트 <b>${esc(PUBLISHED_AT)}</b>` : ""}${WX && WX.at ? `<br>날씨 갱신 <b>${hm(WX.at)}</b> · ${esc(WX.source || "")}` : ""}</div>
     <button class="btn ghost" id="refreshBtn2">지금 새로고침</button>
     <div class="sec">기준 인물</div>
-    <div class="names">${names.map(n => `<button data-name="${esc(n)}" class="${n === S.me ? "on" : ""}">${esc(n)}<small>${esc(people[n])}</small></button>`).join("")}</div>
+    ${store.get("dangjik.meLock") === "1" && S.me
+      ? `<div class="lockbox"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><span><b>${esc(S.me)}</b> 님으로 고정됨</span><button id="meUnlock">고정 해제</button></div>`
+      : `<div class="names">${names.map(n => `<button data-name="${esc(n)}" class="${n === S.me ? "on" : ""}">${esc(n)}<small>${esc(people[n])}</small></button>`).join("")}</div>
+         <label class="chk" style="margin-top:12px"><input type="checkbox" id="meLockChk" ${S.me ? "" : "disabled"}>지금 기준 인물(${esc(S.me || "-")})로 고정</label>`}
     <div class="sec">날씨 효과</div>
     <div class="fxgrid">${[["auto","실제 날씨"],["sun","맑음"],["night","밤"],["cloud","구름"],["fog","안개"],["rain","비"],["snow","눈"],["storm","뇌우"],["wind","강풍"],["off","끄기"]].map(([k,l]) => `<button data-fx="${k}" class="${S.fx === k ? "on" : ""}">${l}</button>`).join("")}</div>
     <p class="k-note" style="margin-top:8px">실제 날씨에선 구름·안개·비·눈·천둥·바람이 실제 값에 따라 섞여서 나와요. 해와 달은 실제 일출·일몰 시각에 맞춰 움직여요.</p>
@@ -1676,6 +1686,7 @@ function openPerson(n) {
 function setMe(n) { S.me = n; store.set("dangjik.me", n); detectChanges(); closeSheet(); renderAll(); toast(`${n} 님 기준으로 볼게요`); }
 
 document.addEventListener("change", (e) => {
+  if (e.target.id === "meLockChk" && e.target.checked && S.me) { store.set("dangjik.meLock", "1"); toast(`${S.me} 님으로 고정했어요`); return openMe(); }
   if (e.target.id === "bkInput" && e.target.files[0]) e.target.files[0].text().then(importBackup);
 });
 document.addEventListener("click", (e) => {
@@ -1686,7 +1697,7 @@ document.addEventListener("click", (e) => {
   if (t.dataset.tab) return setTab(t.dataset.tab);
   if (t.dataset.off !== undefined) { S.dayOff = +t.dataset.off; return renderDay(); }
   if (t.dataset.person) { e.stopPropagation(); return openPerson(t.dataset.person); }
-  if (t.dataset.name !== undefined) return setMe(t.dataset.name);
+  if (t.dataset.name !== undefined) { if (store.get("dangjik.meLock") === "1") { toast("기준 인물이 고정돼 있어요 · 설정에서 해제"); return; } return setMe(t.dataset.name); }
   if (t.dataset.mode) { S.calMode = t.dataset.mode; store.set("dangjik.calMode", S.calMode); return renderCal(); }
   if (t.dataset.fx) { S.fx = t.dataset.fx; store.set("dangjik.fx", S.fx); document.querySelectorAll("[data-fx]").forEach(b => b.classList.toggle("on", b === t)); FX.update(); return renderHero(); }
   if (t.dataset.date) { S.sel = t.dataset.date; const d = parse(S.sel); if (d.getMonth() !== S.cal.m) S.cal = { y: d.getFullYear(), m: d.getMonth() }; return renderCal(); }
@@ -1705,6 +1716,7 @@ document.addEventListener("click", (e) => {
     case "tmrToggle": { const t1 = today(); t1.setDate(t1.getDate() + 1); const ds = ymd(t1);
       try { const f = sessionStorage.getItem("dangjik.tmrFold") === ds; f ? sessionStorage.removeItem("dangjik.tmrFold") : sessionStorage.setItem("dangjik.tmrFold", ds); } catch {}
       return renderTomorrow(); }
+    case "meUnlock": store.set("dangjik.meLock", null); toast("고정을 해제했어요"); return openMe();
     case "refreshBtn": return refresh(true);
     case "refreshBtn2": closeSheet(); return refresh(true);
     case "retryBtn": return refresh(true);
