@@ -377,7 +377,7 @@ button.drow.on{background:var(--card-2)}
     </div>
     <div class="card" id="foodTop"></div>
     <div class="card">
-      <div class="h"><b>주변 음식점</b><span class="obs" id="foodMeta"></span></div>
+      <div class="h"><b>주변 음식점</b><span class="obs" id="foodMeta"></span><button class="link" id="foodMapBtn">🗺 지도</button></div>
       <input id="foodQ" class="fsearch" type="search" placeholder="이름·종류 검색 (예: 국밥, 초밥)" autocomplete="off">
       <div id="foodList"></div>
       <p class="k-note" style="margin:12px 0 0">장소 정보: 카카오 · 거리는 금투센터 기준 직선거리예요.</p>
@@ -645,6 +645,25 @@ main,header.top,nav.tabs,.sheet,.toast{zoom:var(--z,1)}
 .m-and .hero .in{padding:16px 18px}
 </style>
 <style>
+/* v50 지도 */
+.pmap{height:190px;border-radius:16px;overflow:hidden;background:var(--card-2);margin-bottom:10px;cursor:pointer}
+.kpin{display:flex;align-items:center;gap:4px;padding:4px 8px 4px 6px;border-radius:999px;background:#fff;box-shadow:0 3px 10px rgba(0,0,0,.25);font-size:12px;font-weight:800;color:#222;white-space:nowrap;position:relative;cursor:pointer}
+.kpin:after{content:"";position:absolute;left:50%;bottom:-5px;margin-left:-5px;border:5px solid transparent;border-top-color:#fff;border-bottom:0}
+.kpin span{font-size:15px;line-height:1}.kpin.pt{padding:4px 5px}.kpin.dest{background:#e4002b;color:#fff;font-size:13px}.kpin.dest:after{border-top-color:#e4002b}
+.kpin.home{background:#1f2937;color:#fff}.kpin.home:after{border-top-color:#1f2937}
+.mapov{position:fixed;inset:0;z-index:70;background:var(--bg);display:flex;flex-direction:column}
+.mapbar{display:flex;align-items:center;gap:10px;padding:calc(10px + var(--safe-t)) 14px 10px;background:var(--card);box-shadow:0 2px 10px rgba(0,0,0,.08);z-index:2}
+.mapbar b{flex:1;font-size:16px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mapbar .mx{width:36px;height:36px;border-radius:50%;background:var(--card-2);font-size:16px}
+.mapc{flex:1;position:relative}
+.mapcard{position:absolute;left:12px;right:12px;bottom:calc(14px + var(--safe-b));z-index:3;background:var(--card);border-radius:20px;padding:14px 16px;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+.mc-t b{font-size:17px;font-weight:900}.mc-t small{display:block;color:var(--sub);font-weight:600;font-size:12.5px;margin-top:2px}
+.mc-a{display:flex;gap:8px}.mc-a .btn{flex:1;text-align:center;text-decoration:none;padding:12px;font-size:15px}
+.maplink{color:var(--brand)!important}
+/* v50 동기화 · 후기 */
+.ravg{font-size:14px;font-weight:700;margin-bottom:6px}.ravg b{color:#f5a623;font-size:18px}
+.rrow{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}
+.rrow .rs{color:#f5a623;letter-spacing:-1px}.rrow .rs i{font-style:normal;color:var(--line)}.rrow b{font-weight:800}
+.rrow span:not(.rs){flex-basis:100%;color:var(--ink)}.rrow small{margin-left:auto;color:var(--sub);font-size:11.5px}
 /* v49 메뉴 추천 */
 .menuhero{display:flex;align-items:center;gap:12px;background:linear-gradient(135deg,var(--brand-soft),transparent);border-radius:16px;padding:12px 12px 12px 14px;margin-bottom:8px}
 .mh-e{font-size:34px;line-height:1}.mh-b{flex:1;min-width:0}.mh-b small{display:block;font-size:11.5px;font-weight:700;color:var(--sub)}
@@ -735,7 +754,7 @@ html,body{overscroll-behavior-y:none}
 <script>
 {
 /* ================= 설정 ================= */
-const APP_VERSION = "v49";
+const APP_VERSION = "v50";
 const CFG = {
   SOURCE_URL: "https://dangjik.nextrade.co.kr/",
   DEFAULT_ME: "김주호",
@@ -1318,13 +1337,125 @@ function renderTomorrow() {
        ${clash ? `<div class="tmr-warn">내일 ${clash}와 당직이 겹쳐요 · 교대 확인 필요</div>` : ""}
        ${wxs ? `<div class="tmr-w">${wxs}</div>` : ""}`;
 }
+/* ================= 동기화 (Supabase · 이름 + 숫자 비밀번호) ================= */
+const SB = { url: "https://zcfcsqphppycoxkfiwsd.supabase.co", key: "sb_publishable_Zw7B6p4duYIgHJq3AE75-g_cfJarmLg" };
+async function rpc(fn, args) {
+  const r = await fetch(`${SB.url}/rest/v1/rpc/${fn}`, { method: "POST", cache: "no-store", headers: { apikey: SB.key, "Content-Type": "application/json" }, body: JSON.stringify(args || {}) });
+  if (!r.ok) throw new Error("서버 응답 " + r.status); return r.json();
+}
+let SYNC = store.json("dangjik.sync", null);          // { name, pin, at }
+const syncOn = () => !!(SYNC && SYNC.name && SYNC.pin);
+const SERR = { wrong_pin: "비밀번호가 맞지 않아요", locked: "비밀번호를 여러 번 틀려서 10분 동안 잠겼어요", bad_input: "이름과 숫자 비밀번호(4–8자리)를 확인해 주세요", too_many: "일정이 너무 많아요" };
+function prefsObj() { return { me: S.me, meLock: store.get("dangjik.meLock") === "1", mode: S.mode, fixed: S.fixed, fx: S.fx, food: { fav: FME.fav, hide: FME.hide, rate: FME.rate, extra: FME.extra }, fprefs: { cats: [...FSTATE.cats], dist: FSTATE.dist, fav: FSTATE.fav } }; }
+function applyPrefs(p) {
+  if (!p || typeof p !== "object") return;
+  if (p.me) { S.me = p.me; store.set("dangjik.me", p.me); }
+  store.set("dangjik.meLock", p.meLock ? "1" : null);
+  if (p.mode) { S.mode = p.mode; store.set("dangjik.mode", p.mode); }
+  if (p.fixed) { S.fixed = p.fixed; store.set("dangjik.fixed", JSON.stringify(p.fixed)); }
+  if (p.fx) { S.fx = p.fx; store.set("dangjik.fx", p.fx); }
+  if (p.food) { ["fav", "hide", "rate", "extra"].forEach(k => { FME[k] = p.food[k] || {}; }); store.set("dangjik.foodme", JSON.stringify(FME)); }
+  if (p.fprefs) { FSTATE.cats = new Set(p.fprefs.cats || []); FSTATE.dist = p.fprefs.dist || 400; FSTATE.fav = !!p.fprefs.fav; store.set("dangjik.fprefs", JSON.stringify(p.fprefs)); }
+  applyMode(); try { FX.update(); } catch (e) {}
+}
+let syncBusy = false, syncT = 0;
+function syncSoon(ms) { if (!syncOn()) return; clearTimeout(syncT); syncT = setTimeout(() => syncNow(), ms || 1500); }
+/* 폰에 먼저 저장 → 서버와 맞춤. 일정은 id별로 더 최근에 고친 쪽이 남고, 지운 일정도 전달됨 */
+async function syncNow(first) {
+  if (!syncOn() || syncBusy) return null; syncBusy = true;
+  try {
+    const shadow = first ? {} : store.json("dangjik.syncShadow", {}), cur = {}, push = [];
+    EV.forEach(e => { const u = e.updatedAt || 1; cur[e.id] = u; if (!(e.id in shadow) || u > shadow[e.id]) push.push({ id: e.id, data: e, deleted: false, updated_at: new Date(u).toISOString() }); });
+    Object.keys(shadow).forEach(id => { if (!(id in cur)) push.push({ id, data: {}, deleted: true, updated_at: new Date().toISOString() }); });
+    const ps = JSON.stringify(prefsObj()), sent = store.get("dangjik.prefsSent");
+    let pAt = +store.get("dangjik.prefsAt") || 0;
+    const sendPrefs = !first && ps !== sent; if (sendPrefs) { pAt = Date.now(); store.set("dangjik.prefsAt", String(pAt)); }
+    const res = await rpc("nt_sync", { p_name: SYNC.name, p_pin: SYNC.pin, p_events: push, p_prefs: sendPrefs ? JSON.parse(ps) : null, p_prefs_at: new Date(pAt || 1).toISOString(), p_since: null });
+    if (res.error) { S.syncErr = SERR[res.error] || res.error; if (res.error === "wrong_pin" || res.error === "bad_input") { SYNC = null; store.set("dangjik.sync", null); } return res; }
+    S.syncErr = "";
+    let changed = false; const byId = new Map(EV.map(e => [e.id, e]));
+    (res.events || []).forEach(r => { const ru = Date.parse(r.updated_at), loc = byId.get(r.id), lu = loc ? (loc.updatedAt || 1) : 0;
+      if (r.deleted) { if (loc && lu <= ru) { byId.delete(r.id); changed = true; } }
+      else if (!loc || ru > lu) { byId.set(r.id, { ...r.data, updatedAt: ru }); changed = true; } });
+    if (changed) { EV = [...byId.values()]; saveEvents0(); }
+    const rAt = Date.parse(res.prefs_at), hasR = res.prefs && Object.keys(res.prefs).length;
+    if (first) { if (hasR) { applyPrefs(res.prefs); store.set("dangjik.prefsAt", String(rAt)); store.set("dangjik.prefsSent", JSON.stringify(prefsObj())); changed = true; }
+      else { store.set("dangjik.prefsSent", ""); syncSoon(300); } }         // 서버에 설정이 없으면 이 기기 설정을 올림
+    else { if (hasR && rAt > pAt) { applyPrefs(res.prefs); store.set("dangjik.prefsAt", String(rAt)); changed = true; } store.set("dangjik.prefsSent", JSON.stringify(prefsObj())); }
+    const sh = {}; EV.forEach(e => sh[e.id] = e.updatedAt || 1); store.set("dangjik.syncShadow", JSON.stringify(sh));
+    SYNC.at = Date.now(); store.set("dangjik.sync", JSON.stringify(SYNC));
+    if (changed) renderAll();
+    return res;
+  } catch (e) { S.syncErr = "연결이 안 돼요 · 다음에 다시 맞출게요"; return null; }
+  finally { syncBusy = false; }
+}
+/* 공유 별점·후기 */
+let SCORES = store.json("dangjik.scores", {}), scoresAt = 0;
+async function loadScores(force) {
+  if (!force && Date.now() - scoresAt < 5 * 60000) return; scoresAt = Date.now();
+  try { const r = await rpc("nt_scores", {}); SCORES = {}; (r || []).forEach(x => SCORES[x.place_id] = { avg: +x.avg, n: x.n }); store.set("dangjik.scores", JSON.stringify(SCORES)); renderFood(); renderMeal(); } catch (e) {}
+}
+async function shareReview(id, del) {
+  if (!syncOn()) return; const x = placeById(id), r = FME.rate[id] || {};
+  try { const res = await rpc("nt_review_put", { p_name: SYNC.name, p_pin: SYNC.pin, p_place: id, p_place_name: x ? x.name : "", p_stars: del || !r.s ? null : r.s, p_body: r.t || "" });
+    if (res && res.error) return toast(SERR[res.error] || res.error); scoresAt = 0; loadScores(); loadReviews(id); } catch (e) { toast("후기를 올리지 못했어요 · 연결 확인"); }
+}
+async function loadReviews(id) {
+  const box = $("#pRevs"); if (!box) return;
+  try { const r = await rpc("nt_reviews", { p_place: id }); if (!$("#pRevs")) return;
+    const sc = SCORES[id];
+    box.innerHTML = r && r.length ? `${sc ? `<div class="ravg"><b>★ ${sc.avg}</b> · ${sc.n}명</div>` : ""}` + r.map(v => `<div class="rrow"><span class="rs">${"★".repeat(v.stars)}<i>${"★".repeat(5 - v.stars)}</i></span><b>${esc(v.author)}</b>${v.body ? `<span>${esc(v.body)}</span>` : ""}<small>${new Date(v.updated_at).getMonth() + 1}/${new Date(v.updated_at).getDate()}</small></div>`).join("")
+      : `<div class="empty" style="padding:4px 0">아직 후기가 없어요${syncOn() ? " · 첫 후기를 남겨 보세요" : ""}</div>`;
+  } catch (e) { box.innerHTML = `<div class="empty" style="padding:4px 0">후기를 불러오지 못했어요</div>`; }
+}
+
+/* ================= 지도: 카카오맵 (금투센터 ↔ 음식점, 길찾기) ================= */
+const LL = (p) => new kakao.maps.LatLng(p.lat, p.lng);
+const routeUrl = (x) => `https://map.kakao.com/link/to/${encodeURIComponent(x.name)},${x.lat},${x.lng}`;
+function addPin(map, p, html, cls, onTap) {
+  const el = document.createElement("div"); el.className = "kpin " + (cls || ""); el.innerHTML = html;
+  if (onTap) el.addEventListener("click", (e) => { e.stopPropagation(); onTap(); });
+  const ov = new kakao.maps.CustomOverlay({ position: LL(p), content: el, yAnchor: 1.15, zIndex: cls === "dest" ? 5 : cls === "home" ? 4 : 1 }); ov.setMap(map); return ov;
+}
+const pinLabel = (x, full) => `<span>${FEMO[x.cat] || "🍽️"}</span>${full ? `<b>${esc(x.name)}</b>` : ""}`;
+async function miniMap(el, x) {
+  try { await loadKakao(); if (!el.isConnected) return;
+    const map = new kakao.maps.Map(el, { center: LL(x), level: 3, draggable: false, scrollwheel: false, disableDoubleClickZoom: true });
+    map.setZoomable && map.setZoomable(false);
+    addPin(map, HOME, `<span>🏢</span><b>${HOME.name}</b>`, "home"); addPin(map, x, pinLabel(x, true), "dest");
+    new kakao.maps.Polyline({ map, path: [LL(HOME), LL(x)], strokeWeight: 3, strokeColor: "#e4002b", strokeOpacity: .55, strokeStyle: "shortdash" });
+    const b = new kakao.maps.LatLngBounds(); b.extend(LL(HOME)); b.extend(LL(x)); map.setBounds(b, 50, 40, 30, 40);
+  } catch (e) { el.innerHTML = `<div class="empty" style="padding:30px 0">지도를 불러오지 못했어요</div>`; }
+}
+/* 전체 화면 지도: list = 표시할 음식점들, focus = 처음 고를 곳, back = 닫을 때 돌아갈 곳 */
+function openMap(list, focusId, title, back) {
+  closeSheet(); const ov = document.createElement("div"); ov.className = "mapov";
+  ov.innerHTML = `<div class="mapbar"><button class="mx" aria-label="닫기">✕</button><b>${esc(title)}</b><span class="obs">${list.length > 1 ? list.length + "곳" : ""}</span></div><div class="mapc"></div><div class="mapcard hidden"></div>`;
+  document.body.appendChild(ov); lockBody();
+  const close = () => { ov.remove(); unlockBody(); if (back) setTimeout(back, 50); };
+  ov.querySelector(".mx").addEventListener("click", close);
+  const card = ov.querySelector(".mapcard");
+  const show = (x) => { card.classList.remove("hidden");
+    card.innerHTML = `<div class="mc-t">${FEMO[x.cat] || "🍽️"} <b>${esc(x.name)}</b><small>${esc(x.cat)} · ${fmtDist(x.dist || 0)} · 걸어서 ${walkMin(x.dist || 0)}분</small></div>
+      <div class="mc-a"><a class="btn" href="${routeUrl(x)}" target="_blank" rel="noopener">길찾기</a><button class="btn ghost" data-mcd="${x.id}">자세히</button></div>`;
+    card.querySelector("[data-mcd]").addEventListener("click", () => { ov.remove(); unlockBody(); setTimeout(() => openPlace(x.id), 50); }); };
+  loadKakao().then(() => {
+    const focus = list.find(x => x.id === focusId), map = new kakao.maps.Map(ov.querySelector(".mapc"), { center: LL(focus || HOME), level: focus ? 3 : 4 });
+    addPin(map, HOME, `<span>🏢</span><b>${HOME.name}</b>`, "home");
+    list.forEach(x => addPin(map, x, pinLabel(x, x.id === focusId || list.length <= 12), x.id === focusId ? "dest" : "pt", () => show(x)));
+    if (focus) { show(focus); new kakao.maps.Polyline({ map, path: [LL(HOME), LL(focus)], strokeWeight: 3, strokeColor: "#e4002b", strokeOpacity: .55, strokeStyle: "shortdash" });
+      const b = new kakao.maps.LatLngBounds(); b.extend(LL(HOME)); b.extend(LL(focus)); map.setBounds(b, 80, 60, 160, 60); }
+    else if (list.length) { const b = new kakao.maps.LatLngBounds(); b.extend(LL(HOME)); list.slice(0, 80).forEach(x => b.extend(LL(x))); map.setBounds(b, 70, 30, 40, 30); }
+  }).catch(() => { ov.querySelector(".mapc").innerHTML = `<div class="empty" style="padding:60px 0">지도를 불러오지 못했어요</div>`; });
+}
+
 /* ================= 맛집: 카카오 로컬(공식 SDK)로 금투센터 주변 음식점 ================= */
 const HOME = { name: "금투센터", lat: 37.5190095, lng: 126.9275681 };
 const KAKAO_KEY = "97949e05c2e7d5fa54a4035b8ea739d8";
 const FOOD_R = 500;                    // 수집 반경(m)
 let FOOD = store.json("dangjik.food", null);       // { at, items }
 const FME = Object.assign({ fav: {}, hide: {}, rate: {}, extra: {} }, store.json("dangjik.foodme", {}));
-const saveFme = () => store.set("dangjik.foodme", JSON.stringify(FME));
+const saveFme = () => { store.set("dangjik.foodme", JSON.stringify(FME)); syncSoon(); };
 const FCATS = ["한식", "고기", "국밥/탕", "면", "회/해산물", "일식", "초밥", "돈까스", "중식", "양식", "분식", "아시안", "패스트푸드", "샐러드", "간식", "술집", "기타"];
 const NOMEAL = { lunch: ["술집", "간식"], dinner: ["간식"] };      // 끼니 추천에서 빼는 종류
 const FEMO = { "한식": "🍚", "고기": "🍖", "국밥/탕": "🍲", "면": "🍜", "회/해산물": "🐟", "일식": "🍱", "초밥": "🍣", "돈까스": "🍛", "중식": "🥟", "양식": "🍝", "분식": "🍢", "아시안": "🌶️", "패스트푸드": "🍔", "샐러드": "🥗", "간식": "🥐", "술집": "🍺", "기타": "🍽️" };
@@ -1397,7 +1528,7 @@ function badWx(ds, hm) {
 }
 /* 내 조건(종류·거리·즐겨찾기): 메뉴 추천·가게 추천·목록에 모두 적용, 저장됨 */
 const FSTATE = (() => { const j = store.json("dangjik.fprefs", {}); return { q: "", cats: new Set(j.cats || []), dist: j.dist || 400, fav: !!j.fav, more: 0 }; })();
-const saveFstate = () => store.set("dangjik.fprefs", JSON.stringify({ cats: [...FSTATE.cats], dist: FSTATE.dist, fav: FSTATE.fav }));
+const saveFstate = () => { store.set("dangjik.fprefs", JSON.stringify({ cats: [...FSTATE.cats], dist: FSTATE.dist, fav: FSTATE.fav })); syncSoon(); };
 /* 메뉴(종류) 추천: 날씨·최근 먹은 것·내 취향 반영 */
 function menuPick(ds, meal) {
   const t = mealTimes(ds, meal), h = wxHour(ds, t.start), k = h ? wmo(h.code).k : "", tp = h ? h.temp : null, wet = h && ((h.pop || 0) >= 50 || k === "rain" || k === "storm" || k === "snow");
@@ -1428,6 +1559,7 @@ function pickPlaces(meal, n, radius, seed, cat) {
     && (cat ? x.cat === cat : !FSTATE.cats.size || FSTATE.cats.has(x.cat)) && (!FSTATE.fav || FME.fav[x.id]));
   let r = seed; const rnd0 = () => (r = (r * 9301 + 49297) % 233280) / 233280;
   const w = cand.map(x => { let k = 1; if (FME.fav[x.id]) k *= 2.5; const rt = FME.rate[x.id]; if (rt && rt.s) k *= [0, .15, .4, 1, 1.8, 2.6][rt.s];
+    const sc = SCORES[x.id]; if (sc && sc.n) k *= .4 + sc.avg / 5 * (sc.n >= 3 ? 1.2 : .9);
     const lv = lastVisit(x.id); if (lv) { const dd = diffDays(ts, lv); k *= dd < 7 ? .1 : dd < 14 ? .4 : 1; } return k; });
   const out = [], used = new Set(), catUsed = {};
   for (let i = 0; i < n && used.size < cand.length; i++) {
@@ -1444,7 +1576,7 @@ function picksFor(ds, meal, n, radius, cat) {
 function reroll(ds, meal) { try { sessionStorage.setItem(`dangjik.pick.${ds}.${meal}`, (Math.random() * 233279 | 0) + 1); } catch (e) {} }
 const stars = (n) => n ? "★".repeat(n) + `<i>${"★".repeat(5 - n)}</i>` : "";
 function placeRow(x, extra) { const rt = FME.rate[x.id];
-  return `<button class="prow" data-place="${x.id}"><span class="pe">${FEMO[x.cat] || "🍽️"}</span><span class="pb"><span class="pn">${esc(x.name)}${FME.fav[x.id] ? " ❤️" : ""}</span><span class="pc">${esc(x.cat)}${x.cn && !x.cn.endsWith(x.cat) ? " · " + esc(x.cn.split(" › ").pop()) : ""}${rt && rt.s ? ` · <span class="pst">${stars(rt.s)}</span>` : ""}</span></span><span class="pd">${fmtDist(x.dist)}<small>도보 ${walkMin(x.dist)}분</small></span>${extra || ""}</button>`; }
+  return `<button class="prow" data-place="${x.id}"><span class="pe">${FEMO[x.cat] || "🍽️"}</span><span class="pb"><span class="pn">${esc(x.name)}${FME.fav[x.id] ? " ❤️" : ""}</span><span class="pc">${esc(x.cat)}${x.cn && !x.cn.endsWith(x.cat) ? " · " + esc(x.cn.split(" › ").pop()) : ""}${SCORES[x.id] ? ` · <span class="pst">★${SCORES[x.id].avg}</span> ${SCORES[x.id].n}명` : ""}${rt && rt.s ? ` · 내 <span class="pst">★${rt.s}</span>` : ""}</span></span><span class="pd">${fmtDist(x.dist)}<small>도보 ${walkMin(x.dist)}분</small></span>${extra || ""}</button>`; }
 function picksBlock(ds, meal, forHome) {
   if (!FOOD) return `<div class="empty" style="padding:8px 0">${S.foodErr ? "음식점을 불러오지 못했어요 · " + esc(S.foodErr) : "주변 음식점을 불러오는 중…"}</div>`;
   const t = mealTimes(ds, meal), bad = badWx(ds, t.start), radius = bad.length ? Math.min(FSTATE.dist, 150) : FSTATE.dist, mp = menuPick(ds, meal);
@@ -1471,7 +1603,7 @@ function renderMeal() {
   if (planned) { const x = planned.place, wx = wxHour(ds, planned.start), bad = badWx(ds, planned.start);
     card.innerHTML = `<div class="h"><b>오늘 ${MEAL_L[meal]}</b><span class="obs">${planned.start}${planned.end ? "–" + planned.end : ""}</span></div>
       ${placeRow({ ...x, dist: x.dist ?? 0 })}${bad.length || wx ? `<div class="mtip">${wx ? `${T(wx.temp)} ${esc(wxT(wx))}` : ""}${bad.length ? ` · ${bad.join("·")} — ${bad.includes("미세먼지") ? "마스크" : "우산"} 챙기세요` : ""}</div>` : ""}
-      <div class="mact"><a class="btn ghost" href="${esc(x.url)}" target="_blank" rel="noopener">카카오맵</a><button class="btn ghost" data-editev="${planned.id}">일정 수정</button></div>`;
+      <div class="mact"><a class="btn" href="${routeUrl(x)}" target="_blank" rel="noopener">🧭 길찾기</a><button class="btn ghost" data-mapev="${planned.id}">🗺 지도</button><button class="btn ghost" data-editev="${planned.id}">수정</button></div>`;
     return; }
   card.innerHTML = `<div class="h"><b>${meal === "lunch" ? "오늘 점심 뭐 먹지?" : "저녁 뭐 먹지?"}</b><span class="obs">${condTxt()}</span></div>${picksBlock(ds, meal, true)}`;
 }
@@ -1489,7 +1621,7 @@ function renderFood() {
   const q = FSTATE.q.trim().toLowerCase();
   const list = FOOD.items.filter(x => x.dist <= FSTATE.dist && (!FSTATE.cats.size || FSTATE.cats.has(x.cat)) && (!FSTATE.fav || FME.fav[x.id])
     && (!q || (x.name + " " + x.cn + " " + x.cat).toLowerCase().includes(q)) && (!FME.hide[x.id] || q));
-  const lim = 40 + FSTATE.more * 40;
+  S.foodList = list; const lim = 40 + FSTATE.more * 40;
   const d = new Date(FOOD.at); $("#foodMeta").textContent = `${list.length}곳 · ${d.getMonth() + 1}/${d.getDate()} 갱신`;
   $("#foodList").innerHTML = list.slice(0, lim).map(x => placeRow(x)).join("") + (list.length > lim ? `<button class="btn ghost" data-fmore="1">더 보기 (${list.length - lim}곳)</button>` : "")
     + (!list.length ? `<div class="empty">조건에 맞는 곳이 없어요</div>` : "") + (Object.keys(FME.hide).length ? `<p class="k-note" style="margin:10px 0 0">숨긴 음식점 ${Object.keys(FME.hide).length}곳은 검색하면 보여요.</p>` : "");
@@ -1497,15 +1629,20 @@ function renderFood() {
 /* 음식점 상세 */
 function openPlace(id) {
   const x = placeById(id); if (!x) return toast("음식점 정보를 찾지 못했어요");
+  setTimeout(() => { loadReviews(id); const m = $("#pMap"); if (m) miniMap(m, x); }, 60);
   const rt = FME.rate[id] || {}, visits = EV.filter(e => e.place && e.place.id === id).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 5);
   sheet(`<div class="grab"></div><h3>${FEMO[x.cat] || "🍽️"} ${esc(x.name)}</h3><p>${esc(x.cn || x.cat)} · ${HOME.name}에서 ${fmtDist(x.dist)} · 걸어서 ${walkMin(x.dist)}분</p>
+    <div class="pmap" id="pMap" data-mapone="${id}" role="button" aria-label="지도 크게 보기"></div>
     ${x.addr ? `<div class="tip">${esc(x.addr)}</div>` : ""}
+    <div class="plact"><a class="btn" href="${routeUrl(x)}" target="_blank" rel="noopener">🧭 길찾기</a><button class="btn ghost" data-mapone="${id}">🗺 지도 크게</button></div>
     <div class="plact"><button class="btn ghost ${FME.fav[id] ? "on" : ""}" data-pfav="${id}">${FME.fav[id] ? "❤️ 저장됨" : "🤍 저장"}</button><a class="btn ghost" href="${esc(x.url)}" target="_blank" rel="noopener">카카오맵</a>${x.phone ? `<a class="btn ghost" href="tel:${esc(x.phone)}">전화</a>` : ""}</div>
     <div class="sec">일정에 넣기</div>
     <div class="quick"><button data-plev="lunch" data-pid="${id}">점심</button><button data-plev="dinner" data-pid="${id}">저녁</button></div>
-    <div class="sec">내 별점 <span class="obs">이 폰에만 저장돼요</span></div>
+    <div class="sec">모두의 후기</div><div id="pRevs"><div class="empty" style="padding:4px 0">불러오는 중…</div></div>
+    <div class="sec">내 별점 ${syncOn() ? `<span class="obs">${esc(SYNC.name)} 이름으로 모두에게 보여요</span>` : `<span class="obs">이 폰에만 · 설정에서 동기화를 켜면 공유돼요</span>`}</div>
     <div class="starin">${[1, 2, 3, 4, 5].map(n => `<button data-pstar="${n}" data-pid="${id}" class="${(rt.s || 0) >= n ? "on" : ""}">★</button>`).join("")}</div>
-    <input class="pmemo" id="pMemo" data-pid="${id}" maxlength="60" placeholder="한 줄 메모 (예: 순두부 맛있음, 12시 전에 가야 함)" value="${esc(rt.t || "")}">
+    <input class="pmemo" id="pMemo" data-pid="${id}" maxlength="60" placeholder="${syncOn() ? "한 줄 후기 (예: 순두부 맛있음, 12시 전에 가야 함)" : "한 줄 메모"}" value="${esc(rt.t || "")}">
+    ${syncOn() && rt.s ? `<button class="link" data-prdel="${id}" style="margin-top:6px">내 후기 지우기</button>` : ""}
     ${visits.length ? `<div class="sec">다녀온 기록</div>${visits.map(e => `<div class="vrow">${e.date.replace(/-/g, ".")} ${MEAL_L[mealOf(e.start || "12:00")]}</div>`).join("")}` : ""}
     <button class="btn danger" data-phide="${id}">${FME.hide[id] ? "숨김 해제" : "이 음식점 추천에서 숨기기"}</button>
     <button class="btn ghost" data-close>닫기</button>`);
@@ -1528,7 +1665,7 @@ async function searchPlaces(q) {
 /* 끼니가 지난 음식점 일정 → 별점 남기기 */
 function rateDue(e) { if (!e.place || FME.rate[e.place.id]) return false; const ts = ymd(today()); if (e.date < ts) return diffDays(ts, e.date) <= 7;
   if (e.date > ts) return false; const n = new Date(); return n.getHours() * 60 + n.getMinutes() >= toMin(e.end || e.start || "13:00"); }
-const evPlace = (e) => e.place ? `<span class="evp">${fmtDist(e.place.dist || 0)}${rateDue(e) ? ` · <span class="ratebtn" data-place="${e.place.id}" role="button">⭐ 별점 남기기</span>` : ""}</span>` : "";
+const evPlace = (e) => e.place ? `<span class="evp">${fmtDist(e.place.dist || 0)} · <span class="ratebtn maplink" data-mapev="${e.id}" role="button">🗺 지도·길찾기</span>${rateDue(e) ? ` · <span class="ratebtn" data-place="${e.place.id}" role="button">⭐ 별점 남기기</span>` : ""}</span>` : "";
 
 /* 고정 근무자 메인: 출퇴근길 날씨 + 이번 주 근무 */
 const lunchOv = (a, b) => Math.max(0, Math.min(b, toMin(LUNCH.end)) - Math.max(a, toMin(LUNCH.start)));
@@ -1791,7 +1928,8 @@ const IDB = {
   async get(k) { const db = await this.open(); return new Promise(res => { const q = db.transaction("kv").objectStore("kv").get(k); q.onsuccess = () => res(q.result); q.onerror = () => res(undefined); }); },
   async set(k, v) { const db = await this.open(); return new Promise(res => { const t = db.transaction("kv", "readwrite"); t.objectStore("kv").put(v, k); t.oncomplete = () => res(true); t.onerror = () => res(false); }); },
 };
-function saveEvents() {
+function saveEvents() { saveEvents0(); syncSoon(); }
+function saveEvents0() {
   store.set("dangjik.events", JSON.stringify(EV));
   store.set("dangjik.events.savedAt", String(Date.now()));
   IDB.set("events", JSON.stringify(EV)).catch(() => {});
@@ -2025,7 +2163,7 @@ let TABS = ["home", "cal", "food", "wx", "duty"];
 function setTab(t) {
   const from = TABS.indexOf(S.tab), to = TABS.indexOf(t), dir = Math.sign(to - from);
   TABS.forEach(k => { const el = $("#tab-" + k); el.classList.toggle("hidden", k !== t); el.style.transform = ""; el.style.opacity = ""; el.style.transition = ""; });
-  S.tab = t; if (t === "food") ensureFood();
+  S.tab = t; if (t === "food") { ensureFood(); loadScores(); }
   document.querySelectorAll("nav.tabs button").forEach(b => b.classList.toggle("on", b.dataset.tab === t));
   window.scrollTo({ top: 0 });
   const el = $("#tab-" + t);
@@ -2124,6 +2262,17 @@ function openMe() {
     <div class="fxgrid">${[["auto","실제 날씨"],["sun","맑음"],["night","밤"],["cloud","구름"],["fog","안개"],["rain","비"],["snow","눈"],["storm","뇌우"],["wind","강풍"],["heat","폭염"],["cold","한파"],["dust","미세먼지"],["spring","벚꽃"],["autumn","단풍"],["xmas","크리스마스"],["newyear","새해"],["winter","겨울"],["off","끄기"]].map(([k,l]) => `<button data-fx="${k}" class="${S.fx === k ? "on" : ""}">${l}</button>`).join("")}</div>
     <p class="k-note" style="margin-top:8px">실제 날씨에선 구름·안개·비·눈·천둥·바람이 실제 값에 따라 섞여서 나와요. 해와 달은 실제 일출·일몰 시각에 맞춰 움직여요. 체감온도가 27° 넘으면 아지랑이가 피고, 3° 아래로 내려가면 화면 가장자리에 성에가 껴요. 미세먼지가 나쁘면 하늘이 뿌옇게 되고, 봄엔 벚꽃, 여름밤엔 반딧불, 가을엔 단풍, 12월엔 크리스마스 전구, 12/31 밤엔 불꽃놀이, 1–2월엔 김서림이 은은하게 더해져요.</p>
     <button class="btn ghost" id="partyBtn">퇴근 효과 미리보기</button>
+    <div class="sec">동기화</div>
+    ${syncOn() ? `<div class="lockbox"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18h10a4 4 0 0 0 .5-7.97A6 6 0 0 0 6 11a3.5 3.5 0 0 0 1 7z"/></svg><span><b>${esc(SYNC.name)}</b> 님 동기화 중${SYNC.at ? ` · ${hm(SYNC.at)}` : ""}</span><button id="syNow">지금 맞추기</button></div>
+       ${S.syncErr ? `<div class="tip" style="margin-top:8px">${esc(S.syncErr)}</div>` : ""}
+       <p class="k-note" style="margin-top:8px">다른 폰에서도 같은 이름·비밀번호로 켜면 일정·설정·메뉴 기록이 똑같이 보여요.</p>
+       <button class="btn ghost" id="syOff">이 기기에서 동기화 끄기</button>`
+    : `<form id="syForm" autocomplete="on">
+        <label class="f"><span>이름</span><input id="syName" name="username" autocomplete="username" maxlength="20" value="${esc(meName() || "")}" placeholder="이름"></label>
+        <label class="f"><span>숫자 비밀번호 (4–8자리)</span><input id="syPin" name="password" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="current-password" placeholder="••••"></label>
+        <button class="btn" type="submit">동기화 켜기</button></form>
+       ${S.syncErr ? `<div class="tip" style="margin-top:8px">${esc(S.syncErr)}</div>` : ""}
+       <p class="k-note" style="margin-top:8px">처음이면 이 이름·비밀번호로 새로 만들고, 이미 있으면 그 일정을 불러와요. 아이콘을 지웠다 다시 깔아도 이름·비밀번호만 넣으면 돌아와요. 일정·설정·메뉴 기록은 NexTime 서버에 저장돼요.</p>`}
     <div class="sec">내 일정 백업 · ${EV.length}개</div>
     <div class="tip" style="margin-bottom:10px">일정은 이 폰 안에만 저장돼요. <b>홈 화면 아이콘을 지우면 일정도 같이 지워지니</b>, 지우기 전에 백업해 두세요. 백업 내용을 메모 앱 등에 붙여 두면 나중에 그대로 복원돼요.</div>
     <div class="f2"><button class="btn ghost" id="bkCopy" style="margin:0">백업 복사</button><button class="btn ghost" id="bkFile" style="margin:0">파일로 저장</button></div>
@@ -2167,26 +2316,39 @@ function saveFixed() {
   if (!name) { $("#fxName").focus(); return toast("이름을 적어 주세요"); }
   if (!a || !b || a >= b) return toast("출근·퇴근 시간을 확인해 주세요");
   S.fixed = { name, start: a, end: b }; store.set("dangjik.fixed", JSON.stringify(S.fixed));
-  S.mode = "fixed"; store.set("dangjik.mode", "fixed");
+  S.mode = "fixed"; store.set("dangjik.mode", "fixed"); syncSoon();
   applyMode(); closeSheet(); renderAll(); toast(`${name} 님 · ${a}–${b} 고정 근무로 볼게요`);
 }
 function setMode(m) {
   if (m === "fixed" && !S.fixed.name) return openFixed();
   S.mode = m; store.set("dangjik.mode", m); applyMode(); detectChanges(); renderAll(); openMe();
 }
-function setMe(n) { S.me = n; store.set("dangjik.me", n); detectChanges(); closeSheet(); renderAll(); toast(`${n} 님 기준으로 볼게요`); }
+function setMe(n) { S.me = n; store.set("dangjik.me", n); syncSoon(); detectChanges(); closeSheet(); renderAll(); toast(`${n} 님 기준으로 볼게요`); }
 
+document.addEventListener("submit", async (e) => {
+  if (e.target.id !== "syForm") return; e.preventDefault();
+  const name = $("#syName").value.trim(), pin = $("#syPin").value.trim();
+  if (!name) return toast("이름을 넣어 주세요"); if (!/^[0-9]{4,8}$/.test(pin)) return toast("숫자 4–8자리로 넣어 주세요");
+  SYNC = { name, pin }; store.set("dangjik.sync", JSON.stringify(SYNC)); toast("서버와 맞추는 중…");
+  const r = await syncNow(true);
+  if (!r || r.error) { const msg = S.syncErr || "연결이 안 돼요"; if (!r) { SYNC = null; store.set("dangjik.sync", null); } openMe(); return toast(msg); }
+  openMe(); toast(r.created ? `${name} 님으로 동기화를 켰어요` : `${name} 님 데이터를 불러왔어요 · 일정 ${(r.events || []).filter(x => !x.deleted).length}개`);
+});
 document.addEventListener("input", (e) => {
   if (e.target.id === "foodQ") { FSTATE.q = e.target.value; FSTATE.more = 0; renderFood(); }
 });
 document.addEventListener("change", (e) => {
-  if (e.target.id === "pMemo") { const id = e.target.dataset.pid; FME.rate[id] = { ...(FME.rate[id] || {}), t: e.target.value.trim(), at: Date.now() }; saveFme(); toast("메모를 저장했어요"); return; }
+  if (e.target.id === "pMemo") { const id = e.target.dataset.pid; FME.rate[id] = { ...(FME.rate[id] || {}), t: e.target.value.trim(), at: Date.now() }; saveFme(); if (FME.rate[id].s) shareReview(id); toast("메모를 저장했어요"); return; }
   if (e.target.id === "meLockChk" && e.target.checked && S.me) { store.set("dangjik.meLock", "1"); toast(`${S.me} 님으로 고정했어요`); return openMe(); }
   if (e.target.id === "bkInput" && e.target.files[0]) e.target.files[0].text().then(importBackup);
 });
 document.addEventListener("click", (e) => {
   if (e.target.id === "sheet") return closeSheet();
-  const t = e.target.closest(".ratebtn, [data-editev], button, [data-open], [data-tab]"); if (!t) return;
+  if (e.target.closest(".mapov")) return;
+  const t = e.target.closest(".ratebtn, #pMap, [data-editev], button, [data-open], [data-tab]"); if (!t) return;
+  if (t.dataset.mapev) { e.stopPropagation(); const ev = EV.find(z => z.id === t.dataset.mapev); if (ev && ev.place) openMap([ev.place], ev.place.id, ev.title); return; }
+  if (t.dataset.mapone) { const id = t.dataset.mapone, x = placeById(id); if (x) openMap([x], id, x.name, () => openPlace(id)); return; }
+  if (t.id === "foodMapBtn") { const l = (S.foodList || []).slice(0, 150); return openMap(l, null, `주변 음식점 · ${condTxt()}`); }
   if (t.dataset.place) { e.stopPropagation(); return openPlace(t.dataset.place); }
   if (t.dataset.reroll) { reroll(ymd(today()), t.dataset.reroll); renderMeal(); return renderFood(); }
   if (t.dataset.rmenu) { rerollMenu(ymd(today()), t.dataset.rmenu); renderMeal(); return renderFood(); }
@@ -2200,7 +2362,8 @@ document.addEventListener("click", (e) => {
   if (t.dataset.pfav) { const id = t.dataset.pfav; FME.fav[id] ? delete FME.fav[id] : (FME.fav[id] = 1); saveFme(); renderFood(); return openPlace(id); }
   if (t.dataset.phide) { const id = t.dataset.phide; FME.hide[id] ? delete FME.hide[id] : (FME.hide[id] = 1); saveFme(); closeSheet(); renderFood(); renderMeal(); return toast(FME.hide[id] ? "추천에서 숨겼어요" : "숨김을 풀었어요"); }
   if (t.dataset.pstar) { const id = t.dataset.pid, n = +t.dataset.pstar; FME.rate[id] = { ...(FME.rate[id] || {}), s: n, at: Date.now() }; saveFme();
-    document.querySelectorAll(`[data-pstar][data-pid="${id}"]`).forEach(b => b.classList.toggle("on", +b.dataset.pstar <= n)); renderFood(); renderMyEvents(); renderSel(); return toast(`별점 ${n}점 저장했어요`); }
+    document.querySelectorAll(`[data-pstar][data-pid="${id}"]`).forEach(b => b.classList.toggle("on", +b.dataset.pstar <= n)); renderFood(); renderMyEvents(); renderSel(); shareReview(id); return toast(syncOn() ? `별점 ${n}점을 남겼어요` : `별점 ${n}점 저장했어요`); }
+  if (t.dataset.prdel) { const id = t.dataset.prdel; delete FME.rate[id]; saveFme(); shareReview(id, true); closeSheet(); renderFood(); return toast("후기를 지웠어요"); }
   if (t.dataset.plev) { const id = t.dataset.pid; closeSheet(); return setTimeout(() => placeEvent(id, t.dataset.plev), 320); }
   if (t.hasAttribute("data-close")) return closeSheet();
   if (t.dataset.open === "start") return openStart();
@@ -2220,7 +2383,7 @@ document.addEventListener("click", (e) => {
   if (t.dataset.afs) { store.set("dangjik.afs", t.dataset.afs); document.querySelectorAll("[data-afs]").forEach(b => b.classList.toggle("on", b === t));
     if (t.dataset.afs === "off" && (document.fullscreenElement || document.webkitFullscreenElement)) try { (document.exitFullscreen || document.webkitExitFullscreen).call(document)?.catch?.(() => {}); } catch (e) {} return; }
   if (t.dataset.dsize) { store.set("dangjik.dsize", t.dataset.dsize); applyDisplay(); document.querySelectorAll("[data-dsize]").forEach(b => b.classList.toggle("on", b === t)); return; }
-  if (t.dataset.fx) { S.fx = t.dataset.fx; store.set("dangjik.fx", S.fx); document.querySelectorAll("[data-fx]").forEach(b => b.classList.toggle("on", b === t)); FX.update(); return renderHero(); }
+  if (t.dataset.fx) { S.fx = t.dataset.fx; store.set("dangjik.fx", S.fx); syncSoon(); document.querySelectorAll("[data-fx]").forEach(b => b.classList.toggle("on", b === t)); FX.update(); return renderHero(); }
   if (t.dataset.date) { S.sel = t.dataset.date; const d = parse(S.sel); if (d.getMonth() !== S.cal.m) S.cal = { y: d.getFullYear(), m: d.getMonth() }; return renderCal(); }
   if (t.dataset.gocal) { S.sel = t.dataset.gocal; const d = parse(S.sel); S.cal = { y: d.getFullYear(), m: d.getMonth() }; setTab("cal"); return renderCal(); }
   if (t.dataset.wxday) return wxGoDay(t.dataset.wxday, t.classList.contains("drow"));
@@ -2238,6 +2401,8 @@ document.addEventListener("click", (e) => {
       try { const f = sessionStorage.getItem("dangjik.tmrFold") === ds; f ? sessionStorage.removeItem("dangjik.tmrFold") : sessionStorage.setItem("dangjik.tmrFold", ds); } catch {}
       return renderTomorrow(); }
     case "partyBtn": closeSheet(); return setTimeout(celebrate, 350);
+    case "syNow": return syncNow().then(() => { openMe(); toast(S.syncErr || "맞췄어요"); });
+    case "syOff": SYNC = null; store.set("dangjik.sync", null); toast("이 기기에서 동기화를 껐어요 · 서버 데이터는 그대로예요"); return openMe();
     case "meUnlock": store.set("dangjik.meLock", null); toast("고정을 해제했어요"); return openMe();
     case "refreshBtn": return refresh(true);
     case "refreshBtn2": closeSheet(); return refresh(true);
@@ -2280,7 +2445,7 @@ document.addEventListener("click", (e) => {
 {
   let x0 = null, y0 = null, t0 = 0, dx = 0, axis = null;
   const cur = () => $("#tab-" + S.tab);
-  const skip = (el) => !$("#sheet").classList.contains("hidden") || el.closest("#calGrid, .hscroll, .wchips, .fchips, .fdist, nav.tabs, input, textarea, select");
+  const skip = (el) => !$("#sheet").classList.contains("hidden") || el.closest(".mapov, #calGrid, .hscroll, .wchips, .fchips, .fdist, nav.tabs, input, textarea, select");
   document.addEventListener("touchstart", e => {
     if (e.touches.length !== 1 || skip(e.target)) { x0 = null; return; }
     x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; t0 = performance.now(); dx = 0; axis = null;
@@ -2776,7 +2941,10 @@ setInterval(() => { if (!document.hidden) refresh(false); }, CFG.INTERVAL_MIN * 
 setInterval(() => { if (!document.hidden) loadWeather(true); }, 5 * 60000);   // 날씨 실시간(5분)
 setInterval(() => { if (!document.hidden) { renderWeather(); renderTomorrow(); renderHero(); renderProg(); renderWeekStrip(); renderCommute(); renderMeal(); checkParty(); } }, 60000);
 document.addEventListener("visibilitychange", () => { if (!document.hidden) setTimeout(checkParty, 800); });
-setTimeout(checkParty, 1500);          // "n분 전" 표시 갱신
+setTimeout(checkParty, 1500);
+setTimeout(() => { syncNow(); loadScores(); }, 1200);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) { syncSoon(500); loadScores(); } });
+setInterval(() => { if (!document.hidden) syncNow(); }, 3 * 60000);          // "n분 전" 표시 갱신
 /* 새 버전 자동 적용: 열 때·다시 볼 때 업데이트 확인 → 새 버전이 활성화되면 한 번 새로고침 */
 if ("serviceWorker" in navigator && location.protocol === "https:") {
   const hadController = !!navigator.serviceWorker.controller; let reloaded = false;
