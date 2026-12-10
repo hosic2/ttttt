@@ -1,12 +1,12 @@
 // 당직표 서비스워커 v34
 // 페이지(index.html)는 항상 네트워크에서 캐시 없이 최신본을 받고, 실패할 때만 저장본으로 오프라인 표시
-const CACHE = "dangjik-v90";
+const CACHE = "dangjik-v91";
 const SHELL = ["./", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png", "icons/apple-touch-icon.png", "icons/logo.svg"];
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL.map(u => new Request(u, { cache: "reload" })))).then(() => self.skipWaiting()));
 });
 self.addEventListener("activate", e => {
-  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
+  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE && k !== "nt-nav").map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });
 self.addEventListener("fetch", e => {
   const req = e.request;
@@ -30,6 +30,16 @@ self.addEventListener("push", e => {
       body: n > 1 ? lines.slice().reverse().join("\n") : (d.body || ""), tag: d.tag, renotify: true, icon: "icons/icon-192.png", badge: "icons/icon-192.png",
       data: { url: d.url || "./", lines, n } });
   }));
+});
+self.addEventListener("message", e => { if (e.data && e.data.clearTag) self.registration.getNotifications().then(ns => ns.forEach(x => { if (x.tag === e.data.clearTag || (e.data.clearTag.endsWith("*") && (x.tag || "").startsWith(e.data.clearTag.slice(0, -1)))) x.close(); })); });
+self.addEventListener("notificationclick", e => {
+  e.notification.close(); const url = new URL((e.notification.data && e.notification.data.url) || "./", self.registration.scope).href;
+  // 앱이 어떤 상태든 이동할 곳을 남겨 두고(앱이 켜지면 읽음), 열려 있으면 바로 알려 줌
+  e.waitUntil(caches.open("nt-nav").then(c => c.put("pending", new Response(JSON.stringify({ url, at: Date.now() })))).then(() =>
+    self.clients.matchAll({ type: "window", includeUncontrolled: true })).then(cs => {
+      for (const c of cs) if (c.url.startsWith(self.registration.scope)) { c.postMessage({ nav: url }); return c.focus(); }
+      return self.clients.openWindow(url);
+    }));
 });
 self.addEventListener("message", e => { if (e.data && e.data.clearTag) self.registration.getNotifications().then(ns => ns.forEach(x => { if (x.tag === e.data.clearTag || (e.data.clearTag.endsWith("*") && (x.tag || "").startsWith(e.data.clearTag.slice(0, -1)))) x.close(); })); });
 self.addEventListener("notificationclick", e => {
