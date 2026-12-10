@@ -602,10 +602,31 @@ header.top.scrolled{padding-top:calc(10px + var(--safe-t))}
 .lockbox span{flex:1}.lockbox b{color:var(--brand)}
 .lockbox button{font-size:12.5px;font-weight:800;padding:6px 12px;border-radius:999px;background:var(--card);color:var(--sub)}
 </style>
+<style>
+/* ===== v34: 화면 모드·크기, 안드로이드 간격 ===== */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+main,header.top,nav.tabs,.sheet,.toast{zoom:var(--z,1)}
+.dline{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.dline>span{width:34px;font-size:13px;font-weight:700;color:var(--sub)}
+.dseg{flex:1;display:flex}.dseg button{flex:1;padding:8px 0;font-size:13px}
+/* 이름·시간이 중간에서 쪼개지지 않게 */
+.wrow .wk{flex-wrap:wrap;row-gap:0}
+.wrow .wk>i,.wrow .wk{white-space:nowrap}
+.wrow .wk em{white-space:nowrap}
+.calbar h2{white-space:nowrap}
+.hero .dd{word-break:keep-all}
+.pill,.tag,.lock{white-space:nowrap}
+/* 안드로이드: 제스처 바와 상단 상태바 여유 */
+.m-and nav.tabs{bottom:calc(14px + var(--safe-b))}
+.m-and main{padding-bottom:calc(122px + var(--safe-b))}
+.m-and header.top{padding-top:calc(12px + var(--safe-t))}
+.m-and .card{padding:14px 16px}
+.m-and .hero .in{padding:16px 18px}
+</style>
 <script>
 {
 /* ================= 설정 ================= */
-const APP_VERSION = "v33";
+const APP_VERSION = "v34";
 const CFG = {
   SOURCE_URL: "https://dangjik.nextrade.co.kr/",
   DEFAULT_ME: "김주호",
@@ -1659,6 +1680,10 @@ function openMe() {
       ? `<div class="lockbox"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><span><b>${esc(S.me)}</b> 님으로 고정됨</span><button id="meUnlock">고정 해제</button></div>`
       : `<div class="names">${names.map(n => `<button data-name="${esc(n)}" class="${n === S.me ? "on" : ""}">${esc(n)}<small>${esc(people[n])}</small></button>`).join("")}</div>
          <label class="chk" style="margin-top:12px"><input type="checkbox" id="meLockChk" ${S.me ? "" : "disabled"}>지금 기준 인물(${esc(S.me || "-")})로 고정</label>`}
+    <div class="sec">화면</div>
+    <div class="dline"><span>모드</span><div class="seg dseg">${[["auto","자동"],["ios","아이폰"],["android","안드로이드"]].map(([k,l]) => `<button data-dmode="${k}" class="${(store.get("dangjik.dmode") || "auto") === k ? "on" : ""}">${l}</button>`).join("")}</div></div>
+    <div class="dline"><span>크기</span><div class="seg dseg">${[["s","작게"],["m","보통"],["l","크게"]].map(([k,l]) => `<button data-dsize="${k}" class="${(store.get("dangjik.dsize") || "m") === k ? "on" : ""}">${l}</button>`).join("")}</div></div>
+    <p class="k-note" style="margin-top:6px">자동은 안드로이드 폰을 알아서 감지해요. 화면이 빽빽하거나 잘리면 크기를 바꿔 보세요.</p>
     <div class="sec">날씨 효과</div>
     <div class="fxgrid">${[["auto","실제 날씨"],["sun","맑음"],["night","밤"],["cloud","구름"],["fog","안개"],["rain","비"],["snow","눈"],["storm","뇌우"],["wind","강풍"],["off","끄기"]].map(([k,l]) => `<button data-fx="${k}" class="${S.fx === k ? "on" : ""}">${l}</button>`).join("")}</div>
     <p class="k-note" style="margin-top:8px">실제 날씨에선 구름·안개·비·눈·천둥·바람이 실제 값에 따라 섞여서 나와요. 해와 달은 실제 일출·일몰 시각에 맞춰 움직여요.</p>
@@ -1699,6 +1724,8 @@ document.addEventListener("click", (e) => {
   if (t.dataset.person) { e.stopPropagation(); return openPerson(t.dataset.person); }
   if (t.dataset.name !== undefined) { if (store.get("dangjik.meLock") === "1") { toast("기준 인물이 고정돼 있어요 · 설정에서 해제"); return; } return setMe(t.dataset.name); }
   if (t.dataset.mode) { S.calMode = t.dataset.mode; store.set("dangjik.calMode", S.calMode); return renderCal(); }
+  if (t.dataset.dmode) { store.set("dangjik.dmode", t.dataset.dmode); applyDisplay(); document.querySelectorAll("[data-dmode]").forEach(b => b.classList.toggle("on", b === t)); return; }
+  if (t.dataset.dsize) { store.set("dangjik.dsize", t.dataset.dsize); applyDisplay(); document.querySelectorAll("[data-dsize]").forEach(b => b.classList.toggle("on", b === t)); return; }
   if (t.dataset.fx) { S.fx = t.dataset.fx; store.set("dangjik.fx", S.fx); document.querySelectorAll("[data-fx]").forEach(b => b.classList.toggle("on", b === t)); FX.update(); return renderHero(); }
   if (t.dataset.date) { S.sel = t.dataset.date; const d = parse(S.sel); if (d.getMonth() !== S.cal.m) S.cal = { y: d.getFullYear(), m: d.getMonth() }; return renderCal(); }
   if (t.dataset.gocal) { S.sel = t.dataset.gocal; const d = parse(S.sel); S.cal = { y: d.getFullYear(), m: d.getMonth() }; setTab("cal"); return renderCal(); }
@@ -2012,6 +2039,14 @@ const FX = (() => {
   return { update };
 })();
 
+/* 화면 모드/크기: 안드로이드는 조금 촘촘하게, 크기는 전체 배율 */
+function applyDisplay() {
+  const m = store.get("dangjik.dmode") || "auto", sz = store.get("dangjik.dsize") || "m";
+  const and = m === "android" || (m === "auto" && /Android/i.test(navigator.userAgent));
+  const z = (and ? .93 : 1) * ({ s: .9, m: 1, l: 1.08 }[sz] || 1);
+  const r = document.documentElement; r.classList.toggle("m-and", and); r.style.setProperty("--z", z.toFixed(3));
+  requestAnimationFrame(() => { const hd = document.querySelector("header.top"); if (hd) r.style.setProperty("--hh", hd.offsetHeight + "px"); });
+}
 /* 스크롤하면 상단바에 유리 배경 */
 { const hd = document.querySelector("header.top"), on = () => hd.classList.toggle("scrolled", window.scrollY > 6 || document.body.style.position === "fixed");
   addEventListener("scroll", on, { passive: true }); on(); }
@@ -2042,6 +2077,7 @@ if ("serviceWorker" in navigator && location.protocol === "https:") {
 }
 
 loadCache();
+applyDisplay();
 renderAll();
 try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch {}
 recoverEvents();
