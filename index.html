@@ -809,10 +809,9 @@ html,body{overscroll-behavior-y:none}
 <script>
 {
 /* ================= 설정 ================= */
-const APP_VERSION = "v57";
+const APP_VERSION = "v58";
 const CFG = {
   SOURCE_URL: "https://dangjik.nextrade.co.kr/",
-  DEFAULT_ME: "김주호",
   AUTO_REFRESH_MIN: 5,   // 앱이 다시 보일 때 이 시간이 지났으면 재조회
   INTERVAL_MIN: 30,      // 켜져 있는 동안 주기 갱신
   PLACE: "여의도", LAT: 37.5219, LON: 126.9245,
@@ -899,7 +898,7 @@ let WX = store.json("dangjik.wx", null);
 let EV = store.json("dangjik.events", []);
 const now0 = new Date();
 const S = {
-  me: store.get("dangjik.me") ?? CFG.DEFAULT_ME,
+  me: store.get("dangjik.me") ?? "",          // 처음 쓰는 사람은 비어 있고, 시작 화면에서 이름을 받음
   tab: "home", dayOff: 0,
   cal: { y: now0.getFullYear(), m: now0.getMonth() },
   stat: { y: now0.getFullYear(), m: now0.getMonth() },
