@@ -646,6 +646,13 @@ html,body{overscroll-behavior-y:none}
 .wsd em{font-style:normal;font-size:10.5px;font-weight:800;color:var(--sub);white-space:nowrap}
 .wsd.normal i{background:var(--brand)}.wsd.half i{background:#f59e0b}.wsd.vac i{background:#10b981}.wsd.extra i{background:#6366f1}
 .wsd.vac em{color:#10b981}.wsd.half em{color:#d97706}.wsd.extra em{color:#6366f1}
+.wsd.dawn i{background:var(--dawn)}.wsd.night i{background:var(--night)}
+.wsd.dawn{background:var(--dawn-bg)}.wsd.night{background:var(--night-bg)}.wsd.dawn em{color:var(--dawn-ink)}.wsd.night em{color:var(--night-ink)}
+.wsd.today.dawn{background:var(--dawn);box-shadow:0 6px 16px -6px var(--dawn)}.wsd.today.night{background:var(--night);box-shadow:0 6px 16px -6px var(--night)}
+.cm-dawn .cm.warn,.cm-night .cm.warn{box-shadow:inset 0 0 0 1.5px var(--brand)}
+.cm-dawn .cm{background:var(--dawn-bg)}.cm-night .cm{background:var(--night-bg)}
+#cmCard .h .pill{font-size:11.5px;vertical-align:2px;margin-left:4px}
+#weekCard{display:none!important}
 .wsd.sun b{color:var(--sun)}.wsd.sat b{color:var(--sat)}
 .wsd.past{opacity:.5}
 .wsd.today{background:var(--brand);box-shadow:0 6px 16px -6px var(--brand)}.wsd.today *{color:#fff!important}.wsd.today i{background:#fff}
@@ -664,7 +671,7 @@ html,body{overscroll-behavior-y:none}
 <script>
 {
 /* ================= 설정 ================= */
-const APP_VERSION = "v40";
+const APP_VERSION = "v41";
 const CFG = {
   SOURCE_URL: "https://dangjik.nextrade.co.kr/",
   DEFAULT_ME: "김주호",
@@ -1048,7 +1055,7 @@ function renderHero() {
       return `<div class="prog"><span>근무 중 · 퇴근까지 <b>${dur(b - m)}</b><em>${Math.round(pr * 100)}%</em></span><i><b style="width:${(pr * 100).toFixed(1)}%;background:linear-gradient(90deg,hsl(${Math.min(360, hue + 20)} 90% 62%),hsl(${hue} 90% 60%));box-shadow:0 0 10px hsl(${hue} 90% 60% / .7)"></b></i></div>`; }
     return `<div class="prog"><span>오늘 근무 끝 · 수고했어요</span></div>`; };
   const advice = (date, st, en) => {
-    if (FIXED()) return date === ts ? `<div class="when">오늘 ${st}–${en} · 점심 ${LUNCH.start}–${LUNCH.end}</div>` : "";
+    return date === ts ? `<div class="when">오늘 ${st}–${en}${lunchOv(toMin(st), toMin(en)) ? ` · 점심 ${LUNCH.start}–${LUNCH.end}` : ""}</div>` : "";   // 날씨 팁은 출퇴근길 카드로
     if (!WX || !WX.hourly) return "";
     const hs = [], eh = +en.slice(0, 2) < +st.slice(0, 2) ? 23 : +en.slice(0, 2); for (let h = +st.slice(0, 2); h <= eh; h++) { const x = WX.hourly[`${date}T${pad(h)}`]; if (x) hs.push(x); }
     if (!hs.length) return "";
@@ -1230,7 +1237,7 @@ const fmtH = (m) => { const h = m / 60; return `${Number.isInteger(h) ? h : h.to
 function renderCommute() {
   const card = $("#cmCard"); if (!card) return;
   const hide = () => card.classList.add("hidden");
-  if (!FIXED() || !meName() || !DUTY.days.length || !WX || !WX.hourly) return hide();
+  if (!meName() || !DUTY.days.length || !WX || !WX.hourly) return hide();
   const now = new Date(), t0 = today(); let d = t0, w = workOn(t0), i = 0;
   if (!w || now >= wEnd(t0, w)) { const nx = nextWorkAfter(t0); if (!nx) return hide(); ({ d, w, i } = nx); }
   const ds = ymd(d), lbl = i === 0 ? "오늘" : i === 1 ? "내일" : i === 2 ? "모레" : DOW[d.getDay()] + "요일";
@@ -1240,20 +1247,22 @@ function renderCommute() {
     const tip = kk === "snow" ? "눈 · 미끄럼 주의" : pop >= 50 ? `우산 챙기기 · ${pop}%` : h.temp <= -5 ? "한파 · 단단히" : h.temp <= 0 ? "영하 · 따뜻하게" : h.temp >= 30 ? "더위 조심" : pop >= 30 ? `비 소식 ${pop}%` : "걷기 좋아요";
     return `<div class="cm ${past ? "past" : ""} ${pop >= 50 || kk === "snow" ? "warn" : ""}"><span class="cmk">${k} ${hm}${past ? " · 지남" : ""}</span><div class="cmv">${wxIcon(kk, isDay)}<b>${T(h.temp)}</b><span class="cms">${esc(wxT(h))}</span></div><span class="cmt">${tip}</span></div>`; };
   card.classList.remove("hidden");
-  card.innerHTML = `<div class="h"><b>${lbl} 출퇴근길</b><button class="link" data-tab="wx">날씨</button></div><div class="cmrow">${cell("출근", w.start)}${cell("퇴근", w.end)}</div>`;
+  card.className = "card" + (w.duty ? " cm-" + w.duty : "");
+  card.innerHTML = `<div class="h"><b>${lbl} 출퇴근길${w.duty ? ` <span class="pill ${w.duty}">${w.duty === "dawn" ? "아침 당번" : "야간 당번"}</span>` : ""}</b><button class="link" data-tab="wx">날씨</button></div><div class="cmrow">${cell("출근", w.start)}${cell("퇴근", w.end)}</div>`;
 }
 function renderWeekStrip() {
   const card = $("#wkCard"); if (!card) return;
-  if (!FIXED() || !meName() || !DUTY.days.length) { card.classList.add("hidden"); return; }
+  if (!meName() || !DUTY.days.length) { card.classList.add("hidden"); return; }
+  let workingNow = false;
   const t0 = today(), ts = ymd(t0), now = new Date(), mon = new Date(t0); mon.setDate(t0.getDate() - (t0.getDay() + 6) % 7);
   let cells = "", tot = 0, done = 0, days = 0, left = 0, ext = 0;
   for (let k = 0; k < 7; k++) {
     const d = new Date(mon); d.setDate(mon.getDate() + k); const ds = ymd(d), w = workOn(d), hol = holMap[ds], m = workMin(w);
-    const kind = !w ? (offReason(d) === "휴가" ? "vac" : "off") : w.extraOnly ? "extra" : w.half ? "half" : "normal";
+    const kind = !w ? (offReason(d) === "휴가" ? "vac" : "off") : w.duty ? w.duty : w.extraOnly ? "extra" : w.half ? "half" : "normal";
     if (w) { days++; tot += m; ext += Math.max(0, m - workMin(baseWorkOn(d)));
       const s0 = at(d, w.start), e0 = wEnd(d, w);
-      if (now >= e0) done += m; else { left++; if (now > s0) done += m * (now - s0) / (e0 - s0); } }
-    const tag = !w ? (kind === "vac" ? "휴가" : hol ? "공휴일" : "휴무") : w.extraOnly ? "추가" : w.half ? "반차" : w.extra ? "+추가" : fmtH(m).replace("시간", "h");
+      if (now >= e0) done += m; else if (now >= s0) { workingNow = true; done += m * (now - s0) / (e0 - s0); } else left++; }   // 근무 중인 날은 남은 일수에서 뺌
+    const tag = !w ? (kind === "vac" ? "휴가" : hol ? "공휴일" : "휴무") : w.duty ? (w.duty === "dawn" ? "아침" : "야간") + (w.half ? "·반차" : w.extra ? "+" : "") : w.extraOnly ? "추가" : w.half ? "반차" : w.extra ? "+추가" : fmtH(m).replace("시간", "h");
     cells += `<button class="wsd ${kind} ${ds === ts ? "today" : ""} ${ds < ts ? "past" : ""} ${d.getDay() === 0 || hol ? "sun" : d.getDay() === 6 ? "sat" : ""}" data-gocal="${ds}"><small>${DOW[d.getDay()]}</small><b>${d.getDate()}</b><i></i><em>${tag}</em></button>`;
   }
   const sun = new Date(mon); sun.setDate(mon.getDate() + 6), pr = tot ? Math.min(100, done / tot * 100) : 0;
@@ -1261,7 +1270,7 @@ function renderWeekStrip() {
   card.innerHTML = `<div class="h"><b>이번 주</b><span class="obs">${mon.getMonth() + 1}/${mon.getDate()} – ${sun.getMonth() + 1}/${sun.getDate()}</span></div>
     <div class="wstrip">${cells}</div>
     <i class="wbar"><b style="width:${pr.toFixed(1)}%"></b></i>
-    <div class="wsum"><span>근무 <b>${days}일</b> · ${fmtH(Math.round(tot))}${ext ? ` <em>(추가 ${fmtH(ext)})</em>` : ""}</span><span>${left ? `남은 근무 <b>${left}일</b>` : days ? "<b>이번 주 근무 끝</b>" : "이번 주는 쉬어요"}</span></div>`;
+    <div class="wsum"><span>근무 <b>${days}일</b> · ${fmtH(Math.round(tot))}${ext ? ` <em>(추가 ${fmtH(ext)})</em>` : ""}</span><span>${left ? `${workingNow ? "오늘 빼고 " : ""}남은 근무 <b>${left}일</b>` : workingNow ? "<b>오늘이 이번 주 마지막 근무</b>" : days ? "<b>이번 주 근무 끝</b>" : "이번 주는 쉬어요"}</span></div>`;
 }
 function renderMyEvents() {
   const card = $("#evCard"); const t0 = today(), t1 = new Date(t0); t1.setDate(t0.getDate() + 1);
