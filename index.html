@@ -925,14 +925,32 @@ nav.tabs button{min-width:0}
 .ppl{display:flex;flex-wrap:wrap;gap:6px}.pchip{display:inline-flex;align-items:center;gap:5px;padding:4px 6px 4px 4px;border-radius:999px;background:var(--card-2);font-size:13.5px;font-weight:700}.pchip button{font-size:12px;color:var(--sub);padding:0 4px}
 .ppick{position:fixed;inset:0;z-index:60;background:rgba(10,12,25,.35);display:flex;align-items:center;justify-content:center;padding:20px}
 .pp-in{width:min(380px,100%);max-height:80%;display:flex;flex-direction:column;background:var(--card);border-radius:22px;padding:16px;box-shadow:0 20px 50px rgba(0,0,0,.3)}
-.pp-list{overflow-y:auto;margin:8px 0;min-height:60px}.pp-row{display:flex;align-items:center;gap:10px;width:100%;padding:8px 4px;border-bottom:1px solid var(--line);text-align:left;font-size:15px}.pp-row>span:not(.pav){flex:1;min-width:0}.pp-row .pav{flex:none}.pp-row i{font-style:normal;color:var(--brand);font-weight:900}.pp-row.on{background:var(--brand-soft);border-radius:10px}
+.pp-list{overflow-y:auto;margin:8px 0;min-height:60px}.pp-row{display:flex;align-items:center;gap:10px;width:100%;padding:8px 4px;border-bottom:1px solid var(--line);text-align:left;font-size:15px}.pp-row>span:not(.pav){flex:1;min-width:0}.pp-row input[type=checkbox]{width:18px;height:18px;accent-color:var(--brand)}.pp-row .pav{flex:none}.pp-row i{font-style:normal;color:var(--brand);font-weight:900}.pp-row.on{background:var(--brand-soft);border-radius:10px}
 .hosttag{font-style:normal;font-size:11px;font-weight:800;color:#fff;background:var(--brand);padding:1px 6px;border-radius:999px}.link.danger{color:#e4002b}
 .ch-h>div{flex:1;min-width:0}.ch-act{display:flex;gap:6px;flex-shrink:0}
+/* v96 투표 · 정산 · 읽음 · 공지 */
+.sheet.chatmode{height:min(90dvh,780px);display:flex;flex-direction:column;overflow:hidden}.sheet.chatmode .ch-list{flex:1;height:auto;min-height:140px}.sheet.chatmode .ch-panel.open{max-height:34%}
+.ch-tools{display:flex;gap:6px;margin:4px 0 6px}.ch-tools button{flex:1;padding:8px 0;border-radius:12px;background:var(--card-2);font-size:13px;font-weight:800;color:var(--sub)}.ch-tools button.on{background:var(--brand-soft);color:var(--brand)}
+.ch-panel{max-height:0;overflow:hidden;transition:max-height .25s}.ch-panel.open{max-height:42vh;overflow-y:auto;margin-bottom:8px;padding:8px;border-radius:14px;background:var(--card-2)}
+.vt{display:flex;align-items:center;gap:6px;margin:4px 0}.vt-b{flex:1;position:relative;display:flex;align-items:center;gap:6px;padding:9px 10px;border-radius:12px;background:var(--card);overflow:hidden;text-align:left;min-width:0}
+.vt-bar{position:absolute;left:0;top:0;bottom:0;background:var(--brand-soft);transition:width .3s}.vt-t{position:relative;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:14px}.vt-t small{color:var(--sub);margin-left:4px;font-size:11.5px}
+.vt-n{position:relative;font-weight:900;font-size:13px;color:var(--brand)}.vt.on .vt-b{box-shadow:inset 0 0 0 2px var(--brand)}.vt .avs .pav{margin-left:-6px}.vt .avs .pav:first-child{margin-left:0}
+.ch-pa{display:flex;gap:6px;margin-top:6px}.ch-pa .btn{flex:1;margin:0;padding:9px 0;font-size:13.5px}
+.py{background:var(--card);border-radius:12px;padding:8px 10px;margin-bottom:6px}.py-h{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.py-h b{font-size:14px}.py-h span{color:var(--sub);font-size:12px;flex:1}
+.py-r{display:flex;align-items:center;gap:8px;padding:5px 0;font-size:14px}.py-r>span:not(.pav){flex:1;min-width:0}.py-r .pav{flex:none}.py-r b{font-size:13.5px}.py-r em{font-style:normal;font-size:12px;color:var(--sub);min-width:56px;text-align:center}.py-r.ok b{color:var(--sub);text-decoration:line-through}
+.py-c{min-width:64px;padding:5px 8px;border-radius:999px;background:var(--brand);color:#fff;font-size:12px;font-weight:800}.py-c.on{background:var(--card-2);color:var(--sub)}
+.py-in{width:96px;border:1px solid var(--line);border-radius:10px;padding:6px 8px;font:inherit;background:var(--card-2);color:var(--ink)}
+.ch-sys{text-align:center;font-size:12px;color:var(--sub);margin:8px 16px;padding:4px 10px;border-radius:999px;background:rgba(0,0,0,.05)}
+.ch-mark{display:flex;align-items:center;gap:8px;margin:10px 8px;font-size:11.5px;font-weight:800;color:var(--brand)}.ch-mark:before,.ch-mark:after{content:"";flex:1;height:1px;background:var(--brand);opacity:.4}
+.ch-m small{display:flex;flex-direction:column;align-items:flex-end}.ch-m:not(.me) small{align-items:flex-start}.ch-un{font-style:normal;color:#eab308;font-weight:900;font-size:11px}
+.unb{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:#fff;color:var(--brand);font-size:12px;font-weight:900;margin-left:2px}
+.post.pinned{box-shadow:inset 0 0 0 1.5px var(--brand)}.pin-tag{font-size:12px;font-weight:900;color:var(--brand);margin-bottom:6px}
+.po-f{display:flex;gap:14px;align-items:center}.po-like{font-size:13px;font-weight:800;color:var(--sub);padding:4px 0}.po-like.on{color:var(--brand)}
 </style>
 <script>
 {
 /* ================= 설정 ================= */
-const APP_VERSION = "v95";
+const APP_VERSION = "v96";
 const CFG = {
   SOURCE_URL: "https://dangjik.nextrade.co.kr/",
   AUTO_REFRESH_MIN: 5,   // 앱이 다시 보일 때 이 시간이 지났으면 재조회
@@ -1906,7 +1924,7 @@ const meetPast = (m) => { const ds = ymd(today()); if (m.day !== ds) return m.da
 async function loadMeets(force) {
   if (!syncOn() || meetBusy || (!force && Date.now() - meetAt < 4000)) return; meetBusy = true;
   const r = await sx("nt_meet_list", null, !force); meetBusy = false; if (!r) return; meetAt = Date.now();
-  MEETS = r; store.set("dangjik.meets", JSON.stringify(MEETS)); syncMeetCal(); needAv([...new Set(MEETS.flatMap(m => m.joins.concat(m.host)))]); renderMeets(); badges(); }
+  MEETS = r; store.set("dangjik.meets", JSON.stringify(MEETS)); syncMeetCal(); refreshChatHead(); needAv([...new Set(MEETS.flatMap(m => m.joins.concat(m.host)))]); renderMeets(); badges(); }
 function meetRow(m) {
   const me = syncOn() && SYNC.name, inn = m.joins.includes(me), host = m.host === me, full = m.cap && m.joins.length >= m.cap, past = meetPast(m);
   return `<div class="meet ${inn ? "in" : ""} ${past ? "past" : ""}">
@@ -1914,7 +1932,7 @@ function meetRow(m) {
     ${m.title && inn ? `<div class="mt-room">💬 ${esc(m.title)}</div>` : ""}${m.memo ? `<div class="mt-memo">“${esc(m.memo)}”</div>` : ""}
     <div class="mt-who"><span class="avs">${m.joins.slice(0, 7).map(n => avatarHTML(n, 26)).join("")}</span><span class="mt-n">${m.joins.map(n => n === m.host ? `<b>${esc(n)}</b>` : esc(n)).join(", ")} <em>${m.joins.length}${m.cap ? "/" + m.cap : ""}명</em></span></div>
     ${past && !inn ? "" : `<div class="mt-a">${past ? "" : host ? `<button class="btn ghost" data-mtdel="${m.id}">모집 삭제</button>` : inn ? `<button class="btn ghost" data-mtjoin="${m.id}" data-v="0">참여 취소</button>` : `<button class="btn" data-mtjoin="${m.id}" data-v="1" ${full ? "disabled" : ""}>${full ? "마감" : "🙋 나도 갈래"}</button>`}
-      ${inn ? `<button class="btn ${chatUnread(m) ? "" : "ghost"}" data-mtchat="${m.id}">💬 채팅${m.chat_n ? " " + m.chat_n : ""}${chatUnread(m) ? " · 새 메시지" : ""}</button>` : ""}</div>`}</div>`; }
+      ${inn ? `<button class="btn ${chatUnread(m) ? "" : "ghost"}" data-mtchat="${m.id}">💬 채팅${unreadN(m) ? ` <span class="unb">${unreadN(m) > 99 ? "99+" : unreadN(m)}</span>` : m.chat_n ? " " + m.chat_n : ""}</button>` : ""}</div>`}</div>`; }
 function renderMeets() {
   const card = $("#meetCard"); if (!card) return;
   if (!syncOn()) { card.innerHTML = `<div class="h"><b>👥 같이 먹을 사람</b></div><p class="k-note" style="margin:0 0 10px">동기화를 켜면 오늘 같이 먹을 사람을 모집하고, 다른 사람 약속에 참여할 수 있어요.</p><button class="btn ghost" data-opensync="1">동기화 켜기</button>`; return; }
@@ -1995,39 +2013,116 @@ const defRoom = (ds, k) => { const d = parse(ds); return `${d.getMonth() + 1}/${
 const roomName = (m) => m.title || defRoom(m.day, MK[m.hm] ? m.hm : meetKind(m.hm));
 const clearNoti = (tag) => { try { navigator.serviceWorker.ready.then(r => r.active && r.active.postMessage({ clearTag: tag })); } catch (e) {} };
 let CHATSEEN = store.json("dangjik.chatSeen", {});
-const chatUnread = (m) => m.last_chat && m.last_chat > (CHATSEEN[m.id] || 0) && syncOn() && m.joins.includes(SYNC.name);
-let CHAT = null;          // { id, msgs, last, t }
+const unreadN = (m) => !(syncOn() && m.joins.includes(SYNC.name)) ? 0 : m.unread != null ? (CHATSEEN[m.id] >= m.last_chat ? 0 : +m.unread) : (m.last_chat && m.last_chat > (CHATSEEN[m.id] || 0) ? 1 : 0);
+const chatUnread = (m) => unreadN(m) > 0;
+let CHAT = null;          // { id, msgs, last, t, reads, votes, pays, panel, mark, v2 }
 function openChat(id) {
   const m = MEETS.find(x => x.id == id); if (!m) return toast("약속을 찾지 못했어요");
   if (!m.joins.includes(SYNC.name)) return toast("참여한 사람만 채팅할 수 있어요");
-  CHAT = { id: m.id, msgs: [], last: 0, t: 0, seq: sheetSeq + 1 };
+  CHAT = { id: m.id, msgs: [], last: 0, t: 0, reads: {}, votes: [], pays: [], panel: m.place_id === "tbd" ? "vote" : "", mark: null, v2: true, sentRead: 0 };
   clearNoti("meet-" + m.id);
-  sheet(`<div class="grab"></div><div class="ch-h"><span class="mt-e">${esc(m.emo || "🍽️")}</span><div><b id="chTitle">${esc(roomName(m))}</b><small>${m.place_id === "tbd" ? "가게 미정" : esc(m.place_name)} · ${meetDayLbl(m.day)} ${meetLbl(m)} · ${m.joins.length}명</small></div><span class="ch-act"><button class="link" data-members="${m.id}">👥 ${m.joins.length}</button>${m.host === SYNC.name ? `<button class="link" data-chname="${m.id}">✏️</button>` : ""}</span></div>
+  sheet(`<div class="grab"></div><div class="ch-h"><span class="mt-e">${esc(m.emo || "🍽️")}</span><div><b id="chTitle">${esc(roomName(m))}</b><small id="chSub">${m.place_id === "tbd" ? "가게 미정" : esc(m.place_name)} · ${meetDayLbl(m.day)} ${meetLbl(m)} · ${m.joins.length}명</small></div><span class="ch-act"><button class="link" data-members="${m.id}">👥 ${m.joins.length}</button>${m.host === SYNC.name ? `<button class="link" data-chname="${m.id}">✏️</button>` : ""}</span></div>
+    <div class="ch-tools"><button data-chpanel="vote" id="chTV">🗳 가게 투표</button><button data-chpanel="pay" id="chTP">💸 정산</button></div>
+    <div class="ch-panel" id="chPanel"></div>
     <div class="ch-list" id="chList"><div class="empty">불러오는 중…</div></div>
     <div class="ch-in"><textarea id="chIn" rows="1" maxlength="500" placeholder="메시지"></textarea><button class="btn" id="chGo" aria-label="보내기">↑</button></div>
     ${pushState() === "off" ? `<button class="link ch-push" data-pushon="1">🔔 이 폰에서 새 메시지 알림 받기</button>` : ""}`);
+  $("#sheetBody").classList.add("chatmode");
   const inp = $("#chIn"); inp.addEventListener("input", () => { inp.style.height = "auto"; inp.style.height = Math.min(110, inp.scrollHeight) + "px"; });
   inp.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); $("#chGo").click(); } });
   $("#chGo").addEventListener("click", sendChat);
   pullChat(true); }
 async function pullChat(first) {
   if (!CHAT || !$("#chList")) { CHAT = null; return; }
-  clearTimeout(CHAT.t);
-  let r = null; try { r = await rpc("nt_chat_list", { p_name: SYNC.name, p_pin: SYNC.pin, p_meet: CHAT.id, p_after: CHAT.last }); } catch (e) {}
+  clearTimeout(CHAT.t); const C = CHAT;
+  let r = null;
+  try { if (C.v2) { r = await rpc("nt_room", { p_name: SYNC.name, p_pin: SYNC.pin, p_meet: C.id, p_after: C.last }); }
+    else { const a = await rpc("nt_chat_list", { p_name: SYNC.name, p_pin: SYNC.pin, p_meet: C.id, p_after: C.last }); r = a && a.error ? a : { msgs: a }; } }
+  catch (e) { if (C.v2 && /404/.test(e.message)) { C.v2 = false; return pullChat(first); } }   // 서버 SQL(v96) 전이면 예전 방식
   if (r && r.error === "not_in") { CHAT = null; closeSheet(); toast("이 모임에서 나가게 됐어요"); return loadMeets(true); }
   if (r && r.error) r = null;
-  if (!CHAT || !$("#chList")) { CHAT = null; return; }
-  if (r && r.length) { CHAT.msgs = CHAT.msgs.concat(r); CHAT.last = r[r.length - 1].id; needAv([...new Set(r.map(x => x.author))]); drawChat(); }
-  else if (first) drawChat();
-  CHATSEEN[CHAT.id] = Math.max(CHATSEEN[CHAT.id] || 0, CHAT.last); store.set("dangjik.chatSeen", JSON.stringify(CHATSEEN));
-  CHAT.t = setTimeout(() => pullChat(), document.hidden ? 8000 : 2500); }
+  if (CHAT !== C || !$("#chList")) { if (CHAT === C) CHAT = null; return; }
+  let redraw = !!first;
+  if (r) {
+    if (first && r.reads && C.mark == null) C.mark = r.reads[SYNC.name] || 0;
+    if (r.reads && JSON.stringify(r.reads) !== JSON.stringify(C.reads)) { C.reads = r.reads; redraw = true; }
+    if (r.votes && JSON.stringify(r.votes) !== JSON.stringify(C.votes)) { C.votes = r.votes; drawPanel(); }
+    if (r.pays && JSON.stringify(r.pays) !== JSON.stringify(C.pays)) { C.pays = r.pays; drawPanel(); }
+    if (r.msgs && r.msgs.length) { C.msgs = C.msgs.concat(r.msgs); C.last = r.msgs[r.msgs.length - 1].id; needAv([...new Set(r.msgs.map(x => x.author))]); redraw = true;
+      if (r.msgs.some(x => x.author === "__sys" && /확정/.test(x.body))) loadMeets(true); } }
+  if (first) drawPanel();
+  if (redraw) drawChat();
+  CHATSEEN[C.id] = Math.max(CHATSEEN[C.id] || 0, C.last); store.set("dangjik.chatSeen", JSON.stringify(CHATSEEN));
+  const mm = MEETS.find(x => x.id == C.id); if (mm) mm.unread = 0; badges();
+  if (C.v2 && C.last > C.sentRead && !document.hidden) { C.sentRead = C.last; sx("nt_chat_read", { p_meet: C.id, p_last: C.last }, true); }
+  C.t = setTimeout(() => pullChat(), document.hidden ? 8000 : 2500); }
 function drawChat() {
   const el = $("#chList"); if (!el || !CHAT) return; const me = SYNC.name, near = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
+  const m = MEETS.find(x => x.id == CHAT.id), people = m ? m.joins : [], firstNew = CHAT.mark ? (CHAT.msgs.find(c => c.id > CHAT.mark && c.author !== me && c.author !== "__sys") || {}).id : 0;
+  const unreadOf = (c) => CHAT.v2 ? people.filter(n => n !== c.author && (CHAT.reads[n] || 0) < c.id && !(n === me)).length : 0;
   let prev = null, prevDay = "";
-  el.innerHTML = CHAT.msgs.length ? CHAT.msgs.map(c => { const d = new Date(c.created_at), day = d.toLocaleDateString("ko-KR", { month: "long", day: "numeric", weekday: "short" }), mine = c.author === me, cont = prev === c.author && prevDay === day;
-    const h = `${day !== prevDay ? `<div class="ch-day">${day}</div>` : ""}<div class="ch-m ${mine ? "me" : ""} ${cont ? "cont" : ""}">${mine ? "" : cont ? `<span class="ch-sp"></span>` : avatarHTML(c.author, 30)}<div>${!mine && !cont ? `<b>${esc(c.author)}</b>` : ""}<p>${esc(c.body)}</p></div><small>${d.toLocaleTimeString("ko-KR", { hour: "numeric", minute: "2-digit" })}</small></div>`;
-    prev = c.author; prevDay = day; return h; }).join("") : `<div class="empty">첫 메시지를 남겨 보세요 · 참여한 사람끼리만 보여요</div>`;
-  if (near || el.dataset.first !== "1") { el.scrollTop = el.scrollHeight; el.dataset.first = "1"; } }
+  el.innerHTML = CHAT.msgs.length ? CHAT.msgs.map(c => { const d = new Date(c.created_at), day = d.toLocaleDateString("ko-KR", { month: "long", day: "numeric", weekday: "short" }), mine = c.author === me, sys = c.author === "__sys", cont = !sys && prev === c.author && prevDay === day;
+    const mark = c.id === firstNew ? `<div class="ch-mark">여기까지 읽었어요</div>` : "", dayH = day !== prevDay ? `<div class="ch-day">${day}</div>` : "";
+    prev = c.author; prevDay = day;
+    if (sys) return `${dayH}${mark}<div class="ch-sys">${esc(c.body)}</div>`;
+    const un = unreadOf(c);
+    return `${dayH}${mark}<div class="ch-m ${mine ? "me" : ""} ${cont ? "cont" : ""}">${mine ? "" : cont ? `<span class="ch-sp"></span>` : avatarHTML(c.author, 30)}<div>${!mine && !cont ? `<b>${esc(c.author)}</b>` : ""}<p>${esc(c.body)}</p></div><small>${un ? `<em class="ch-un">${un}</em>` : ""}${d.toLocaleTimeString("ko-KR", { hour: "numeric", minute: "2-digit" })}</small></div>`; }).join("")
+    : `<div class="empty">첫 메시지를 남겨 보세요 · 참여한 사람끼리만 보여요</div>`;
+  if (el.dataset.first !== "1") { const mk = el.querySelector(".ch-mark"); if (mk) el.scrollTop = mk.offsetTop - 40; else el.scrollTop = el.scrollHeight; el.dataset.first = "1"; }
+  else if (near) el.scrollTop = el.scrollHeight; }
+function refreshChatHead() { if (!CHAT) return; const m = MEETS.find(x => x.id == CHAT.id); if (!m) return; const t = $("#chTitle"), sb = $("#chSub"), e = document.querySelector(".ch-h .mt-e");
+  if (t) t.textContent = roomName(m); if (sb) sb.textContent = `${m.place_id === "tbd" ? "가게 미정" : m.place_name} · ${meetDayLbl(m.day)} ${MK[m.hm] ? MK[m.hm].e + " " + m.hm : m.hm} · ${m.joins.length}명`; if (e) e.textContent = m.emo || "🍽️"; drawPanel(); }
+/* 투표 · 정산 패널 */
+function drawPanel() {
+  const pn = $("#chPanel"); if (!pn || !CHAT) return; const m = MEETS.find(x => x.id == CHAT.id); if (!m) return; const me = SYNC.name, host = m.host === me;
+  const tv = $("#chTV"), tp = $("#chTP"); if (tv) { tv.classList.toggle("on", CHAT.panel === "vote"); tv.textContent = `🗳 가게 투표${CHAT.votes.length ? " " + CHAT.votes.length : ""}`; }
+  if (tp) { tp.classList.toggle("on", CHAT.panel === "pay"); const open = CHAT.pays.reduce((a, p) => a + p.items.filter(i => !i.paid).length, 0); tp.textContent = `💸 정산${open ? " · 미정산 " + open : CHAT.pays.length ? " " + CHAT.pays.length : ""}`; }
+  if (!CHAT.v2 && CHAT.panel) { pn.innerHTML = `<div class="k-note" style="margin:0">서버 업데이트(SQL v96)가 필요해요</div>`; return; }
+  if (CHAT.panel === "vote") {
+    const tot = CHAT.votes.reduce((a, v) => a + v.voters.length, 0), mine = (CHAT.votes.find(v => v.voters.includes(me)) || {}).place_id;
+    pn.innerHTML = `${m.place_id !== "tbd" ? `<div class="k-note" style="margin:0 0 6px">📍 확정: <b>${esc(m.place_name)}</b>${host ? " · 다른 후보로 바꿀 수도 있어요" : ""}</div>` : ""}
+      ${CHAT.votes.map(v => { const n = v.voters.length, pc = tot ? Math.round(n / tot * 100) : 0; return `<div class="vt ${mine === v.place_id ? "on" : ""}"><button class="vt-b" data-vote="${esc(v.place_id)}"><span class="vt-bar" style="width:${pc}%"></span><span class="vt-t">${esc(v.emo || "🍽️")} <b>${esc(v.place_name)}</b><small>${esc(v.place_cat || "")}</small></span><span class="vt-n">${n}표</span></button>
+        <span class="avs">${v.voters.slice(0, 5).map(x => avatarHTML(x, 20)).join("")}</span>${host ? `<button class="link" data-vfix="${esc(v.place_id)}">확정</button>` : ""}</div>`; }).join("") || `<div class="empty" style="padding:4px 0">아직 후보가 없어요</div>`}
+      <div class="ch-pa"><button class="btn ghost" data-vadd="1" ${CHAT.votes.length >= 6 ? "disabled" : ""}>＋ 후보 추가</button>${CHAT.votes.length >= 2 ? `<button class="btn ghost" data-vspin="1">🎱 룰렛으로</button>` : ""}</div>`;
+  } else if (CHAT.panel === "pay") {
+    pn.innerHTML = `${CHAT.pays.slice().reverse().map(p => `<div class="py"><div class="py-h"><b>${esc(p.title || "정산")}</b><span>${won(p.total)} · ${esc(p.payer)} 님이 냄</span>${p.payer === me ? `<button class="link" data-pdel="${p.id}">삭제</button>` : ""}</div>
+      ${p.items.map(i => { const can = !i.paid ? (me === p.payer || me === i.name) : (me === p.payer || me === i.name); return `<div class="py-r ${i.paid ? "ok" : ""}">${avatarHTML(i.name, 22)}<span>${esc(i.name)}</span><b>${won(i.amount)}</b>${i.name === p.payer ? `<em>낸 사람</em>` : can ? `<button class="py-c ${i.paid ? "on" : ""}" data-pmark="${p.id}" data-pwho="${esc(i.name)}" data-pv="${i.paid ? 0 : 1}">${i.paid ? "✓ 보냄" : "보냈어요"}</button>` : `<em>${i.paid ? "✓ 보냄" : "대기"}</em>`}</div>`; }).join("")}</div>`).join("") || `<div class="empty" style="padding:4px 0">아직 정산이 없어요</div>`}
+      <div class="ch-pa"><button class="btn ghost" data-padd="1">＋ 정산 올리기 (내가 냈어요)</button></div>`;
+  } else pn.innerHTML = "";
+  pn.classList.toggle("open", !!CHAT.panel); }
+function pickPlaceBox(done) {
+  const box = document.createElement("div"); box.className = "ppick";
+  box.innerHTML = `<div class="pp-in"><div class="h"><b>후보 가게</b><button class="link" data-ppclose="1">닫기</button></div><input class="fsearch" placeholder="가게 이름·종류 검색" id="plQ2"><div class="pp-list" id="plL2"></div></div>`;
+  document.body.appendChild(box);
+  const draw = () => { const t = box.querySelector("#plQ2").value.trim(), all = allItems("food").concat(allItems("cafe")).filter(x => !FME.hide[x.id]);
+    const xs = (t ? all.filter(x => x.name.includes(t) || (x.cat || "").includes(t) || (x.cn || "").includes(t)) : all.filter(x => FME.fav[x.id]).concat(all.filter(x => !FME.fav[x.id]).sort((a, b) => a.dist - b.dist))).slice(0, 40);
+    box.querySelector("#plL2").innerHTML = xs.map(x => `<button class="pp-row" data-plid="${x.id}"><span class="mt-e" style="width:32px;height:32px;font-size:18px">${EMO(x)}</span><span>${esc(x.name)} <small style="color:var(--sub)">${esc(x.cat)} · ${fmtDist(x.dist)}</small></span></button>`).join("") || `<div class="empty">없어요</div>`; };
+  box.addEventListener("click", (e) => { const r = e.target.closest("[data-plid]"); if (r) { box.remove(); return done(placeById(r.dataset.plid)); } if (e.target.closest("[data-ppclose]") || e.target === box) box.remove(); });
+  box.querySelector("#plQ2").addEventListener("input", draw); draw(); }
+function openPayForm() {
+  const m = MEETS.find(x => x.id == CHAT.id); if (!m) return; const me = SYNC.name;
+  const box = document.createElement("div"); box.className = "ppick"; let sel = new Set(m.joins), mode = "even", unit = 100;
+  box.innerHTML = `<div class="pp-in"><div class="h"><b>💸 정산 올리기</b><button class="link" data-ppclose="1">닫기</button></div>
+    <label class="f"><span>제목</span><input id="pyT" maxlength="40" value="${esc(roomName(m))}"></label>
+    <label class="f" style="margin-top:6px"><span>총액 (내가 낸 돈)</span><input id="pyA" type="number" inputmode="numeric" placeholder="예: 48000"></label>
+    <div class="seg" style="margin:10px 0 6px"><button data-pym="even" class="on">N빵</button><button data-pym="custom">직접 입력</button></div>
+    <div class="pp-list" id="pyL"></div><div class="k-note" id="pySum" style="margin:0 0 8px"></div><button class="btn" id="pyGo">올리기</button></div>`;
+  document.body.appendChild(box);
+  const amt = () => +box.querySelector("#pyA").value || 0;
+  const draw = () => { const ns = m.joins.filter(n => sel.has(n)), a = amt(), each = ns.length ? Math.ceil(a / ns.length / unit) * unit : 0;
+    box.querySelector("#pyL").innerHTML = m.joins.map(n => `<div class="pp-row"><input type="checkbox" data-pysel="${esc(n)}" ${sel.has(n) ? "checked" : ""}>${avatarHTML(n, 26)}<span>${esc(n)}${n === me ? " (나)" : ""}</span>${mode === "custom" ? `<input class="py-in" type="number" inputmode="numeric" data-pyamt="${esc(n)}" ${sel.has(n) ? "" : "disabled"}>` : `<b>${sel.has(n) && a ? won(n === me ? a - each * (ns.length - 1) : each) : ""}</b>`}</div>`).join("");
+    box.querySelector("#pySum").textContent = mode === "even" ? (a && ns.length ? `${ns.length}명 · 1인 ${won(each)} (100원 단위 올림, 남는 건 내 몫에서)` : "") : "각자 낼 금액을 적어 주세요"; };
+  box.addEventListener("input", (e) => { if (e.target.id === "pyA") draw(); });
+  box.addEventListener("change", (e) => { const c = e.target.dataset.pysel; if (c) { e.target.checked ? sel.add(c) : sel.delete(c); draw(); } });
+  box.addEventListener("click", async (e) => {
+    if (e.target.closest("[data-ppclose]") || e.target === box) return box.remove();
+    const md = e.target.closest("[data-pym]"); if (md) { mode = md.dataset.pym; box.querySelectorAll("[data-pym]").forEach(b => b.classList.toggle("on", b === md)); return draw(); }
+    if (e.target.id === "pyGo") { const a = amt(), ns = m.joins.filter(n => sel.has(n)); if (!a) return toast("총액을 넣어 주세요"); if (!ns.length) return toast("나눌 사람을 골라 주세요");
+      let items; if (mode === "even") { const each = Math.ceil(a / ns.length / unit) * unit; items = ns.map(n => ({ name: n, amount: n === me ? a - each * (ns.length - 1) : each, paid: n === me })); if (!ns.includes(me)) items.forEach(i => i.amount = each); }
+      else items = ns.map(n => ({ name: n, amount: +(box.querySelector(`[data-pyamt="${CSS.escape(n)}"]`) || {}).value || 0, paid: n === me }));
+      e.target.disabled = true; const r = await sx("nt_pay_put", { p_meet: m.id, p_title: box.querySelector("#pyT").value.trim(), p_total: a, p_items: items }); e.target.disabled = false;
+      if (!r) return; box.remove(); toast("정산을 올렸어요"); CHAT.panel = "pay"; pullChat(); } });
+  draw(); setTimeout(() => box.querySelector("#pyA").focus(), 100); }
 async function sendChat() {
   const inp = $("#chIn"), v = inp.value.trim(); if (!v || !CHAT) return; const b = $("#chGo"); b.disabled = true;
   const r = await sx("nt_chat_put", { p_meet: CHAT.id, p_body: v }); b.disabled = false;
@@ -2125,8 +2220,8 @@ let flashPost = 0, BOARD = store.json("dangjik.board", []), boardBusy = false, b
 const agoT = (iso) => { const s = (Date.now() - new Date(iso)) / 1000; return s < 60 ? "방금" : s < 3600 ? Math.floor(s / 60) + "분 전" : s < 86400 ? Math.floor(s / 3600) + "시간 전" : s < 7 * 86400 ? Math.floor(s / 86400) + "일 전" : new Date(iso).toLocaleDateString("ko-KR", { month: "numeric", day: "numeric" }); };
 async function loadBoard(force, more) {
   if (!syncOn() || boardBusy || (!force && !more && Date.now() - boardAt < 15000)) return; boardBusy = true;
-  const r = await sx("nt_board", { p_before: more && BOARD.length ? BOARD[BOARD.length - 1].id : null }, !force && !more); boardBusy = false; if (!r) return; boardAt = Date.now();
-  BOARD = more ? BOARD.concat(r) : r; boardMore = r.length >= 30; store.set("dangjik.board", JSON.stringify(BOARD.slice(0, 30)));
+  const r = await sx("nt_board", { p_before: more && BOARD.length ? Math.min(...BOARD.filter(x => !x.pinned).map(x => x.id).concat([Infinity])) : null }, !force && !more); boardBusy = false; if (!r) return; boardAt = Date.now();
+  BOARD = more ? BOARD.concat(r.filter(x => !BOARD.some(y => y.id === x.id))) : r; boardMore = r.filter(x => !x.pinned).length >= 30; store.set("dangjik.board", JSON.stringify(BOARD.slice(0, 30)));
   needAv([...new Set(BOARD.flatMap(p => [p.author, ...p.comments.map(c => c.author)]))]); renderBoard(); badges(); }
 function renderBoard() {
   const el = $("#boardList"), top = $("#boardTop"); if (!el) return;
@@ -2135,10 +2230,11 @@ function renderBoard() {
     <div class="bd-new">${avatarHTML(SYNC.name, 36)}<textarea id="bdIn" maxlength="2000" rows="2" placeholder="무슨 일이에요? (모두에게 보여요)"></textarea></div><div class="bd-go"><button class="btn" id="bdGo">올리기</button></div>`; }
   else top.querySelector(".bd-new .pav").outerHTML = avatarHTML(SYNC.name, 36);
   const me = SYNC.name;
-  el.innerHTML = BOARD.length ? BOARD.map(p => `<div class="card post ${p.id === flashPost ? "pflashed" : ""}">
-      <div class="po-h">${avatarHTML(p.author, 36)}<span><b>${esc(p.author)}</b><small>${agoT(p.created_at)}</small></span>${p.author === me ? `<button class="link" data-bddel="${p.id}">삭제</button>` : ""}</div>
+  const LIST = BOARD.filter(p => p.pinned).concat(BOARD.filter(p => !p.pinned));
+  el.innerHTML = LIST.length ? LIST.map(p => `<div class="card post ${p.id === flashPost ? "pflashed" : ""} ${p.pinned ? "pinned" : ""}">${p.pinned ? `<div class="pin-tag">📌 공지</div>` : ""}
+      <div class="po-h">${avatarHTML(p.author, 36)}<span><b>${esc(p.author)}</b><small>${agoT(p.created_at)}</small></span>${p.author === me ? `<button class="link" data-ppin="${p.id}">${p.pinned ? "고정 해제" : "📌"}</button><button class="link" data-bddel="${p.id}">삭제</button>` : ""}</div>
       <div class="po-b ${openB.has(p.id) ? "" : "clamp"}" data-pbody="${p.id}">${esc(p.body)}</div>${p.body.length > 180 || p.body.split("\n").length > 6 ? `<button class="po-more" data-pmore="${p.id}">${openB.has(p.id) ? "접기" : "더 보기"}</button>` : ""}
-      <button class="po-c" data-bdc="${p.id}">💬 댓글 ${p.comments.length || ""}${p.comments.length ? (openC.has(p.id) ? " · 접기" : " · 펼치기") : ""}</button>
+      <div class="po-f"><button class="po-like ${p.liked ? "on" : ""}" data-plike="${p.id}">👍 ${+p.likes || ""}</button><button class="po-c" data-bdc="${p.id}">💬 댓글 ${p.comments.length || ""}${p.comments.length ? (openC.has(p.id) ? " · 접기" : " · 펼치기") : ""}</button></div>
       ${openC.has(p.id) ? `<div class="bc-list">${p.comments.length > 5 && !allC.has(p.id) ? `<button class="po-more" data-callc="${p.id}">이전 댓글 ${p.comments.length - 3}개 보기</button>` : ""}${(p.comments.length > 5 && !allC.has(p.id) ? p.comments.slice(-3) : p.comments).map(c => `<div class="bc">${avatarHTML(c.author, 26)}<div class="bc-b"><div class="bc-h"><b>${esc(c.author)}</b><small>${agoT(c.created_at)}</small>${c.author === me ? `<button class="link" data-cmdel="${c.id}">삭제</button>` : ""}</div><p class="clamp4" data-cfold="1">${esc(c.body)}</p></div></div>`).join("")}
         <div class="bc-new">${avatarHTML(me, 26)}<input maxlength="500" placeholder="댓글 달기" data-cmin="${p.id}"><button class="btn" data-cmgo="${p.id}">등록</button></div></div>` : ""}
     </div>`).join("") + (boardMore && BOARD.length >= 30 ? `<button class="btn ghost" data-bdmore="1">이전 글 더 보기</button>` : "")
@@ -2153,10 +2249,24 @@ function badges() {
   if (fb && S.tab === "food" && MEETS.some(chatUnread)) fb.classList.remove("ndot");
   if (S.tab === "food" && MEETS.length) store.set("dangjik.meetSeen", MEETS.reduce((a, m) => m.created_at > a ? m.created_at : a, mSeen)); }
 document.addEventListener("click", async (e) => {
-  const t = e.target.closest("[data-mtnew],[data-mtform],[data-mtjoin],[data-mtdel],[data-mtcal],[data-mtplace],[data-opensync],[data-bdref],[data-bddel],[data-bdc],[data-cmgo],[data-cmdel],[data-bdmore],[data-pmore],[data-callc],[data-mtchat],[data-chname],[data-members],[data-pushon],[data-pushoff],[data-pushtest],#bdGo,#avPick,#avDel,[data-meetfrom]"); if (!t) return;
+  const t = e.target.closest("[data-mtnew],[data-mtform],[data-mtjoin],[data-mtdel],[data-mtcal],[data-mtplace],[data-opensync],[data-bdref],[data-bddel],[data-bdc],[data-cmgo],[data-cmdel],[data-bdmore],[data-pmore],[data-callc],[data-mtchat],[data-chname],[data-members],[data-chpanel],[data-vote],[data-vfix],[data-vadd],[data-vspin],[data-padd],[data-pmark],[data-pdel],[data-plike],[data-ppin],[data-pushon],[data-pushoff],[data-pushtest],#bdGo,#avPick,#avDel,[data-meetfrom]"); if (!t) return;
   if (t.dataset.opensync) return openMe();
   if (t.dataset.mtchat) return openChat(+t.dataset.mtchat);
   if (t.dataset.members) return openMembers(+t.dataset.members);
+  if (t.dataset.chpanel && CHAT) { CHAT.panel = CHAT.panel === t.dataset.chpanel ? "" : t.dataset.chpanel; return drawPanel(); }
+  if (t.dataset.vote && CHAT) { const v = CHAT.votes.find(x => x.place_id === t.dataset.vote), mine = v && v.voters.includes(SYNC.name);
+    const r = await sx("nt_vote_pick", { p_meet: CHAT.id, p_place_id: mine ? null : t.dataset.vote }); if (r) pullChat(); return; }
+  if (t.dataset.vadd && CHAT) return pickPlaceBox(async (x) => { if (!x) return; const r = await sx("nt_vote_add", { p_meet: CHAT.id, p_place_id: x.id, p_place_name: x.name, p_place_cat: x.cat, p_emo: EMO(x) }); if (r) { toast("후보에 넣었어요"); pullChat(); } });
+  if (t.dataset.vfix && CHAT) { const v = CHAT.votes.find(x => x.place_id === t.dataset.vfix); if (!v || !confirm(`${v.place_name}(으)로 확정할까요?`)) return;
+    const r = await sx("nt_meet_place", { p_meet: CHAT.id, p_place_id: v.place_id, p_place_name: v.place_name, p_place_cat: v.place_cat, p_emo: v.emo }); if (r) { toast("가게를 확정했어요"); await loadMeets(true); pullChat(); } return; }
+  if (t.dataset.vspin && CHAT) { const ids = CHAT.votes.map(v => v.place_id).filter(id => placeById(id)); if (ids.length < 2) return toast("내 목록에 있는 후보가 2곳 이상이어야 해요");
+    CHAT.votes.forEach(v => { CANDN[v.place_id] = Math.max(1, Math.min(5, v.voters.length + 1)); }); store.set("dangjik.candn", JSON.stringify(CANDN)); CHAT = null; closeSheet(); return setTimeout(() => openRoulette(ids), 150); }
+  if (t.dataset.padd && CHAT) return openPayForm();
+  if (t.dataset.pmark && CHAT) { const r = await sx("nt_pay_mark", { p_pay: +t.dataset.pmark, p_who: t.dataset.pwho, p_paid: t.dataset.pv === "1" }); if (r) pullChat(); return; }
+  if (t.dataset.pdel && CHAT) { if (!confirm("이 정산을 지울까요?")) return; const r = await sx("nt_pay_del", { p_pay: +t.dataset.pdel }); if (r) { CHAT.pays = CHAT.pays.filter(p => p.id != t.dataset.pdel); drawPanel(); } return; }
+  if (t.dataset.plike) { const p = BOARD.find(x => x.id == t.dataset.plike); if (!p) return; const on = !p.liked; p.liked = on; p.likes = (+p.likes || 0) + (on ? 1 : -1); renderBoard();
+    const r = await sx("nt_post_like", { p_id: p.id, p_on: on }); if (!r) { p.liked = !on; p.likes += on ? -1 : 1; renderBoard(); } return; }
+  if (t.dataset.ppin) { const p = BOARD.find(x => x.id == t.dataset.ppin); if (!p) return; const r = await sx("nt_post_pin", { p_id: p.id, p_on: !p.pinned }); if (r) { toast(p.pinned ? "고정을 풀었어요" : "📌 공지로 맨 위에 고정했어요"); loadBoard(true); } return; }
   if (t.dataset.chname) { const m = MEETS.find(x => x.id == t.dataset.chname); if (!m) return; if (m.host !== SYNC.name) return toast("방 이름은 방장만 바꿀 수 있어요"); const v = prompt("채팅방 이름 (모두의 알림 제목으로 보여요)", roomName(m)); if (v == null) return;
     const r = await sx("nt_meet_title", { p_id: m.id, p_title: v.trim() }); if (!r) return; m.title = v.trim() || null; const h = $("#chTitle"); if (h) h.textContent = roomName(m); toast("방 이름을 바꿨어요"); return loadMeets(true); }
   if (t.dataset.pushon) return pushOn();
@@ -3248,7 +3358,7 @@ function sheetPose(px, animate) {
 let sheetSeq = 0;
 function sheet(html) {
   sheetSeq++;
-  const bg = $("#sheet"), b = $("#sheetBody"); b.innerHTML = html; b.scrollTop = 0;
+  const bg = $("#sheet"), b = $("#sheetBody"); b.classList.remove("chatmode"); b.innerHTML = html; b.scrollTop = 0;
   bg.classList.remove("hidden"); lockBody();
   sheetPose(b.offsetHeight, false); requestAnimationFrame(() => requestAnimationFrame(() => sheetPose(0, true)));   // 아래에서 올라오며 배경이 흐려짐
 }
