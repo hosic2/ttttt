@@ -871,11 +871,18 @@ html,body{overscroll-behavior-y:none}
 .ani.riding.flying:after{content:"";position:absolute;left:-70px;top:55%;width:64px;height:4px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.95));border-radius:2px}
 .ani.shielded em{filter:drop-shadow(0 0 6px #60a5fa) drop-shadow(0 0 2px #fff)}
 .rstage.bolt:after{content:"";position:absolute;inset:0;background:#fff;z-index:9;pointer-events:none;animation:boltf .38s ease-out forwards}@keyframes boltf{0%{opacity:.9}30%{opacity:.2}50%{opacity:.8}100%{opacity:0}}
+/* v78 레이스 크기·가로 */
+.race .lane .lt{height:calc(56px * var(--sc,1))}.race .ani em{font-size:calc(34px * var(--sc,1))}.race .ani .veh{font-size:calc(36px * var(--sc,1))}
+.race .ani small{font-size:calc(15px * var(--sc,1));top:calc(-12px * var(--sc,1))}.race .ob-item{transform-origin:center}.race .ob-hurdle{height:calc(30px * var(--sc,1))}
+.race .lane .ln{font-size:clamp(11px, calc(12.5px * var(--sc,1)), 16px)}.race .lanes{gap:calc(8px * var(--sc,1))}
+.rland{margin-left:4px;font-size:12.5px;font-weight:800;color:var(--brand);background:var(--brand-soft);border-radius:999px;padding:6px 11px;flex-shrink:0}
+.rov.land .rbar{padding:8px 14px 8px calc(14px + var(--safe-t))}.rov.land .lanes{padding:6px 10px 8px calc(10px + var(--safe-t))}.rov.land .rmini{margin:6px 14px 0 calc(14px + var(--safe-t))}
+.rov.land .rres{max-height:100%;overflow:auto}
 </style>
 <script>
 {
 /* ================= 설정 ================= */
-const APP_VERSION = "v77";
+const APP_VERSION = "v78";
 const CFG = {
   SOURCE_URL: "https://dangjik.nextrade.co.kr/",
   AUTO_REFRESH_MIN: 5,   // 앱이 다시 보일 때 이 시간이 지났으면 재조회
@@ -1661,7 +1668,7 @@ function startRace() {
   const obs = names.map(() => { const o = []; for (let x = 450; x < L - 300; x += rnd(240, 480)) { const k = Math.random();
     o.push(k < .32 ? { t: "hurdle", x } : k < .5 ? { t: "mud", x, w: rnd(90, 150) } : k < .62 ? { t: "boost", x, w: 90 } : { t: "item", x }); } return o; });
   const rs = names.map((nm, i) => ({ nm, a: PAY.ani[nm] || free.pop() || pick(ANIMALS), x: 0, v: 4, tv: 4, ev: 0, evt: "", st: 0, jump: 0, fin: 0, i, used: new Set() }));
-  ov.innerHTML = `<div class="rbar"><button class="mx" aria-label="닫기">✕</button><b>🏁 동물 레이스 · ${TH.k}</b><span class="obs">${rule === "last" ? "꼴등이 다 내기" : rule === "first" ? "1등이 다 내기" : "등수별 비율"}${amt ? " · " + won(amt) : ""}</span></div>
+  ov.innerHTML = `<div class="rbar"><button class="mx" aria-label="닫기">✕</button><b>🏁 동물 레이스 · ${TH.k}</b><span class="obs">${rule === "last" ? "꼴등이 다 내기" : rule === "first" ? "1등이 다 내기" : "등수별 비율"}${amt ? " · " + won(amt) : ""}</span><button class="rland" aria-label="가로로 보기">↻ 가로</button></div>
     <div class="rmini">${rs.map(r => `<b id="mm${r.i}">${r.a}</b>`).join("")}<i></i></div>
     <div class="rflash"></div><div class="rcount"></div>
     <div class="rstage" style="--bg:${TH.bg};--ln:${TH.ln};--ln2:${TH.ln2};--sky:${TH.sky};--lnc:${TH.k === "밤길" ? "#f1f1f1" : "#222"}">
@@ -1672,6 +1679,16 @@ function startRace() {
         <span class="ani" id="ani${r.i}"><b class="veh"></b><em>${r.a}</em><small></small></span></div><span class="behind" id="bh${r.i}"></span></div><b class="lr" id="lr${r.i}"></b></div>`).join("")}</div>
     </div><div class="rres hidden"></div>`;
   document.body.appendChild(ov); lockBody();
+  // 크기: 인원이 적을수록 크게 · 가로 보기(화면을 돌려서 넓게)
+  let land = store.get("dangjik.raceLand") === "1";
+  const fit = () => { const iw = innerWidth, ih = innerHeight;
+    if (land && ih > iw) Object.assign(ov.style, { width: ih + "px", height: iw + "px", left: iw + "px", top: "0px", right: "auto", bottom: "auto", transform: "rotate(90deg)", transformOrigin: "0 0" });
+    else Object.assign(ov.style, { width: "", height: "", left: "", top: "", right: "", bottom: "", transform: "", transformOrigin: "" });
+    ov.classList.toggle("land", land && ih > iw);
+    const H = (land && ih > iw ? iw : ih) - (land || ih < iw ? 120 : 190);
+    ov.style.setProperty("--sc", Math.max(.6, Math.min(1.8, H / (n * 66))).toFixed(2)); LY = null; };
+  ov.querySelector(".rland").addEventListener("click", () => { land = !land; store.set("dangjik.raceLand", land ? "1" : "0"); fit(); });
+  addEventListener("resize", fit);
   const deco = ov.querySelector("#rdeco"); { let h = ""; for (let x = 0; x < L + 800; x += rnd(90, 200)) h += `<span style="left:${x}px;font-size:${rnd(18, 34) | 0}px">${pick(TH.deco)}</span>`; deco.innerHTML = h; deco.style.width = (L + 800) + "px"; }
   const flash = ov.querySelector(".rflash"), cnt = ov.querySelector(".rcount"), res = ov.querySelector(".rres"), lt0 = ov.querySelector(".lt");
   rs.forEach(r => { r.el = ov.querySelector("#ani" + r.i); r.lw = ov.querySelector("#lw" + r.i); r.bh = ov.querySelector("#bh" + r.i); r.mm = ov.querySelector("#mm" + r.i);
@@ -1682,7 +1699,7 @@ function startRace() {
   const say = (t) => { flash.textContent = t; flash.classList.remove("on"); void flash.offsetWidth; flash.classList.add("on"); };
   const order = []; let raf = 0, start = performance.now() + 2600, lead = null, lastSay = 0, done = false, cam = 0, lastF = performance.now();
   const shout = (now, t, pri) => { if (pri || now - lastSay > 1100) { say(t); lastSay = now; } };
-  const close = () => { cancelAnimationFrame(raf); ov.remove(); unlockBody(); };
+  const close = () => { cancelAnimationFrame(raf); removeEventListener("resize", fit); ov.remove(); unlockBody(); };
   ov.querySelector(".mx").addEventListener("click", close);
   const share = (rank) => !amt ? 0 : rule === "last" ? (rank === n ? amt : 0) : rule === "first" ? (rank === 1 ? amt : 0) : Math.round(amt * ratio[rank - 1] / 100 / 10) * 10;
   const finishUp = () => { done = true; const ord = order.slice();
@@ -1696,7 +1713,7 @@ function startRace() {
     res.querySelector("[data-rclose]").addEventListener("click", close); };
   /* ---- 무기·탈것 ---- */
   const projs = [], bombs = [], fx = [];
-  const laneY = () => { const st = stage.getBoundingClientRect(); return rs.map(r => { const b = r.lw.parentElement.getBoundingClientRect(); return { y: b.top - st.top + b.height / 2, x0: b.left - st.left }; }); };
+  const laneY = () => rs.map(r => { let el = r.lw.parentElement, x = 0, y = el.offsetHeight / 2; while (el && el !== stage) { x += el.offsetLeft; y += el.offsetTop; el = el.offsetParent; } return { y, x0: x }; });   // 화면을 돌려도 맞게
   let LY = null;
   const fxEl = (cls, txt, x, y, life) => { const e = document.createElement("span"); e.className = cls; e.textContent = txt; e.style.left = x + "px"; e.style.top = y + "px"; stage.appendChild(e); fx.push({ e, end: performance.now() + life }); return e; };
   const hit = (r, now, by, how) => {
@@ -1802,7 +1819,7 @@ function startRace() {
         else if (!bm.boom) bm.el.style.transform = `translate(${LY[bm.i].x0 + P(bm.x)}px, ${LY[bm.i].y}px) translate(-50%,-30%)`; }
       for (let k = fx.length - 1; k >= 0; k--) if (now > fx[k].end) { fx[k].e.remove(); fx.splice(k, 1); } }
     raf = requestAnimationFrame(loop); };
-  raf = requestAnimationFrame(loop);
+  fit(); raf = requestAnimationFrame(loop);
 }
 
 /* ================= 🎯 후보 담기 + 마블 룰렛 ================= */
