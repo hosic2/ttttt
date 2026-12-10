@@ -809,7 +809,7 @@ html,body{overscroll-behavior-y:none}
 <script>
 {
 /* ================= 설정 ================= */
-const APP_VERSION = "v55";
+const APP_VERSION = "v56";
 const CFG = {
   SOURCE_URL: "https://dangjik.nextrade.co.kr/",
   DEFAULT_ME: "김주호",
@@ -1843,11 +1843,10 @@ function radUI(live) {
     RADM.circle.setRadius(r);
     const key = [FOOD ? FOOD.at : 0, [...FSTATE.cats].join(), FSTATE.fav, Object.keys(FME.hide).length].join("|");
     if (key !== RADM.key && FOOD) { RADM.key = key; RADM.dots.forEach(d => d.ov.setMap(null)); RADM.dots = [];
-      FOOD.items.filter(x => !FME.hide[x.id] && (!FSTATE.cats.size || FSTATE.cats.has(x.cat)) && (!FSTATE.fav || FME.fav[x.id])).slice(0, 300).forEach(x => {
+      FOOD.items.filter(x => !FME.hide[x.id] && (!FSTATE.cats.size || FSTATE.cats.has(x.cat)) && (!FSTATE.fav || FME.fav[x.id])).slice(0, 700).forEach(x => {
         const el2 = document.createElement("div"); el2.className = "rdot"; const ov = new kakao.maps.CustomOverlay({ position: LL(x), content: el2, zIndex: 1 }); ov.setMap(RADM.map); RADM.dots.push({ x, el: el2, ov }); }); }
     RADM.dots.forEach(d => d.el.classList.toggle("out", d.x.dist > r));
-    const lv = r <= 150 ? 2 : r <= 300 ? 3 : 4; if (RADM.map.getLevel && RADM.map.getLevel() !== lv) RADM.map.setLevel(lv);
-    RADM.map.setCenter(LL(HOME));
+    if (RADM.circle.getBounds) RADM.map.setBounds(RADM.circle.getBounds(), 6, 6, 6, 6);         // 원이 지도에 딱 들어오게
   }).catch(() => { const el = $("#radMapC"); if (el && !el.firstChild) el.innerHTML = `<div class="empty" style="padding:40px 0">지도를 불러오지 못했어요</div>`; });
 }
 const condTxt = () => `${FSTATE.dist >= 9999 ? "거리 무관" : FSTATE.dist + "m"}${FSTATE.cats.size ? " · " + [...FSTATE.cats][0] + (FSTATE.cats.size > 1 ? ` 외 ${FSTATE.cats.size - 1}` : "") : ""}${FSTATE.fav ? " · ❤️" : ""}`;
