@@ -860,11 +860,18 @@ html,body{height:calc(100% + var(--ext,0px))}
 #vprobe{position:fixed;left:0;bottom:0;width:1px;height:0;pointer-events:none;visibility:hidden}
 #scroller,.mapov,.rov{bottom:calc(-1 * var(--gap))}
 .bscrim{bottom:calc(-1 * var(--gap));height:calc(var(--safe-b) + var(--gap) + 96px)}
+/* v68 iOS 홈화면 앱: 바닥 기준이 틀어지므로 화면 맨 위에서 실제 화면 높이(--sh)만큼 재서 배치 */
+html.iosfix{--safe-b:var(--sbx,34px)}
+html.iosfix #scroller,html.iosfix .mapov,html.iosfix .rov,html.iosfix .sheet-bg{top:0;bottom:auto;height:var(--sh)}
+html.iosfix nav.tabs{bottom:auto;top:calc(var(--sh) - var(--navh,64px) - 12px - var(--safe-b))}
+html.iosfix .bscrim{bottom:auto;top:calc(var(--sh) - var(--safe-b) - 96px);height:calc(var(--safe-b) + 96px)}
+html.iosfix .cartfab{bottom:auto;top:calc(var(--sh) - var(--safe-b) - 90px - 46px)}
+html.iosfix .toast{bottom:auto;top:calc(var(--sh) - var(--safe-b) - 96px - 42px)}
 </style>
 <script>
 {
 /* ================= 설정 ================= */
-const APP_VERSION = "v67";
+const APP_VERSION = "v68";
 let GAPI = "";
 const CFG = {
   SOURCE_URL: "https://dangjik.nextrade.co.kr/",
@@ -3561,14 +3568,16 @@ addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); deferredIns
 /* v64 iOS 홈화면 앱: 레이아웃 높이가 실제 화면보다 짧게 잡히면 하단 요소를 화면 끝으로 내림 */
 const vprobe = document.body.appendChild(Object.assign(document.createElement("div"), { id: "vprobe" }));
 const fixGap = () => {
-  const R = document.documentElement.style, ae = document.activeElement;
+  const R = document.documentElement, ae = document.activeElement;
   const on = navigator.standalone === true && innerWidth < innerHeight && !(ae && /INPUT|TEXTAREA|SELECT/.test(ae.tagName));
-  const ext = on ? Math.max(0, Math.min(100, screen.height - innerHeight)) : 0;
-  R.setProperty("--ext", ext + "px"); R.setProperty("--gap", "0px");
-  const pb = vprobe.getBoundingClientRect().bottom;           // bottom:0 이 실제로 놓이는 위치
-  const g = on ? Math.max(-100, Math.min(100, Math.round(screen.height - pb))) : 0;
-  R.setProperty("--gap", g + "px");
-  GAPI = on ? ` · 화면 ${screen.height}/${innerHeight}/${Math.round(pb)}/${g}` : "";
+  R.classList.toggle("iosfix", on); R.style.setProperty("--gap", "0px");
+  if (on) {
+    const sh = Math.max(screen.height, innerHeight);
+    R.style.setProperty("--sh", sh + "px"); R.style.setProperty("--ext", Math.min(120, sh - innerHeight) + "px");
+    R.style.setProperty("--sbx", screen.height >= 812 ? "30px" : "8px");
+    const n = $("nav.tabs"); if (n) R.style.setProperty("--navh", Math.round(n.getBoundingClientRect().height) + "px");
+  } else R.style.setProperty("--ext", "0px");
+  GAPI = on ? ` · 화면 ${screen.height}/${innerHeight}/${Math.round(vprobe.getBoundingClientRect().bottom)}` : "";
   const f = $("#foot b"); if (f) f.textContent = `NexTime ${APP_VERSION}${GAPI}`; };
 ["resize", "orientationchange", "pageshow", "focusout"].forEach(e => addEventListener(e, () => { fixGap(); setTimeout(fixGap, 350); }));
 document.addEventListener("visibilitychange", () => { if (!document.hidden) { fixGap(); setTimeout(fixGap, 500); } });
