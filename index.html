@@ -935,6 +935,7 @@ nav.tabs button{min-width:0}
 .vt{display:flex;align-items:center;gap:6px;margin:4px 0}.vt-b{flex:1;position:relative;display:flex;align-items:center;gap:6px;padding:9px 10px;border-radius:12px;background:var(--card);overflow:hidden;text-align:left;min-width:0}
 .vt-bar{position:absolute;left:0;top:0;bottom:0;background:var(--brand-soft);transition:width .3s}.vt-t{position:relative;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:14px}.vt-t small{color:var(--sub);margin-left:4px;font-size:11.5px}
 .vt-n{position:relative;font-weight:900;font-size:13px;color:var(--brand)}.vt.on .vt-b{box-shadow:inset 0 0 0 2px var(--brand)}.vt .avs .pav{margin-left:-6px}.vt .avs .pav:first-child{margin-left:0}
+.pym button{flex:1;padding:7px 4px;font-size:12.5px}
 .ch-pa{display:flex;gap:6px;margin-top:6px}.ch-pa .btn{flex:1;margin:0;padding:9px 0;font-size:13.5px}
 .py{background:var(--card);border-radius:12px;padding:8px 10px;margin-bottom:6px}.py-h{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.py-h b{font-size:14px}.py-h span{color:var(--sub);font-size:12px;flex:1}
 .py-r{display:flex;align-items:center;gap:8px;padding:5px 0;font-size:14px}.py-r>span:not(.pav){flex:1;min-width:0}.py-r .pav{flex:none}.py-r b{font-size:13.5px}.py-r em{font-style:normal;font-size:12px;color:var(--sub);min-width:56px;text-align:center}.py-r.ok b{color:var(--sub);text-decoration:line-through}
@@ -950,7 +951,7 @@ nav.tabs button{min-width:0}
 <script>
 {
 /* ================= 설정 ================= */
-const APP_VERSION = "v96";
+const APP_VERSION = "v97";
 const CFG = {
   SOURCE_URL: "https://dangjik.nextrade.co.kr/",
   AUTO_REFRESH_MIN: 5,   // 앱이 다시 보일 때 이 시간이 지났으면 재조회
@@ -1721,8 +1722,9 @@ function openPay(opt) {
 }
 /* 동물 레이스: 늦게 들어올수록 많이 내기 */
 const ANIMALS = ["🐎", "🐇", "🐢", "🐕", "🐈", "🐖", "🐄", "🐓", "🦆", "🐧", "🦔", "🐿️", "🦘", "🐘", "🦒", "🐊"];
-function startRace() {
-  const names = PAY.names.slice(), n = names.length, amt = +PAY.amt || 0, rule = PAY.rule, ratio = getRatio(n);
+function startRace(opt) {
+  opt = opt || {};
+  const names = (opt.names || PAY.names).slice(), n = names.length, amt = opt.amt != null ? +opt.amt : (+PAY.amt || 0), rule = opt.rule || PAY.rule, ratio = opt.ratio || getRatio(n);
   if (rule === "ratio" && ratio.reduce((a, b) => a + b, 0) !== 100) return toast("비율 합계를 100%로 맞춰 주세요");
   closeSheet(); const ov = document.createElement("div"); ov.className = "rov race";
   const rnd = (a, b) => a + Math.random() * (b - a), pick = (a) => a[Math.random() * a.length | 0];
@@ -1777,6 +1779,8 @@ function startRace() {
     res.innerHTML = `<div class="rw-k">${payer ? "오늘 계산은" : "등수별 계산"}</div>${payer ? `<div class="rw-n">${payer.a} ${esc(payer.nm)}${amt ? ` · ${won(amt)}` : ""}</div>` : ""}
       <div class="rlist">${ord.map((r, i) => `<div class="${r === payer || (!payer && amts[i]) ? "pay" : ""}"><span>${i + 1 === n ? "꼴등" : i + 1 + "등"}</span><em>${r.a}</em><b>${esc(r.nm)}</b><i>${amt ? won(amts[i]) : ""}</i></div>`).join("")}</div>
       <div class="mc-a"><button class="btn" data-ragain="1">🏁 새 코스로 다시</button><button class="btn ghost" data-rclose="1">닫기</button></div>`;
+    if (opt.onDone) { const ra = res.querySelector("[data-ragain]"); ra.textContent = "💬 채팅방으로"; ra.addEventListener("click", () => { close(); opt.back && opt.back(); }); res.querySelector("[data-rclose]").addEventListener("click", close);
+      opt.onDone(ord.map(r => r.nm), amts); return; }
     res.querySelector("[data-ragain]").addEventListener("click", () => { close(); setTimeout(startRace, 80); });
     res.querySelector("[data-rclose]").addEventListener("click", close); };
   /* ---- 무기·탈것 ---- */
@@ -2087,7 +2091,7 @@ function drawPanel() {
   } else if (CHAT.panel === "pay") {
     pn.innerHTML = `${CHAT.pays.slice().reverse().map(p => `<div class="py"><div class="py-h"><b>${esc(p.title || "정산")}</b><span>${won(p.total)} · ${esc(p.payer)} 님이 냄</span>${p.payer === me ? `<button class="link" data-pdel="${p.id}">삭제</button>` : ""}</div>
       ${p.items.map(i => { const can = !i.paid ? (me === p.payer || me === i.name) : (me === p.payer || me === i.name); return `<div class="py-r ${i.paid ? "ok" : ""}">${avatarHTML(i.name, 22)}<span>${esc(i.name)}</span><b>${won(i.amount)}</b>${i.name === p.payer ? `<em>낸 사람</em>` : can ? `<button class="py-c ${i.paid ? "on" : ""}" data-pmark="${p.id}" data-pwho="${esc(i.name)}" data-pv="${i.paid ? 0 : 1}">${i.paid ? "✓ 보냄" : "보냈어요"}</button>` : `<em>${i.paid ? "✓ 보냄" : "대기"}</em>`}</div>`; }).join("")}</div>`).join("") || `<div class="empty" style="padding:4px 0">아직 정산이 없어요</div>`}
-      <div class="ch-pa"><button class="btn ghost" data-padd="1">＋ 정산 올리기 (내가 냈어요)</button></div>`;
+      <div class="ch-pa"><button class="btn ghost" data-padd="1">＋ 정산 (N빵 · 🎱 룰렛 · 🏁 레이스)</button></div>`;
   } else pn.innerHTML = "";
   pn.classList.toggle("open", !!CHAT.panel); }
 function pickPlaceBox(done) {
@@ -2100,28 +2104,41 @@ function pickPlaceBox(done) {
   box.addEventListener("click", (e) => { const r = e.target.closest("[data-plid]"); if (r) { box.remove(); return done(placeById(r.dataset.plid)); } if (e.target.closest("[data-ppclose]") || e.target === box) box.remove(); });
   box.querySelector("#plQ2").addEventListener("input", draw); draw(); }
 function openPayForm() {
-  const m = MEETS.find(x => x.id == CHAT.id); if (!m) return; const me = SYNC.name;
-  const box = document.createElement("div"); box.className = "ppick"; let sel = new Set(m.joins), mode = "even", unit = 100;
-  box.innerHTML = `<div class="pp-in"><div class="h"><b>💸 정산 올리기</b><button class="link" data-ppclose="1">닫기</button></div>
-    <label class="f"><span>제목</span><input id="pyT" maxlength="40" value="${esc(roomName(m))}"></label>
-    <label class="f" style="margin-top:6px"><span>총액 (내가 낸 돈)</span><input id="pyA" type="number" inputmode="numeric" placeholder="예: 48000"></label>
-    <div class="seg" style="margin:10px 0 6px"><button data-pym="even" class="on">N빵</button><button data-pym="custom">직접 입력</button></div>
-    <div class="pp-list" id="pyL"></div><div class="k-note" id="pySum" style="margin:0 0 8px"></div><button class="btn" id="pyGo">올리기</button></div>`;
+  const m = MEETS.find(x => x.id == CHAT.id); if (!m) return; const me = SYNC.name, mid = m.id;
+  const box = document.createElement("div"); box.className = "ppick"; let sel = new Set(m.joins), mode = "even", rrule = "last", rlast = true, unit = 100;
+  box.innerHTML = `<div class="pp-in"><div class="h"><b>💸 정산 · 내가 냈어요</b><button class="link" data-ppclose="1">닫기</button></div>
+    <label class="f"><span>총액</span><input id="pyA" type="number" inputmode="numeric" placeholder="예: 48000"></label>
+    <div class="seg pym" style="margin:10px 0 6px"><button data-pym="even" class="on">N빵</button><button data-pym="roul">🎱 룰렛</button><button data-pym="race">🏁 레이스</button><button data-pym="custom">직접</button></div>
+    <div id="pyOpt"></div><div class="pp-list" id="pyL"></div><div class="k-note" id="pySum" style="margin:0 0 8px"></div><button class="btn" id="pyGo">올리기</button></div>`;
   document.body.appendChild(box);
-  const amt = () => +box.querySelector("#pyA").value || 0;
-  const draw = () => { const ns = m.joins.filter(n => sel.has(n)), a = amt(), each = ns.length ? Math.ceil(a / ns.length / unit) * unit : 0;
-    box.querySelector("#pyL").innerHTML = m.joins.map(n => `<div class="pp-row"><input type="checkbox" data-pysel="${esc(n)}" ${sel.has(n) ? "checked" : ""}>${avatarHTML(n, 26)}<span>${esc(n)}${n === me ? " (나)" : ""}</span>${mode === "custom" ? `<input class="py-in" type="number" inputmode="numeric" data-pyamt="${esc(n)}" ${sel.has(n) ? "" : "disabled"}>` : `<b>${sel.has(n) && a ? won(n === me ? a - each * (ns.length - 1) : each) : ""}</b>`}</div>`).join("");
-    box.querySelector("#pySum").textContent = mode === "even" ? (a && ns.length ? `${ns.length}명 · 1인 ${won(each)} (100원 단위 올림, 남는 건 내 몫에서)` : "") : "각자 낼 금액을 적어 주세요"; };
+  const amt = () => +box.querySelector("#pyA").value || 0, people = () => m.joins.filter(n => sel.has(n));
+  const draw = () => { const ns = people(), a = amt(), each = ns.length ? Math.ceil(a / ns.length / unit) * unit : 0;
+    box.querySelector("#pyOpt").innerHTML = mode === "roul" ? `<div class="seg" style="margin-bottom:6px"><button data-rl="0" class="${rlast ? "" : "on"}">먼저 들어온 사람이 내기</button><button data-rl="1" class="${rlast ? "on" : ""}">끝까지 남은 사람이 내기</button></div>`
+      : mode === "race" ? `<div class="seg" style="margin-bottom:6px"><button data-rr="last" class="${rrule === "last" ? "on" : ""}">꼴등 몰빵</button><button data-rr="first" class="${rrule === "first" ? "on" : ""}">1등 몰빵</button><button data-rr="ratio" class="${rrule === "ratio" ? "on" : ""}">등수별 비율</button></div>` : "";
+    box.querySelector("#pyL").innerHTML = m.joins.map(n => `<div class="pp-row"><input type="checkbox" data-pysel="${esc(n)}" ${sel.has(n) ? "checked" : ""}>${avatarHTML(n, 26)}<span>${esc(n)}${n === me ? " (나)" : ""}</span>${mode === "custom" ? `<input class="py-in" type="number" inputmode="numeric" data-pyamt="${esc(n)}" ${sel.has(n) ? "" : "disabled"}>` : mode === "even" ? `<b>${sel.has(n) && a ? won(n === me ? a - each * (ns.length - 1) : each) : ""}</b>` : ""}</div>`).join("");
+    box.querySelector("#pySum").textContent = mode === "even" ? (a && ns.length ? `${ns.length}명 · 1인 ${won(each)} (100원 단위 올림, 남는 건 내 몫에서)` : "") : mode === "custom" ? "각자 낼 금액을 적어 주세요"
+      : mode === "roul" ? `${ns.length}명이 구슬로 굴러가요 · 정해진 한 명이 ${a ? won(a) + " " : ""}전부 내요` : rrule === "ratio" ? `${ns.length}명 레이스 · 등수별 비율(설정의 💸 계산 비율)대로 나눠요` : `${ns.length}명 레이스 · ${rrule === "last" ? "꼴등" : "1등"}이 전부 내요`;
+    box.querySelector("#pyGo").textContent = mode === "roul" ? "🎱 룰렛 돌리기" : mode === "race" ? "🏁 레이스 시작" : "올리기"; };
+  const post = async (title, items) => { const r = await sx("nt_pay_put", { p_meet: mid, p_title: title, p_total: amt(), p_items: items }); if (r) toast("채팅방에 정산을 올렸어요"); return r; };
+  const back = () => { setTimeout(() => { openChat(mid); if (CHAT) { CHAT.panel = "pay"; } }, 120); };
   box.addEventListener("input", (e) => { if (e.target.id === "pyA") draw(); });
   box.addEventListener("change", (e) => { const c = e.target.dataset.pysel; if (c) { e.target.checked ? sel.add(c) : sel.delete(c); draw(); } });
   box.addEventListener("click", async (e) => {
     if (e.target.closest("[data-ppclose]") || e.target === box) return box.remove();
     const md = e.target.closest("[data-pym]"); if (md) { mode = md.dataset.pym; box.querySelectorAll("[data-pym]").forEach(b => b.classList.toggle("on", b === md)); return draw(); }
-    if (e.target.id === "pyGo") { const a = amt(), ns = m.joins.filter(n => sel.has(n)); if (!a) return toast("총액을 넣어 주세요"); if (!ns.length) return toast("나눌 사람을 골라 주세요");
-      let items; if (mode === "even") { const each = Math.ceil(a / ns.length / unit) * unit; items = ns.map(n => ({ name: n, amount: n === me ? a - each * (ns.length - 1) : each, paid: n === me })); if (!ns.includes(me)) items.forEach(i => i.amount = each); }
-      else items = ns.map(n => ({ name: n, amount: +(box.querySelector(`[data-pyamt="${CSS.escape(n)}"]`) || {}).value || 0, paid: n === me }));
-      e.target.disabled = true; const r = await sx("nt_pay_put", { p_meet: m.id, p_title: box.querySelector("#pyT").value.trim(), p_total: a, p_items: items }); e.target.disabled = false;
-      if (!r) return; box.remove(); toast("정산을 올렸어요"); CHAT.panel = "pay"; pullChat(); } });
+    const rl = e.target.closest("[data-rl]"); if (rl) { rlast = rl.dataset.rl === "1"; return draw(); }
+    const rr = e.target.closest("[data-rr]"); if (rr) { rrule = rr.dataset.rr; return draw(); }
+    if (e.target.id !== "pyGo") return;
+    const a = amt(), ns = people(); if (!a) return toast("총액을 넣어 주세요"); if (ns.length < (mode === "even" || mode === "custom" ? 1 : 2)) return toast(mode === "even" || mode === "custom" ? "나눌 사람을 골라 주세요" : "2명 이상 골라 주세요");
+    const item = (n, v) => ({ name: n, amount: Math.max(0, Math.round(v)), paid: n === me });
+    if (mode === "even") { const each = Math.ceil(a / ns.length / unit) * unit; const items = ns.map(n => item(n, ns.includes(me) && n === me ? a - each * (ns.length - 1) : each));
+      e.target.disabled = true; const r = await post(`N빵 · ${ns.length}명`, items); e.target.disabled = false; if (r) { box.remove(); CHAT.panel = "pay"; pullChat(); } return; }
+    if (mode === "custom") { const items = ns.map(n => item(n, +(box.querySelector(`[data-pyamt="${CSS.escape(n)}"]`) || {}).value || 0));
+      e.target.disabled = true; const r = await post("직접 나눔", items); e.target.disabled = false; if (r) { box.remove(); CHAT.panel = "pay"; pullChat(); } return; }
+    box.remove(); CHAT = null; closeSheet();
+    if (mode === "roul") return setTimeout(() => openRoulette(null, { people: ns, last: rlast, amt: a, back, onDone: (w) => post(`🎱 룰렛 · ${w} 당첨`, [item(w, a)].concat(w === me ? [] : [item(me, 0)])) }), 150);
+    if (mode === "race") { const ratio = rrule === "ratio" ? getRatio(ns.length) : null; if (ratio && ratio.reduce((x, y) => x + y, 0) !== 100) return toast("💸 계산에서 비율 합계를 100%로 맞춰 주세요");
+      return setTimeout(() => startRace({ names: ns, amt: a, rule: rrule, ratio, back, onDone: (ord, amts) => post(`🏁 레이스 · ${rrule === "last" ? "꼴등 몰빵" : rrule === "first" ? "1등 몰빵" : "등수별"}`, ord.map((n, i) => item(n, amts[i])).filter(x => x.amount > 0 || x.name === me)) }), 150); } });
   draw(); setTimeout(() => box.querySelector("#pyA").focus(), 100); }
 async function sendChat() {
   const inp = $("#chIn"), v = inp.value.trim(); if (!v || !CHAT) return; const b = $("#chGo"); b.disabled = true;
@@ -2315,9 +2332,12 @@ function renderCandBar() {
     <button class="btn" data-roulette="1" ${xs.length < 2 ? "disabled" : ""}>${xs.length < 2 ? "2곳 이상 담아 주세요" : `🎱 마블 룰렛 돌리기 · 구슬 ${xs.reduce((a, x) => a + (CANDN[x.id] || 1), 0)}개`}</button>`;
 }
 const MCOL = ["#e4002b", "#3b82f6", "#10b981", "#f59e0b", "#8b5cf6", "#ec4899", "#14b8a6", "#f97316", "#64748b", "#84cc16"];
-function openRoulette(ids) {
-  const xs = (ids || CANDS).map(placeById).filter(Boolean); if (xs.length < 2) return toast("후보를 2곳 이상 담아 주세요");
-  const last = store.get("dangjik.rlast") === "1";        // 꼴등 당첨 모드
+function openRoulette(ids, opt) {
+  opt = opt || {};
+  const xs = opt.people ? opt.people.map((n, i) => ({ id: "pp" + i, name: n, cat: "", k: "person", emo: ["🙋", "🙆", "🙋‍♂️", "💁", "🙌", "🤸", "🕺", "💃"][i % 8], dist: 0 })) : (ids || CANDS).map(placeById).filter(Boolean);
+  if (xs.length < 2) return toast(opt.people ? "2명 이상이어야 해요" : "후보를 2곳 이상 담아 주세요");
+  const last = opt.last != null ? !!opt.last : store.get("dangjik.rlast") === "1";        // 꼴등 당첨 모드
+  const NUM = (x) => opt.people ? 1 : Math.max(1, Math.min(5, CANDN[x.id] || 1));
   closeSheet(); const ov = document.createElement("div"); ov.className = "rov";
   ov.innerHTML = `<div class="rbar"><button class="mx" aria-label="닫기">✕</button><b>🎱 마블 룰렛</b><span class="obs" id="rMap"></span></div>
     <canvas class="rcv"></canvas><div class="rrank"></div><div class="rtrack"><i class="rt-f"></i></div><div class="rflash"></div><div class="rcount"></div><div class="rres hidden"></div>`;
@@ -2365,7 +2385,7 @@ function openRoulette(ids) {
   segs.push({ ax: 0, ay: H - 230, bx: W / 2 - 30, by: H - 120, e: .3 }); segs.push({ ax: W, ay: H - 230, bx: W / 2 + 30, by: H - 120, e: .3 });   // 결승 깔때기
   ov.querySelector("#rMap").textContent = `🗺 ${names.length}구간 · ${[...new Set(names)].join("·")}`;
   /* ---------- 구슬: 후보별 개수만큼 ---------- */
-  const ms = []; xs.forEach((x, i) => { const n = Math.max(1, Math.min(5, CANDN[x.id] || 1)); for (let k = 0; k < n; k++) ms.push({ c: MCOL[i % MCOL.length], p: x, fin: 0, tr: [], cd: 0 }); });
+  const ms = []; xs.forEach((x, i) => { const n = NUM(x); for (let k = 0; k < n; k++) ms.push({ c: MCOL[i % MCOL.length], p: x, fin: 0, tr: [], cd: 0 }); });
   { const cols = Math.max(1, Math.min(ms.length, Math.floor((W - 40) / (MR * 2.6))));      // 화면 폭 전체에 고르게 퍼져서 출발
   ms.sort(() => Math.random() - .5).forEach((m, i) => { const row = Math.floor(i / cols), inRow = Math.min(cols, ms.length - row * cols), k = i % cols;
     m.x = W * (k + 1) / (inRow + 1) + rnd(-6, 6); m.y = 30 + row * MR * 2.3; m.vx = rnd(-1.2, 1.2); m.vy = 0; }); }
@@ -2489,6 +2509,10 @@ function openRoulette(ids) {
   };
   const finishUp = (w) => { done = true;
     res.classList.remove("hidden");
+    if (opt.people) { res.innerHTML = `<div class="rw-k">${last ? "끝까지 남은 사람이 내기!" : "먼저 들어온 사람이 내기!"}</div><div class="rw-n">${EMO(w)} ${esc(w.name)}${opt.amt ? ` · ${won(opt.amt)}` : ""}</div>
+      <div class="mc-a"><button class="btn" data-rwback="1">💬 채팅방으로</button><button class="btn ghost" data-rwclose="1">닫기</button></div>`;
+      res.querySelector("[data-rwback]").addEventListener("click", () => { close(); opt.back && opt.back(); }); res.querySelector("[data-rwclose]").addEventListener("click", close);
+      opt.onDone && opt.onDone(w.name); return; }
     res.innerHTML = `<div class="rw-k">${last ? "끝까지 남은 곳 당첨!" : "오늘은 여기!"}</div><div class="rw-n">${EMO(w)} ${esc(w.name)}</div><div class="rw-s">${esc(w.cat)} · 걸어서 약 ${walkMin(w.dist || 0)}분</div>
       <div class="mc-a"><button class="btn" data-rwev="1">📅 일정에 넣기</button><button class="btn ghost" data-rwmap="1">🧭 길 안내</button></div>
       <div class="mc-a"><button class="btn ghost" data-rwpay="1">💸 계산은 누가?</button><button class="btn ghost" data-rwagain="1">🎱 새 맵으로 다시</button></div>`;
@@ -2535,7 +2559,7 @@ const FMAP = [["술집", "술집"], ["샐러드", "샐러드"], ["초밥,롤", "
 const CCATS = ["커피", "디저트", "베이커리", "차·음료", "브런치", "기타"];
 const CEMO = { "커피": "☕", "디저트": "🍰", "베이커리": "🥐", "차·음료": "🧋", "브런치": "🥞", "기타": "☕" };
 function cafeCat(cn) { const t = cn || ""; return /베이커리|제과|빵/.test(t) ? "베이커리" : /디저트|아이스크림|빙수|도넛|케이크|와플|떡/.test(t) ? "디저트" : /차|티|주스|음료|버블/.test(t) ? "차·음료" : /브런치/.test(t) ? "브런치" : /커피|카페/.test(t) ? "커피" : "기타"; }
-const EMO = (x) => x.k === "cafe" ? (CEMO[x.cat] || "☕") : (FEMO[x.cat] || "🍽️");
+const EMO = (x) => x.emo ? x.emo : x.k === "cafe" ? (CEMO[x.cat] || "☕") : (FEMO[x.cat] || "🍽️");
 function foodCat(cn) { const ps = (cn || "").split(" > ").slice(1); for (const [k, v] of FMAP) if (ps.some(p => p === k || (k.length > 1 && p.includes(k)))) return v; return "기타"; }
 if (FOOD && FOOD.items) FOOD.items.forEach(x => x.cat = x.k === "cafe" ? cafeCat(x.cn) : foodCat("음식점 > " + (x.cn || "").replace(/ › /g, " > ")));   // 분류 규칙이 바뀌면 다시 계산
 function distM(a1, o1, a2, o2) { const R0 = 6371000, r = Math.PI / 180, da = (a2 - a1) * r, dn = (o2 - o1) * r;
