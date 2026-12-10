@@ -730,7 +730,7 @@ main,header.top,nav.tabs,.sheet,.toast{zoom:var(--z,1)}
 .rbar{display:flex;align-items:center;gap:10px;padding:calc(10px + var(--safe-t)) 14px 10px;background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.08);z-index:2}
 .rbar b{font-size:16px;font-weight:900}.rbar .obs{margin-left:auto}.rbar .mx{width:36px;height:36px;border-radius:50%;background:#f3f3f3;font-size:16px}
 .rcv{flex:1;width:100%;display:block}
-.rrank{position:absolute;left:10px;top:calc(64px + var(--safe-t));display:flex;flex-direction:column;gap:4px;z-index:2;pointer-events:none}
+.rrank{position:absolute;left:10px;top:calc(64px + var(--safe-t));display:flex;flex-direction:column;gap:4px;z-index:2;pointer-events:none;transition:opacity .4s}
 .rrank span{display:flex;align-items:center;gap:6px;background:rgba(255,255,255,.88);padding:3px 10px 3px 6px;border-radius:999px;font-size:12px;font-weight:800;color:#222;box-shadow:0 2px 6px rgba(0,0,0,.08)}
 .rrank i{width:10px;height:10px;border-radius:50%;background:var(--c)}
 .rres{position:absolute;left:14px;right:14px;bottom:calc(16px + var(--safe-b));z-index:3;background:#fff;border-radius:22px;padding:18px;box-shadow:0 14px 40px rgba(0,0,0,.3);animation:rpop .5s cubic-bezier(.2,.9,.25,1.2)}
@@ -882,7 +882,7 @@ html,body{overscroll-behavior-y:none}
 <script>
 {
 /* ================= 설정 ================= */
-const APP_VERSION = "v81";
+const APP_VERSION = "v82";
 const CFG = {
   SOURCE_URL: "https://dangjik.nextrade.co.kr/",
   AUTO_REFRESH_MIN: 5,   // 앱이 다시 보일 때 이 시간이 지났으면 재조회
@@ -1892,7 +1892,9 @@ function openRoulette(ids) {
   ov.querySelector("#rMap").textContent = `🗺 ${names.length}구간 · ${[...new Set(names)].join("·")}`;
   /* ---------- 구슬: 후보별 개수만큼 ---------- */
   const ms = []; xs.forEach((x, i) => { const n = Math.max(1, Math.min(5, CANDN[x.id] || 1)); for (let k = 0; k < n; k++) ms.push({ c: MCOL[i % MCOL.length], p: x, fin: 0, tr: [], cd: 0 }); });
-  ms.sort(() => Math.random() - .5).forEach((m, i) => { const cols = Math.max(1, Math.floor((W - 40) / (MR * 2.4))); m.x = 30 + (i % cols) * MR * 2.4 + rnd(-2, 2); m.y = 30 + Math.floor(i / cols) * MR * 2.3; m.vx = rnd(-.5, .5); m.vy = 0; });
+  { const cols = Math.max(1, Math.min(ms.length, Math.floor((W - 40) / (MR * 2.6))));      // 화면 폭 전체에 고르게 퍼져서 출발
+  ms.sort(() => Math.random() - .5).forEach((m, i) => { const row = Math.floor(i / cols), inRow = Math.min(cols, ms.length - row * cols), k = i % cols;
+    m.x = W * (k + 1) / (inRow + 1) + rnd(-6, 6); m.y = 30 + row * MR * 2.3; m.vx = rnd(-1.2, 1.2); m.vy = 0; }); }
   let lastBuzz = 0; const buzzR = (ms) => { const t = performance.now(); if (t - lastBuzz < 250) return; lastBuzz = t; try { navigator.vibrate && navigator.vibrate(ms); } catch (e) {} };
   const parts = [], fx = (x, y, c, n, sp) => { for (let k = 0; k < n; k++) { const a = rnd(0, 6.28), v = rnd(.5, sp || 3); parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, l: 1, c }); } };
   let zoomR = 1, order = [], cam = 0, shake = 0, ts = 1, acc = 0, start = performance.now() + 2600, done = false, raf = 0;
@@ -1996,6 +1998,7 @@ function openRoulette(ids) {
     g.restore();
     if (whiteA > .01) { g.fillStyle = `rgba(255,255,255,${whiteA})`; g.fillRect(0, 0, W, VHh); whiteA *= .86; }
     const seen = new Set(), rows = []; [...order, ...live.sort((a, b) => b.y - a.y)].forEach(m => { if (!seen.has(m.p.id)) { seen.add(m.p.id); rows.push(m); } });
+    rank.style.opacity = now < start + 400 ? 0 : 1;   // 출발 전엔 순위표 숨겨서 구슬이 다 보이게
     rank.innerHTML = rows.slice(0, 5).map((m, i) => `<span style="--c:${m.c}"><i></i>${i + 1}. ${esc(m.p.name.slice(0, 8))}${m.fin ? " 🏁" : ""}</span>`).join("");
     // 오른쪽 진행 막대: 가게별 선두 구슬 위치
     if (!track._dots) { track._dots = {}; xs.forEach((x, i) => { const d = document.createElement("b"); d.style.background = MCOL[i % MCOL.length]; d.title = x.name; track.appendChild(d); track._dots[x.id] = d; }); }
