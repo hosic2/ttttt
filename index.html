@@ -911,11 +911,21 @@ html,body{overscroll-behavior-y:none}
 .bc-new{display:flex;gap:8px;margin-top:6px;align-items:center}.bc-new input{flex:1;border:1px solid var(--line);border-radius:12px;padding:9px 12px;font:inherit;font-size:14.5px;background:var(--card-2);color:var(--ink)}.bc-new .btn{width:auto;padding:8px 14px;margin:0}
 nav.tabs button.ndot:after{content:"";position:absolute;top:6px;right:calc(50% - 16px);width:8px;height:8px;border-radius:50%;background:#e4002b;box-shadow:0 0 0 2px var(--card)}
 nav.tabs button{min-width:0}
+.mt-a .mt-cal{flex:0 0 46px}
+.ch-h{display:flex;gap:10px;align-items:center;margin-bottom:8px}.ch-h b{display:block;font-size:16px}.ch-h small{color:var(--sub);font-size:12.5px;font-weight:700}
+.ch-list{height:min(52vh,440px);overflow-y:auto;overscroll-behavior:contain;padding:6px 2px;background:var(--card-2);border-radius:16px}
+.ch-day{text-align:center;font-size:11.5px;color:var(--sub);margin:8px 0 4px;font-weight:700}
+.ch-m{display:flex;gap:7px;align-items:flex-end;margin:6px 8px 0}.ch-m.cont{margin-top:2px}.ch-m>div{max-width:72%;min-width:0}.ch-m b{display:block;font-size:12px;margin:0 0 2px 2px;color:var(--sub)}
+.ch-m p{margin:0;padding:8px 11px;border-radius:16px 16px 16px 4px;background:var(--card);font-size:14.5px;line-height:1.45;white-space:pre-wrap;word-break:break-word;box-shadow:0 1px 2px rgba(0,0,0,.06)}
+.ch-m small{font-size:10.5px;color:var(--sub);flex-shrink:0}.ch-sp{width:30px;flex-shrink:0}
+.ch-m.me{flex-direction:row-reverse}.ch-m.me p{background:var(--brand);color:#fff;border-radius:16px 16px 4px 16px}
+.ch-in{display:flex;gap:8px;align-items:flex-end;margin-top:10px}.ch-in textarea{flex:1;border:1px solid var(--line);border-radius:18px;padding:10px 14px;font:inherit;font-size:15px;background:var(--card-2);color:var(--ink);resize:none;max-height:110px}
+.ch-in .btn{width:44px;height:44px;padding:0;margin:0;border-radius:50%;font-size:20px;flex-shrink:0}.ch-push{display:block;margin:10px auto 0}
 </style>
 <script>
 {
 /* ================= 설정 ================= */
-const APP_VERSION = "v87";
+const APP_VERSION = "v88";
 const CFG = {
   SOURCE_URL: "https://dangjik.nextrade.co.kr/",
   AUTO_REFRESH_MIN: 5,   // 앱이 다시 보일 때 이 시간이 지났으면 재조회
@@ -1896,8 +1906,8 @@ function meetRow(m) {
     <button class="mt-p" data-mtplace="${esc(m.place_id)}"><span class="mt-e">${esc(m.emo || "🍽️")}</span><span><b>${esc(m.place_name)}</b><small>${meetDayLbl(m.day)} ${meetLbl(m)} · ${m.place_id === "tbd" ? "가게는 모여서 정해요" : esc(m.place_cat || "")}</small></span></button>
     ${m.memo ? `<div class="mt-memo">“${esc(m.memo)}”</div>` : ""}
     <div class="mt-who"><span class="avs">${m.joins.slice(0, 7).map(n => avatarHTML(n, 26)).join("")}</span><span class="mt-n">${m.joins.map(n => n === m.host ? `<b>${esc(n)}</b>` : esc(n)).join(", ")} <em>${m.joins.length}${m.cap ? "/" + m.cap : ""}명</em></span></div>
-    ${past ? "" : `<div class="mt-a">${host ? `<button class="btn ghost" data-mtdel="${m.id}">모집 삭제</button>` : inn ? `<button class="btn ghost" data-mtjoin="${m.id}" data-v="0">참여 취소</button>` : `<button class="btn" data-mtjoin="${m.id}" data-v="1" ${full ? "disabled" : ""}>${full ? "마감" : "🙋 나도 갈래"}</button>`}
-      ${inn ? `<button class="btn ghost" data-mtcal="${m.id}">📅 내 일정에</button>` : ""}</div>`}</div>`; }
+    ${past && !inn ? "" : `<div class="mt-a">${past ? "" : host ? `<button class="btn ghost" data-mtdel="${m.id}">모집 삭제</button>` : inn ? `<button class="btn ghost" data-mtjoin="${m.id}" data-v="0">참여 취소</button>` : `<button class="btn" data-mtjoin="${m.id}" data-v="1" ${full ? "disabled" : ""}>${full ? "마감" : "🙋 나도 갈래"}</button>`}
+      ${inn ? `<button class="btn ${chatUnread(m) ? "" : "ghost"}" data-mtchat="${m.id}">💬 채팅${m.chat_n ? " " + m.chat_n : ""}${chatUnread(m) ? " · 새 메시지" : ""}</button>${past ? "" : `<button class="btn ghost mt-cal" data-mtcal="${m.id}" aria-label="내 일정에">📅</button>`}` : ""}</div>`}</div>`; }
 function renderMeets() {
   const card = $("#meetCard"); if (!card) return;
   if (!syncOn()) { card.innerHTML = `<div class="h"><b>👥 같이 먹을 사람</b></div><p class="k-note" style="margin:0 0 10px">동기화를 켜면 오늘 같이 먹을 사람을 모집하고, 다른 사람 약속에 참여할 수 있어요.</p><button class="btn ghost" data-opensync="1">동기화 켜기</button>`; return; }
@@ -1950,6 +1960,72 @@ function meetToCal(m) { const tbd = m.place_id === "tbd", x = !tbd && placeById(
   const k = meetKind(m.hm), t = MK[m.hm] ? MK[k].cal(m.day) : { start: m.hm, end: fromMin(Math.min(1439, toMin(m.hm) + 60)) };
   openEvent(null, { title: `${k === "술" ? "술" : k} · ${tbd ? "같이 먹기 (가게 미정)" : m.place_name}`, date: m.day, allDay: false, start: t.start, end: t.end, color: k === "술" ? "#a855f7" : "#f59e0b", place: pl }); }
 
+
+/* 💬 모집별 채팅 (참여한 사람만) · 🔔 푸시 알림 */
+let CHATSEEN = store.json("dangjik.chatSeen", {});
+const chatUnread = (m) => m.last_chat && m.last_chat > (CHATSEEN[m.id] || 0) && syncOn() && m.joins.includes(SYNC.name);
+let CHAT = null;          // { id, msgs, last, t }
+function openChat(id) {
+  const m = MEETS.find(x => x.id == id); if (!m) return toast("약속을 찾지 못했어요");
+  if (!m.joins.includes(SYNC.name)) return toast("참여한 사람만 채팅할 수 있어요");
+  CHAT = { id: m.id, msgs: [], last: 0, t: 0, seq: sheetSeq + 1 };
+  sheet(`<div class="grab"></div><div class="ch-h"><span class="mt-e">${esc(m.emo || "🍽️")}</span><div><b>${esc(m.place_name)}</b><small>${meetDayLbl(m.day)} ${meetLbl(m)} · ${m.joins.length}명</small></div></div>
+    <div class="ch-list" id="chList"><div class="empty">불러오는 중…</div></div>
+    <div class="ch-in"><textarea id="chIn" rows="1" maxlength="500" placeholder="메시지"></textarea><button class="btn" id="chGo" aria-label="보내기">↑</button></div>
+    ${pushState() === "off" ? `<button class="link ch-push" data-pushon="1">🔔 이 폰에서 새 메시지 알림 받기</button>` : ""}`);
+  const inp = $("#chIn"); inp.addEventListener("input", () => { inp.style.height = "auto"; inp.style.height = Math.min(110, inp.scrollHeight) + "px"; });
+  inp.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); $("#chGo").click(); } });
+  $("#chGo").addEventListener("click", sendChat);
+  pullChat(true); }
+async function pullChat(first) {
+  if (!CHAT || !$("#chList")) { CHAT = null; return; }
+  clearTimeout(CHAT.t);
+  const r = await sx("nt_chat_list", { p_meet: CHAT.id, p_after: CHAT.last }, !first);
+  if (!CHAT || !$("#chList")) { CHAT = null; return; }
+  if (r && r.length) { CHAT.msgs = CHAT.msgs.concat(r); CHAT.last = r[r.length - 1].id; needAv([...new Set(r.map(x => x.author))]); drawChat(); }
+  else if (first) drawChat();
+  CHATSEEN[CHAT.id] = Math.max(CHATSEEN[CHAT.id] || 0, CHAT.last); store.set("dangjik.chatSeen", JSON.stringify(CHATSEEN));
+  CHAT.t = setTimeout(() => pullChat(), document.hidden ? 8000 : 2500); }
+function drawChat() {
+  const el = $("#chList"); if (!el || !CHAT) return; const me = SYNC.name, near = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
+  let prev = null, prevDay = "";
+  el.innerHTML = CHAT.msgs.length ? CHAT.msgs.map(c => { const d = new Date(c.created_at), day = d.toLocaleDateString("ko-KR", { month: "long", day: "numeric", weekday: "short" }), mine = c.author === me, cont = prev === c.author && prevDay === day;
+    const h = `${day !== prevDay ? `<div class="ch-day">${day}</div>` : ""}<div class="ch-m ${mine ? "me" : ""} ${cont ? "cont" : ""}">${mine ? "" : cont ? `<span class="ch-sp"></span>` : avatarHTML(c.author, 30)}<div>${!mine && !cont ? `<b>${esc(c.author)}</b>` : ""}<p>${esc(c.body)}</p></div><small>${d.toLocaleTimeString("ko-KR", { hour: "numeric", minute: "2-digit" })}</small></div>`;
+    prev = c.author; prevDay = day; return h; }).join("") : `<div class="empty">첫 메시지를 남겨 보세요 · 참여한 사람끼리만 보여요</div>`;
+  if (near || el.dataset.first !== "1") { el.scrollTop = el.scrollHeight; el.dataset.first = "1"; } }
+async function sendChat() {
+  const inp = $("#chIn"), v = inp.value.trim(); if (!v || !CHAT) return; const b = $("#chGo"); b.disabled = true;
+  const r = await sx("nt_chat_put", { p_meet: CHAT.id, p_body: v }); b.disabled = false;
+  if (!r) return; inp.value = ""; inp.style.height = "auto"; pushSend("chat", r.id); pullChat(); }
+/* 🔔 푸시: 이 폰 구독 등록 · 알림 보내기 요청 */
+const VAPID_PUB = "BGVOLVpPKJz8e8j9AWV5gPkZWJsYIc3Lkv7vBMYmCzhNAlNQ2_fN8pg0RQm_C8PayHBxpnI1vwF9JmiJebK6UsQ";
+const pushState = () => !("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window) ? "no" : Notification.permission === "denied" ? "denied" : store.get("dangjik.push") === "1" && Notification.permission === "granted" ? "on" : "off";
+const b64u = (s) => { const p = "=".repeat((4 - s.length % 4) % 4), b = atob((s + p).replace(/-/g, "+").replace(/_/g, "/")); return Uint8Array.from(b, c => c.charCodeAt(0)); };
+async function pushOn() {
+  if (!syncOn()) return toast("동기화를 먼저 켜 주세요");
+  if (pushState() === "no") return toast(/iPhone|iPad/.test(navigator.userAgent) && !navigator.standalone ? "아이폰은 홈 화면에 추가한 앱에서만 알림을 받을 수 있어요" : "이 브라우저는 알림을 지원하지 않아요");
+  try {
+    const perm = await Notification.requestPermission(); if (perm !== "granted") return toast("알림이 허용되지 않았어요 · 폰 설정에서 허용해 주세요");
+    const reg = await navigator.serviceWorker.ready;
+    const sub = (await reg.pushManager.getSubscription()) || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64u(VAPID_PUB) });
+    const j = sub.toJSON(), r = await sx("nt_push_sub", { p_endpoint: j.endpoint, p_p256dh: j.keys.p256dh, p_auth: j.keys.auth, p_on: true });
+    if (!r) return; store.set("dangjik.push", "1"); toast("🔔 이 폰에서 알림을 받아요"); if ($("#chList")) { const x = document.querySelector(".ch-push"); x && x.remove(); } else openMe();
+  } catch (e) { toast("알림 켜기에 실패했어요"); } }
+async function pushOff() {
+  try { const reg = await navigator.serviceWorker.ready, sub = await reg.pushManager.getSubscription();
+    if (sub) { await sx("nt_push_sub", { p_endpoint: sub.endpoint, p_p256dh: "", p_auth: "", p_on: false }, true); await sub.unsubscribe(); } } catch (e) {}
+  store.set("dangjik.push", "0"); toast("이 폰 알림을 껐어요"); openMe(); }
+function pushSend(kind, id) { if (!syncOn()) return;
+  fetch(`${SB.url}/functions/v1/nt-push`, { method: "POST", headers: { "Content-Type": "application/json", apikey: SB.key }, body: JSON.stringify({ name: SYNC.name, pin: SYNC.pin, kind, id }) }).catch(() => {}); }
+/* 알림을 눌러 들어왔을 때: #meet=ID → 채팅, #board → 게시판 */
+async function goHash(h) {
+  h = h || location.hash; if (!h || h.length < 2) return; history.replaceState(null, "", location.pathname + location.search);
+  const m = /meet=(\d+)/.exec(h);
+  if (m) { setTab("food"); await loadMeets(true); const x = MEETS.find(y => y.id == m[1]); if (x && syncOn() && x.joins.includes(SYNC.name)) openChat(x.id); return; }
+  if (/board/.test(h)) setTab("board"); }
+if ("serviceWorker" in navigator) navigator.serviceWorker.addEventListener("message", (e) => { if (e.data && e.data.nav) goHash(new URL(e.data.nav).hash); });
+setTimeout(() => goHash(), 1800);
+
 /* 게시판 */
 let BOARD = store.json("dangjik.board", []), boardBusy = false, boardAt = 0, openC = new Set(), openB = new Set(), allC = new Set(), boardMore = true;
 const agoT = (iso) => { const s = (Date.now() - new Date(iso)) / 1000; return s < 60 ? "방금" : s < 3600 ? Math.floor(s / 60) + "분 전" : s < 86400 ? Math.floor(s / 3600) + "시간 전" : s < 7 * 86400 ? Math.floor(s / 86400) + "일 전" : new Date(iso).toLocaleDateString("ko-KR", { month: "numeric", day: "numeric" }); };
@@ -1976,21 +2052,25 @@ function renderBoard() {
 /* 새 글·새 모집 표시 (탭 위 빨간 점) */
 function badges() {
   const bSeen = +(store.get("dangjik.boardSeen") || 0), mSeen = store.get("dangjik.meetSeen") || "";
-  const bNew = BOARD.length && BOARD[0].id > bSeen && BOARD[0].author !== (SYNC && SYNC.name), mNew = MEETS.some(m => !meetPast(m) && m.created_at > mSeen && m.host !== (SYNC && SYNC.name));
+  const bNew = BOARD.length && BOARD[0].id > bSeen && BOARD[0].author !== (SYNC && SYNC.name), mNew = MEETS.some(m => (!meetPast(m) && m.created_at > mSeen && m.host !== (SYNC && SYNC.name)) || chatUnread(m));
   const bb = document.querySelector('nav.tabs [data-tab="board"]'), fb = document.querySelector('nav.tabs [data-tab="food"]');
   if (bb) bb.classList.toggle("ndot", !!bNew && S.tab !== "board"); if (fb) fb.classList.toggle("ndot", !!mNew && S.tab !== "food");
   if (S.tab === "board" && BOARD.length) store.set("dangjik.boardSeen", String(BOARD[0].id));
+  if (fb && S.tab === "food" && MEETS.some(chatUnread)) fb.classList.remove("ndot");
   if (S.tab === "food" && MEETS.length) store.set("dangjik.meetSeen", MEETS.reduce((a, m) => m.created_at > a ? m.created_at : a, mSeen)); }
 document.addEventListener("click", async (e) => {
-  const t = e.target.closest("[data-mtnew],[data-mtform],[data-mtjoin],[data-mtdel],[data-mtcal],[data-mtplace],[data-opensync],[data-bdref],[data-bddel],[data-bdc],[data-cmgo],[data-cmdel],[data-bdmore],[data-pmore],[data-callc],#bdGo,#avPick,#avDel,[data-meetfrom]"); if (!t) return;
+  const t = e.target.closest("[data-mtnew],[data-mtform],[data-mtjoin],[data-mtdel],[data-mtcal],[data-mtplace],[data-opensync],[data-bdref],[data-bddel],[data-bdc],[data-cmgo],[data-cmdel],[data-bdmore],[data-pmore],[data-callc],[data-mtchat],[data-pushon],[data-pushoff],#bdGo,#avPick,#avDel,[data-meetfrom]"); if (!t) return;
   if (t.dataset.opensync) return openMe();
+  if (t.dataset.mtchat) return openChat(+t.dataset.mtchat);
+  if (t.dataset.pushon) return pushOn();
+  if (t.dataset.pushoff) return pushOff();
   if (t.dataset.mtnew) { if (!syncOn()) return toast("동기화를 켜면 모집할 수 있어요"); return openMeetPick(); }
   if (t.dataset.mtform) return openMeetForm(t.dataset.mtform);
   if (t.dataset.meetfrom) { closeSheet(); return setTimeout(() => openMeetForm(t.dataset.meetfrom), 120); }
   if (t.dataset.mtplace) { if (t.dataset.mtplace === "tbd") return toast("가게는 모여서 정해요 · 룰렛 돌려 보는 것도 방법 🎱"); const x = placeById(t.dataset.mtplace); return x ? openPlace(x.id) : toast("내 목록에 없는 가게예요"); }
   if (t.dataset.mtcal) { const m = MEETS.find(m => m.id == t.dataset.mtcal); return m && meetToCal(m); }
   if (t.dataset.mtjoin) { t.disabled = true; const j = t.dataset.v === "1", r = await sx("nt_meet_join", { p_id: +t.dataset.mtjoin, p_join: j }); t.disabled = false;
-    if (r) { toast(j ? "참여했어요 · 📅 내 일정에도 넣을 수 있어요" : "참여를 취소했어요"); try { navigator.vibrate && navigator.vibrate(20); } catch (x) {} } return loadMeets(true); }
+    if (r) { if (j) pushSend("join", +t.dataset.mtjoin); toast(j ? "참여했어요 · 💬 채팅방이 열렸어요" : "참여를 취소했어요"); try { navigator.vibrate && navigator.vibrate(20); } catch (x) {} } return loadMeets(true); }
   if (t.dataset.mtdel) { if (!confirm("이 모집을 삭제할까요? 참여한 사람 목록도 같이 지워져요.")) return; const r = await sx("nt_meet_del", { p_id: +t.dataset.mtdel }); if (r) toast("모집을 삭제했어요"); return loadMeets(true); }
   if (t.dataset.bdref) return loadBoard(true);
   if (t.dataset.bdmore) return loadBoard(false, true);
@@ -1999,7 +2079,7 @@ document.addEventListener("click", async (e) => {
   if (t.dataset.pmore) { const id = +t.dataset.pmore; openB.has(id) ? openB.delete(id) : openB.add(id); return renderBoard(); }
   if (t.dataset.callc) { allC.add(+t.dataset.callc); return renderBoard(); }
   if (t.dataset.bdc) { const id = +t.dataset.bdc; openC.has(id) ? openC.delete(id) : openC.add(id); renderBoard(); if (openC.has(id)) setTimeout(() => { const i = document.querySelector(`[data-cmin="${id}"]`); i && i.focus(); }, 50); return; }
-  if (t.dataset.cmgo) { const id = +t.dataset.cmgo, i = document.querySelector(`[data-cmin="${id}"]`), v = i.value.trim(); if (!v) return; t.disabled = true; const r = await sx("nt_comment_put", { p_post: id, p_body: v }); t.disabled = false; if (r) i.value = ""; return loadBoard(true); }
+  if (t.dataset.cmgo) { const id = +t.dataset.cmgo, i = document.querySelector(`[data-cmin="${id}"]`), v = i.value.trim(); if (!v) return; t.disabled = true; const r = await sx("nt_comment_put", { p_post: id, p_body: v }); t.disabled = false; if (r) { i.value = ""; pushSend("comment", r.id); } return loadBoard(true); }
   if (t.dataset.cmdel) { const r = await sx("nt_comment_del", { p_id: +t.dataset.cmdel }); if (r) toast("댓글을 지웠어요"); return loadBoard(true); }
   if (t.id === "avPick") return $("#avFile").click();
   if (t.id === "avDel") { const r = await sx("nt_avatar_put", { p_img: null }); if (r) { AV[SYNC.name] = ""; store.set("dangjik.avatars", JSON.stringify(AV)); toast("사진을 지웠어요"); openMe(); renderMeets(); renderBoard(); } }
@@ -3142,6 +3222,7 @@ function openMe() {
     <div class="sec">동기화</div>
     ${syncOn() ? `<div class="lockbox"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18h10a4 4 0 0 0 .5-7.97A6 6 0 0 0 6 11a3.5 3.5 0 0 0 1 7z"/></svg><span><b>${esc(SYNC.name)}</b> 님 동기화 중${SYNC.at ? ` · ${hm(SYNC.at)}` : ""}</span><button id="syNow">지금 맞추기</button></div>
        <div class="avrow">${avatarHTML(SYNC.name, 52)}<div><b>프로필 사진</b><small>게시판·같이 먹기에 보여요</small></div><button class="btn ghost" id="avPick">📷 바꾸기</button>${AV[SYNC.name] ? `<button class="link" id="avDel">삭제</button>` : ""}<input type="file" id="avFile" accept="image/*" hidden></div>
+       <div class="avrow"><span style="font-size:26px;width:52px;text-align:center">🔔</span><div><b>알림</b><small>${pushState() === "on" ? "이 폰에서 받는 중 · 채팅·참여·내 글 댓글" : pushState() === "denied" ? "폰 설정에서 이 앱 알림이 꺼져 있어요" : pushState() === "no" ? (/iPhone|iPad/.test(navigator.userAgent) ? "홈 화면에 추가한 앱에서만 돼요 (iOS 16.4+)" : "이 브라우저는 알림을 지원하지 않아요") : "채팅·참여·내 글 댓글을 알려 드려요"}</small></div>${pushState() === "on" ? `<button class="btn ghost" data-pushoff="1">끄기</button>` : pushState() === "off" ? `<button class="btn ghost" data-pushon="1">켜기</button>` : ""}</div>
        ${S.syncErr ? `<div class="tip" style="margin-top:8px">${esc(S.syncErr)}</div>` : ""}
        <p class="k-note" style="margin-top:8px">다른 폰에서도 같은 이름·비밀번호로 켜면 일정·설정·메뉴 기록이 똑같이 보여요.</p>
        <button class="btn ghost" id="syOff">이 기기에서 동기화 끄기</button>`
