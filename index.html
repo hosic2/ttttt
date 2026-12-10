@@ -896,7 +896,7 @@ html,body{overscroll-behavior-y:none}
 .mt-n{font-size:12.5px;color:var(--sub);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mt-n b{color:var(--ink)}.mt-n em{font-style:normal;font-weight:800;color:var(--brand)}
 .mt-a{display:flex;gap:8px;margin:10px 0 0 52px}.mt-a .btn{flex:1;padding:9px 0;font-size:14px;margin:0}
 .mt-old summary{font-size:13px;font-weight:800;color:var(--sub);padding:10px 0 4px;cursor:pointer}
-.mt-pick{display:flex;align-items:center;gap:8px;width:100%;text-align:left;padding:11px 2px;border-bottom:1px solid var(--line);font-size:15px}.mt-pick small{margin-left:auto;color:var(--sub);font-size:12.5px}
+.mt-pick{display:flex;align-items:center;gap:8px;width:100%;text-align:left;padding:11px 2px;border-bottom:1px solid var(--line);font-size:15px}.mt-tbd{background:var(--brand-soft);border-radius:12px;padding:12px 10px;margin:6px 0 10px;border:0}.mt-pick small{margin-left:auto;color:var(--sub);font-size:12.5px}
 .avrow{display:flex;align-items:center;gap:12px;margin-top:10px;padding:10px 12px;border-radius:14px;background:var(--card-2)}.avrow div{flex:1;min-width:0}.avrow b{display:block;font-size:14px}.avrow small{color:var(--sub);font-size:12px}.avrow .btn{width:auto;padding:8px 12px;margin:0;font-size:13.5px}
 .bd-new{display:flex;gap:10px;align-items:flex-start}.bd-new textarea{flex:1;border:1px solid var(--line);border-radius:14px;padding:10px 12px;font:inherit;font-size:15px;background:var(--card-2);color:var(--ink);resize:vertical;min-height:64px}
 .bd-go{display:flex;justify-content:flex-end;margin-top:8px}.bd-go .btn{width:auto;padding:9px 20px;margin:0}
@@ -911,7 +911,7 @@ nav.tabs button{min-width:0}
 <script>
 {
 /* ================= 설정 ================= */
-const APP_VERSION = "v83";
+const APP_VERSION = "v84";
 const CFG = {
   SOURCE_URL: "https://dangjik.nextrade.co.kr/",
   AUTO_REFRESH_MIN: 5,   // 앱이 다시 보일 때 이 시간이 지났으면 재조회
@@ -1889,7 +1889,7 @@ async function loadMeets(force) {
 function meetRow(m) {
   const me = syncOn() && SYNC.name, inn = m.joins.includes(me), host = m.host === me, full = m.cap && m.joins.length >= m.cap, past = meetPast(m);
   return `<div class="meet ${inn ? "in" : ""} ${past ? "past" : ""}">
-    <button class="mt-p" data-mtplace="${esc(m.place_id)}"><span class="mt-e">${esc(m.emo || "🍽️")}</span><span><b>${esc(m.place_name)}</b><small>${meetDayLbl(m.day)} ${esc(m.hm)} · ${esc(m.place_cat || "")}</small></span></button>
+    <button class="mt-p" data-mtplace="${esc(m.place_id)}"><span class="mt-e">${esc(m.emo || "🍽️")}</span><span><b>${esc(m.place_name)}</b><small>${meetDayLbl(m.day)} ${esc(m.hm)} · ${m.place_id === "tbd" ? "가게는 모여서 정해요" : esc(m.place_cat || "")}</small></span></button>
     ${m.memo ? `<div class="mt-memo">“${esc(m.memo)}”</div>` : ""}
     <div class="mt-who"><span class="avs">${m.joins.slice(0, 7).map(n => avatarHTML(n, 26)).join("")}</span><span class="mt-n">${m.joins.map(n => n === m.host ? `<b>${esc(n)}</b>` : esc(n)).join(", ")} <em>${m.joins.length}${m.cap ? "/" + m.cap : ""}명</em></span></div>
     ${past ? "" : `<div class="mt-a">${host ? `<button class="btn ghost" data-mtdel="${m.id}">모집 삭제</button>` : inn ? `<button class="btn ghost" data-mtjoin="${m.id}" data-v="0">참여 취소</button>` : `<button class="btn" data-mtjoin="${m.id}" data-v="1" ${full ? "disabled" : ""}>${full ? "마감" : "🙋 나도 갈래"}</button>`}
@@ -1903,19 +1903,20 @@ function renderMeets() {
     ${old.length ? `<details class="mt-old"><summary>이번 주 지난 약속 ${old.length}개</summary>${old.slice().reverse().map(meetRow).join("")}</details>` : ""}
     <p class="k-note" style="margin:8px 0 0">지난주 약속은 다음 주에 자동으로 정리돼요.</p>`; }
 function openMeetPick() {
-  sheet(`<div class="grab"></div><h3>👥 어디서 먹을까요?</h3><input id="mtQ" class="fsearch" type="search" placeholder="가게 이름·종류 검색" autocomplete="off"><div id="mtRes"></div><button class="btn ghost" data-close style="margin-top:10px">닫기</button>`);
+  sheet(`<div class="grab"></div><h3>👥 어디서 먹을까요?</h3><button class="mt-pick mt-tbd" data-mtform="tbd">🤷 <b>가게 미정</b><small>모여서 정해요</small></button><input id="mtQ" class="fsearch" type="search" placeholder="가게 이름·종류 검색" autocomplete="off"><div id="mtRes"></div><button class="btn ghost" data-close style="margin-top:10px">닫기</button>`);
   const q = $("#mtQ"), res = $("#mtRes"), draw = () => { const t = q.value.trim(), all = allItems("food").concat(allItems("cafe")).filter(x => !FME.hide[x.id]);
     const xs = (t ? all.filter(x => x.name.includes(t) || (x.cat || "").includes(t) || (x.cn || "").includes(t)) : all.filter(x => FME.fav[x.id]).concat(all.filter(x => !FME.fav[x.id]).sort((a, b) => a.dist - b.dist))).slice(0, 30);
     res.innerHTML = xs.length ? xs.map(x => `<button class="mt-pick" data-mtform="${x.id}">${EMO(x)} <b>${esc(x.name)}</b><small>${esc(x.cat)} · ${fmtDist(x.dist)}</small></button>`).join("") : `<div class="empty">검색 결과가 없어요</div>`; };
   q.addEventListener("input", draw); draw(); setTimeout(() => q.focus(), 250); }
+const TBD = { id: "tbd", k: "food", name: "가게 미정", cat: "모여서 정해요", dist: 0 };
 function openMeetForm(id) {
-  const x = placeById(id); if (!x) return toast("가게 정보를 찾지 못했어요");
+  const x = id === "tbd" ? TBD : placeById(id); if (!x) return toast("가게 정보를 찾지 못했어요");
   if (!syncOn()) return toast("동기화를 켜면 모집할 수 있어요");
   const days = []; for (let i = 0; i < 7; i++) { const d = new Date(today()); d.setDate(d.getDate() + i); days.push(ymd(d)); }
   const nowM = new Date().getHours() * 60 + new Date().getMinutes(), d0 = nowM > toMin("19:30") ? days[1] : days[0];
   let st = { day: d0, hm: nowM < toMin("12:30") || d0 !== days[0] ? (x.k === "cafe" ? "13:00" : LUNCH.start) : mealTimes(d0, "dinner").start, cap: 0 };
   const times = (ds) => [...new Set([LUNCH.start, "12:00", "13:00", mealTimes(ds, "dinner").start, "18:30", "19:00"])].sort();
-  sheet(`<div class="grab"></div><h3>👥 같이 먹을 사람 모집</h3><p>${EMO(x)} <b>${esc(x.name)}</b> · ${esc(x.cat)} · 걸어서 ${walkMin(x.dist)}분</p>
+  sheet(`<div class="grab"></div><h3>👥 같이 먹을 사람 모집</h3><p>${x === TBD ? `🤷 <b>가게 미정</b> · 모여서 정해요 <button class="link" data-mtnew="1">가게 고르기</button>` : `${EMO(x)} <b>${esc(x.name)}</b> · ${esc(x.cat)} · 걸어서 ${walkMin(x.dist)}분`}</p>
     <div class="sec">날짜</div><div class="quick" id="mtDays">${days.map(ds => `<button data-mday="${ds}">${meetDayLbl(ds)}</button>`).join("")}</div>
     <div class="sec">시간</div><div class="quick" id="mtTimes"></div><label class="f" style="margin-top:6px"><span>직접</span><input type="time" id="mtHm" step="300"></label>
     <div class="sec">인원</div><div class="quick" id="mtCap">${[[0, "제한 없음"], [2, "2명"], [3, "3명"], [4, "4명"], [6, "6명"], [8, "8명"]].map(([v, l]) => `<button data-mcap="${v}">${l}</button>`).join("")}</div>
@@ -1928,11 +1929,11 @@ function openMeetForm(id) {
     if (b.dataset.mday) st.day = b.dataset.mday; if (b.dataset.mhm) st.hm = b.dataset.mhm; if (b.dataset.mcap != null) st.cap = +b.dataset.mcap; sync(); });
   $("#mtHm").addEventListener("change", (e) => { if (e.target.value) { st.hm = e.target.value; sync(); } });
   $("#mtGo").addEventListener("click", async (e) => { e.target.disabled = true;
-    const r = await sx("nt_meet_put", { p_place_id: x.id, p_place_name: x.name, p_place_cat: x.cat, p_emo: EMO(x), p_day: st.day, p_hm: st.hm, p_memo: $("#mtMemo").value.trim(), p_cap: st.cap });
+    const r = await sx("nt_meet_put", { p_place_id: x.id, p_place_name: x.name, p_place_cat: x.cat, p_emo: x === TBD ? "🤷" : EMO(x), p_day: st.day, p_hm: st.hm, p_memo: $("#mtMemo").value.trim(), p_cap: st.cap });
     e.target.disabled = false; if (!r) return; closeSheet(); toast(`${meetDayLbl(st.day)} ${st.hm} ${x.name} 모집을 올렸어요`); if (S.tab !== "food") setTab("food"); await loadMeets(true); });
   sync(); }
-function meetToCal(m) { const x = placeById(m.place_id), pl = x ? slimPlace(x) : { id: m.place_id, k: "food", name: m.place_name, cat: m.place_cat };
-  const meal = mealOf(m.hm); openEvent(null, { title: `${MEAL_L[meal]} · ${m.place_name}`, date: m.day, allDay: false, start: m.hm, end: fromMin(Math.min(1439, toMin(m.hm) + 60)), color: "#f59e0b", place: pl }); }
+function meetToCal(m) { const tbd = m.place_id === "tbd", x = !tbd && placeById(m.place_id), pl = tbd ? undefined : x ? slimPlace(x) : { id: m.place_id, k: "food", name: m.place_name, cat: m.place_cat };
+  const meal = mealOf(m.hm); openEvent(null, { title: `${MEAL_L[meal]} · ${tbd ? "같이 먹기 (가게 미정)" : m.place_name}`, date: m.day, allDay: false, start: m.hm, end: fromMin(Math.min(1439, toMin(m.hm) + 60)), color: "#f59e0b", place: pl }); }
 
 /* 게시판 */
 let BOARD = store.json("dangjik.board", []), boardBusy = false, boardAt = 0, openC = new Set(), boardMore = true;
@@ -1968,10 +1969,10 @@ function badges() {
 document.addEventListener("click", async (e) => {
   const t = e.target.closest("[data-mtnew],[data-mtform],[data-mtjoin],[data-mtdel],[data-mtcal],[data-mtplace],[data-opensync],[data-bdref],[data-bddel],[data-bdc],[data-cmgo],[data-cmdel],[data-bdmore],#bdGo,#avPick,#avDel,[data-meetfrom]"); if (!t) return;
   if (t.dataset.opensync) return openMe();
-  if (t.dataset.mtnew) return openMeetPick();
+  if (t.dataset.mtnew) { if (!syncOn()) return toast("동기화를 켜면 모집할 수 있어요"); return openMeetPick(); }
   if (t.dataset.mtform) return openMeetForm(t.dataset.mtform);
   if (t.dataset.meetfrom) { closeSheet(); return setTimeout(() => openMeetForm(t.dataset.meetfrom), 120); }
-  if (t.dataset.mtplace) { const x = placeById(t.dataset.mtplace); return x ? openPlace(x.id) : toast("내 목록에 없는 가게예요"); }
+  if (t.dataset.mtplace) { if (t.dataset.mtplace === "tbd") return toast("가게는 모여서 정해요 · 룰렛 돌려 보는 것도 방법 🎱"); const x = placeById(t.dataset.mtplace); return x ? openPlace(x.id) : toast("내 목록에 없는 가게예요"); }
   if (t.dataset.mtcal) { const m = MEETS.find(m => m.id == t.dataset.mtcal); return m && meetToCal(m); }
   if (t.dataset.mtjoin) { t.disabled = true; const j = t.dataset.v === "1", r = await sx("nt_meet_join", { p_id: +t.dataset.mtjoin, p_join: j }); t.disabled = false;
     if (r) { toast(j ? "참여했어요 · 📅 내 일정에도 넣을 수 있어요" : "참여를 취소했어요"); try { navigator.vibrate && navigator.vibrate(20); } catch (x) {} } return loadMeets(true); }
