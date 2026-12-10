@@ -369,12 +369,16 @@ button.drow.on{background:var(--card-2)}
   </section>
 
   <section id="tab-food" class="hidden">
+    <div class="card">
+      <div class="h"><b>내 조건</b><button class="link" id="fReset">초기화</button></div>
+      <div class="fchips" id="foodCats"></div>
+      <div class="frow"><div class="seg fdist" id="foodDist"></div><button class="fav-only" id="favOnly">❤️ 즐겨찾기</button></div>
+      <p class="k-note" style="margin:6px 0 0">종류를 안 고르면 전부에서, 고르면 그 안에서만 추천해요. 메인 점심 카드에도 같이 적용돼요.</p>
+    </div>
     <div class="card" id="foodTop"></div>
     <div class="card">
       <div class="h"><b>주변 음식점</b><span class="obs" id="foodMeta"></span></div>
       <input id="foodQ" class="fsearch" type="search" placeholder="이름·종류 검색 (예: 국밥, 초밥)" autocomplete="off">
-      <div class="fchips" id="foodCats"></div>
-      <div class="frow"><div class="seg" id="foodDist"></div><button class="fav-only" id="favOnly">❤️ 즐겨찾기</button></div>
       <div id="foodList"></div>
       <p class="k-note" style="margin:12px 0 0">장소 정보: 카카오 · 거리는 금투센터 기준 직선거리예요.</p>
     </div>
@@ -460,7 +464,7 @@ nav.tabs button.on{color:var(--brand);background:var(--brand-soft)}
 <nav class="tabs">
   <button data-tab="home" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>홈</button>
   <button data-tab="cal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4.5" width="18" height="16.5" rx="3"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/><circle cx="8" cy="14" r="1" fill="currentColor"/><circle cx="12" cy="14" r="1" fill="currentColor"/><circle cx="16" cy="14" r="1" fill="currentColor"/></svg>캘린더</button>
-  <button data-tab="food"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3v8M4.5 3v5a2.5 2.5 0 0 0 5 0V3M7 11v10"/><path d="M17 21V3c-2.2 1.2-3.5 3.6-3.5 7v4H17"/></svg>맛집</button>
+  <button data-tab="food"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3v8M4.5 3v5a2.5 2.5 0 0 0 5 0V3M7 11v10"/><path d="M17 21V3c-2.2 1.2-3.5 3.6-3.5 7v4H17"/></svg>메뉴</button>
   <button data-tab="wx"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18h10a4 4 0 0 0 .5-7.97A6 6 0 0 0 6 11a3.5 3.5 0 0 0 1 7z"/></svg>날씨</button>
   <button data-tab="duty"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3v2M12 19v2M4.2 7l1.7 1M18.1 16l1.7 1M3 12h2M19 12h2"/><path d="M16 12a4 4 0 1 1-4-4"/></svg>내 당직</button>
 </nav>
@@ -641,6 +645,12 @@ main,header.top,nav.tabs,.sheet,.toast{zoom:var(--z,1)}
 .m-and .hero .in{padding:16px 18px}
 </style>
 <style>
+/* v49 메뉴 추천 */
+.menuhero{display:flex;align-items:center;gap:12px;background:linear-gradient(135deg,var(--brand-soft),transparent);border-radius:16px;padding:12px 12px 12px 14px;margin-bottom:8px}
+.mh-e{font-size:34px;line-height:1}.mh-b{flex:1;min-width:0}.mh-b small{display:block;font-size:11.5px;font-weight:700;color:var(--sub)}
+.mh-b b{display:block;font-size:22px;font-weight:900;letter-spacing:-.6px}.mh-b em{display:block;font-style:normal;font-size:12.5px;font-weight:700;color:var(--brand);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mh-r{padding:8px 12px;border-radius:999px;background:var(--card);box-shadow:var(--shadow);font-weight:800;font-size:13px;white-space:nowrap}
+.fchips{overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}
 /* v47 맛집 */
 .fsearch{width:100%;box-sizing:border-box;padding:11px 14px;border-radius:14px;background:var(--card-2);font-size:15px;border:0;color:var(--ink);margin-bottom:10px}
 .fchips{display:flex;gap:6px;overflow-x:auto;margin:0 -18px 10px;padding:0 18px;scrollbar-width:none}.fchips::-webkit-scrollbar{display:none}
@@ -725,7 +735,7 @@ html,body{overscroll-behavior-y:none}
 <script>
 {
 /* ================= 설정 ================= */
-const APP_VERSION = "v48";
+const APP_VERSION = "v49";
 const CFG = {
   SOURCE_URL: "https://dangjik.nextrade.co.kr/",
   DEFAULT_ME: "김주호",
@@ -1313,7 +1323,6 @@ const HOME = { name: "금투센터", lat: 37.5190095, lng: 126.9275681 };
 const KAKAO_KEY = "97949e05c2e7d5fa54a4035b8ea739d8";
 const FOOD_R = 500;                    // 수집 반경(m)
 let FOOD = store.json("dangjik.food", null);       // { at, items }
-if (FOOD && FOOD.items) FOOD.items.forEach(x => x.cat = foodCat("음식점 > " + (x.cn || "").replace(/ › /g, " > ")));   // 분류 규칙이 바뀌면 다시 계산
 const FME = Object.assign({ fav: {}, hide: {}, rate: {}, extra: {} }, store.json("dangjik.foodme", {}));
 const saveFme = () => store.set("dangjik.foodme", JSON.stringify(FME));
 const FCATS = ["한식", "고기", "국밥/탕", "면", "회/해산물", "일식", "초밥", "돈까스", "중식", "양식", "분식", "아시안", "패스트푸드", "샐러드", "간식", "술집", "기타"];
@@ -1326,6 +1335,7 @@ const FMAP = [["술집", "술집"], ["샐러드", "샐러드"], ["초밥,롤", "
   ["일식", "일식"], ["중식", "중식"], ["중국요리", "중식"], ["양식", "양식"], ["이탈리안", "양식"], ["스테이크,립", "양식"], ["패밀리레스토랑", "양식"], ["분식", "분식"],
   ["아시아음식", "아시안"], ["베트남음식", "아시안"], ["태국음식", "아시안"], ["인도음식", "아시안"], ["패스트푸드", "패스트푸드"], ["햄버거", "패스트푸드"], ["피자", "패스트푸드"], ["치킨", "패스트푸드"], ["샌드위치", "패스트푸드"], ["한식", "한식"], ["도시락", "한식"]];
 function foodCat(cn) { const ps = (cn || "").split(" > ").slice(1); for (const [k, v] of FMAP) if (ps.some(p => p === k || (k.length > 1 && p.includes(k)))) return v; return "기타"; }
+if (FOOD && FOOD.items) FOOD.items.forEach(x => x.cat = foodCat("음식점 > " + (x.cn || "").replace(/ › /g, " > ")));   // 분류 규칙이 바뀌면 다시 계산
 function distM(a1, o1, a2, o2) { const R0 = 6371000, r = Math.PI / 180, da = (a2 - a1) * r, dn = (o2 - o1) * r;
   const h = Math.sin(da / 2) ** 2 + Math.cos(a1 * r) * Math.cos(a2 * r) * Math.sin(dn / 2) ** 2; return 2 * R0 * Math.asin(Math.sqrt(h)); }
 const walkMin = (m) => Math.max(1, Math.round(m / 75));
@@ -1385,11 +1395,37 @@ function badWx(ds, hm) {
   if (h) { const k = wmo(h.code).k; if (k === "snow") why.push("눈"); else if ((h.pop || 0) >= 50 || k === "rain" || k === "storm") why.push("비"); if (h.temp <= -5) why.push("한파"); if (h.temp >= 31) why.push("폭염"); }
   if (a >= 2) why.push("미세먼지"); return why;
 }
+/* 내 조건(종류·거리·즐겨찾기): 메뉴 추천·가게 추천·목록에 모두 적용, 저장됨 */
+const FSTATE = (() => { const j = store.json("dangjik.fprefs", {}); return { q: "", cats: new Set(j.cats || []), dist: j.dist || 400, fav: !!j.fav, more: 0 }; })();
+const saveFstate = () => store.set("dangjik.fprefs", JSON.stringify({ cats: [...FSTATE.cats], dist: FSTATE.dist, fav: FSTATE.fav }));
+/* 메뉴(종류) 추천: 날씨·최근 먹은 것·내 취향 반영 */
+function menuPick(ds, meal) {
+  const t = mealTimes(ds, meal), h = wxHour(ds, t.start), k = h ? wmo(h.code).k : "", tp = h ? h.temp : null, wet = h && ((h.pop || 0) >= 50 || k === "rain" || k === "storm" || k === "snow");
+  const avail = new Set((FOOD ? FOOD.items : []).filter(x => x.dist <= FSTATE.dist && !FME.hide[x.id] && (!FSTATE.fav || FME.fav[x.id])).map(x => x.cat));
+  const cats = (FSTATE.cats.size ? [...FSTATE.cats] : FCATS).filter(c => !NOMEAL[meal].includes(c) && c !== "기타" && avail.has(c));
+  if (!cats.length) return null;
+  const why = {}, w = {};
+  const recent = {}; EV.forEach(e => { if (e.place && e.date <= ds && diffDays(ds, e.date) <= 3) recent[e.place.cat] = 1; });
+  const liked = {}; Object.keys(FME.rate).forEach(id => { const x = placeById(id), r = FME.rate[id]; if (x && r.s >= 4) liked[x.cat] = 1; }); Object.keys(FME.fav).forEach(id => { const x = placeById(id); if (x) liked[x.cat] = 1; });
+  cats.forEach(c => { let v = 1;
+    if (tp != null && tp <= 3) { if (c === "국밥/탕") { v *= 3; why[c] = `추운 날엔 뜨끈한 국물 (${T(tp)})`; } if (c === "면") { v *= 1.6; why[c] = `추운 날엔 칼국수·우동 (${T(tp)})`; } if (c === "샐러드" || c === "회/해산물") v *= .4; }
+    if (tp != null && tp >= 27) { if (c === "면") { v *= 2.2; why[c] = `더운 날엔 시원한 냉면·소바 (${T(tp)})`; } if (c === "샐러드") { v *= 1.6; why[c] = `더운 날엔 가볍게 (${T(tp)})`; } if (c === "국밥/탕") v *= .4; }
+    if (wet) { if (c === "국밥/탕") { v *= 1.8; why[c] = why[c] || "비 오는 날엔 국물"; } if (c === "면" || c === "분식") { v *= 1.5; why[c] = why[c] || "비 오는 날엔 칼국수·전"; } }
+    if (recent[c]) v *= .3; if (liked[c]) { v *= 1.4; why[c] = why[c] || "내가 좋아하는 종류"; }
+    w[c] = v; });
+  const key = `dangjik.menu.${ds}.${meal}`; let seed; try { seed = +sessionStorage.getItem(key); } catch (e) {}
+  if (!seed) { seed = (Math.random() * 233279 | 0) + 1; try { sessionStorage.setItem(key, seed); } catch (e) {} }
+  let r = seed; const rn = () => (r = (r * 9301 + 49297) % 233280) / 233280;
+  let tot = 0; cats.forEach(c => tot += w[c]); let x = rn() * tot, pick = cats[0]; for (const c of cats) { x -= w[c]; if (x <= 0) { pick = c; break; } }
+  return { cat: pick, why: why[pick] || (FSTATE.cats.size === 1 ? "고른 종류" : recent[pick] ? "" : "오늘은 이거 어때요?") };
+}
+function rerollMenu(ds, meal) { try { sessionStorage.setItem(`dangjik.menu.${ds}.${meal}`, (Math.random() * 233279 | 0) + 1); } catch (e) {} reroll(ds, meal); }
 /* 추천: 즐겨찾기·내 별점은 더 자주, 최근 간 곳·숨긴 곳은 덜/빼고 */
 function lastVisit(id) { const ts = ymd(today()); let best = null; EV.forEach(e => { if (e.place && e.place.id === id && e.date <= ts && (!best || e.date > best)) best = e.date; }); return best; }
-function pickPlaces(meal, n, radius, seed) {
+function pickPlaces(meal, n, radius, seed, cat) {
   if (!FOOD) return [];
-  const ts = ymd(today()), cand = FOOD.items.filter(x => x.dist <= radius && !FME.hide[x.id] && !NOMEAL[meal].includes(x.cat));
+  const ts = ymd(today()), cand = FOOD.items.filter(x => x.dist <= radius && !FME.hide[x.id] && !NOMEAL[meal].includes(x.cat)
+    && (cat ? x.cat === cat : !FSTATE.cats.size || FSTATE.cats.has(x.cat)) && (!FSTATE.fav || FME.fav[x.id]));
   let r = seed; const rnd0 = () => (r = (r * 9301 + 49297) % 233280) / 233280;
   const w = cand.map(x => { let k = 1; if (FME.fav[x.id]) k *= 2.5; const rt = FME.rate[x.id]; if (rt && rt.s) k *= [0, .15, .4, 1, 1.8, 2.6][rt.s];
     const lv = lastVisit(x.id); if (lv) { const dd = diffDays(ts, lv); k *= dd < 7 ? .1 : dd < 14 ? .4 : 1; } return k; });
@@ -1400,22 +1436,25 @@ function pickPlaces(meal, n, radius, seed) {
     used.add(j); catUsed[cand[j].cat] = 1; out.push(cand[j]); }
   return out;
 }
-function picksFor(ds, meal, n, radius) {
+function picksFor(ds, meal, n, radius, cat) {
   const key = `dangjik.pick.${ds}.${meal}`; let seed; try { seed = +sessionStorage.getItem(key); } catch (e) {}
   if (!seed) { seed = (Math.random() * 233279 | 0) + 1; try { sessionStorage.setItem(key, seed); } catch (e) {} }
-  return pickPlaces(meal, n, radius, seed);
+  return pickPlaces(meal, n, radius, seed, cat);
 }
 function reroll(ds, meal) { try { sessionStorage.setItem(`dangjik.pick.${ds}.${meal}`, (Math.random() * 233279 | 0) + 1); } catch (e) {} }
 const stars = (n) => n ? "★".repeat(n) + `<i>${"★".repeat(5 - n)}</i>` : "";
 function placeRow(x, extra) { const rt = FME.rate[x.id];
   return `<button class="prow" data-place="${x.id}"><span class="pe">${FEMO[x.cat] || "🍽️"}</span><span class="pb"><span class="pn">${esc(x.name)}${FME.fav[x.id] ? " ❤️" : ""}</span><span class="pc">${esc(x.cat)}${x.cn && !x.cn.endsWith(x.cat) ? " · " + esc(x.cn.split(" › ").pop()) : ""}${rt && rt.s ? ` · <span class="pst">${stars(rt.s)}</span>` : ""}</span></span><span class="pd">${fmtDist(x.dist)}<small>도보 ${walkMin(x.dist)}분</small></span>${extra || ""}</button>`; }
 function picksBlock(ds, meal, forHome) {
-  const t = mealTimes(ds, meal), bad = badWx(ds, t.start), radius = bad.length ? 150 : 400;
   if (!FOOD) return `<div class="empty" style="padding:8px 0">${S.foodErr ? "음식점을 불러오지 못했어요 · " + esc(S.foodErr) : "주변 음식점을 불러오는 중…"}</div>`;
-  const ps = picksFor(ds, meal, 3, radius);
-  return `${bad.length ? `<div class="mtip">☔ ${bad.join("·")} 예보라 가까운 곳(150m) 위주로 골랐어요</div>` : ""}
-    ${ps.map(x => placeRow(x)).join("") || `<div class="empty">조건에 맞는 곳이 없어요</div>`}
-    <div class="mact"><button class="btn ghost" data-reroll="${meal}">🎲 다시 뽑기</button>${forHome ? `<button class="btn ghost" data-tab="food">전체 보기</button>` : ""}</div>`;
+  const t = mealTimes(ds, meal), bad = badWx(ds, t.start), radius = bad.length ? Math.min(FSTATE.dist, 150) : FSTATE.dist, mp = menuPick(ds, meal);
+  if (!mp) return `<div class="empty">조건(종류·거리·즐겨찾기)에 맞는 가게가 없어요</div>`;
+  let ps = picksFor(ds, meal, 3, radius, mp.cat), wide = false;
+  if (!ps.length && radius < FSTATE.dist) { ps = picksFor(ds, meal, 3, FSTATE.dist, mp.cat); wide = true; }
+  return `<div class="menuhero"><span class="mh-e">${FEMO[mp.cat]}</span><span class="mh-b"><small>오늘 ${MEAL_L[meal]} 메뉴</small><b>${mp.cat}</b>${mp.why ? `<em>${esc(mp.why)}</em>` : ""}</span><button class="mh-r" data-rmenu="${meal}">🎲 메뉴</button></div>
+    ${bad.length && radius < FSTATE.dist && !wide ? `<div class="mtip">☔ ${bad.join("·")} 예보라 가까운 곳(150m) 위주로 골랐어요</div>` : ""}
+    ${ps.map(x => placeRow(x)).join("") || `<div class="empty">이 메뉴로 갈 만한 곳이 없어요 · 🎲 메뉴를 눌러 보세요</div>`}
+    <div class="mact"><button class="btn ghost" data-reroll="${meal}">🎲 다른 가게</button>${forHome ? `<button class="btn ghost" data-tab="food">조건 바꾸기</button>` : ""}</div>`;
 }
 /* 메인: 점심(10:30–13:00) / 저녁(17:00–19:00) 카드 — 그 끼니에 근무 중인 날만 */
 function renderMeal() {
@@ -1434,14 +1473,14 @@ function renderMeal() {
       ${placeRow({ ...x, dist: x.dist ?? 0 })}${bad.length || wx ? `<div class="mtip">${wx ? `${T(wx.temp)} ${esc(wxT(wx))}` : ""}${bad.length ? ` · ${bad.join("·")} — ${bad.includes("미세먼지") ? "마스크" : "우산"} 챙기세요` : ""}</div>` : ""}
       <div class="mact"><a class="btn ghost" href="${esc(x.url)}" target="_blank" rel="noopener">카카오맵</a><button class="btn ghost" data-editev="${planned.id}">일정 수정</button></div>`;
     return; }
-  card.innerHTML = `<div class="h"><b>${meal === "lunch" ? "오늘 점심 뭐 먹지?" : "저녁 뭐 먹지?"}</b><span class="obs">${HOME.name} 근처</span></div>${picksBlock(ds, meal, true)}`;
+  card.innerHTML = `<div class="h"><b>${meal === "lunch" ? "오늘 점심 뭐 먹지?" : "저녁 뭐 먹지?"}</b><span class="obs">${condTxt()}</span></div>${picksBlock(ds, meal, true)}`;
 }
-/* 맛집 탭 */
-const FSTATE = { q: "", cats: new Set(), dist: 400, fav: false, more: 0 };
+const condTxt = () => `${FSTATE.dist >= 9999 ? "거리 무관" : FSTATE.dist + "m"}${FSTATE.cats.size ? " · " + [...FSTATE.cats][0] + (FSTATE.cats.size > 1 ? ` 외 ${FSTATE.cats.size - 1}` : "") : ""}${FSTATE.fav ? " · ❤️" : ""}`;
+/* 메뉴 탭 */
 function renderFood() {
   const top = $("#foodTop"); if (!top) return;
   const ds = ymd(today()), m = new Date().getHours() * 60 + new Date().getMinutes(), meal = m < toMin("15:00") ? "lunch" : "dinner";
-  top.innerHTML = `<div class="h"><b>오늘 ${MEAL_L[meal]} 추천</b><span class="obs">${FOOD ? `${FOOD.items.length}곳 중` : ""}</span></div>${picksBlock(ds, meal, false)}`;
+  top.innerHTML = `<div class="h"><b>메뉴 추천</b><span class="obs">${condTxt()}</span></div>${picksBlock(ds, meal, false)}`;
   $("#foodDist").innerHTML = [[100, "100m"], [200, "200m"], [400, "400m"], [9999, "전체"]].map(([v, l]) => `<button data-fdist="${v}" class="${FSTATE.dist === v ? "on" : ""}">${l}</button>`).join("");
   $("#favOnly").classList.toggle("on", FSTATE.fav);
   if (!FOOD) { $("#foodList").innerHTML = `<div class="empty">${S.foodErr ? "불러오지 못했어요 · " + esc(S.foodErr) + `<br><button class="link" data-foodretry="1">다시 시도</button>` : "불러오는 중…"}</div>`; $("#foodCats").innerHTML = ""; return; }
@@ -2150,9 +2189,12 @@ document.addEventListener("click", (e) => {
   const t = e.target.closest(".ratebtn, [data-editev], button, [data-open], [data-tab]"); if (!t) return;
   if (t.dataset.place) { e.stopPropagation(); return openPlace(t.dataset.place); }
   if (t.dataset.reroll) { reroll(ymd(today()), t.dataset.reroll); renderMeal(); return renderFood(); }
-  if (t.dataset.fcat) { FSTATE.cats.has(t.dataset.fcat) ? FSTATE.cats.delete(t.dataset.fcat) : FSTATE.cats.add(t.dataset.fcat); FSTATE.more = 0; return renderFood(); }
-  if (t.dataset.fdist) { FSTATE.dist = +t.dataset.fdist; FSTATE.more = 0; return renderFood(); }
-  if (t.id === "favOnly") { FSTATE.fav = !FSTATE.fav; return renderFood(); }
+  if (t.dataset.rmenu) { rerollMenu(ymd(today()), t.dataset.rmenu); renderMeal(); return renderFood(); }
+  const fchg = () => { FSTATE.more = 0; saveFstate(); const d = ymd(today()); ["lunch", "dinner"].forEach(m => rerollMenu(d, m)); renderMeal(); renderFood(); };
+  if (t.dataset.fcat) { FSTATE.cats.has(t.dataset.fcat) ? FSTATE.cats.delete(t.dataset.fcat) : FSTATE.cats.add(t.dataset.fcat); return fchg(); }
+  if (t.dataset.fdist) { FSTATE.dist = +t.dataset.fdist; return fchg(); }
+  if (t.id === "favOnly") { FSTATE.fav = !FSTATE.fav; return fchg(); }
+  if (t.id === "fReset") { FSTATE.cats.clear(); FSTATE.dist = 400; FSTATE.fav = false; return fchg(); }
   if (t.dataset.fmore) { FSTATE.more++; return renderFood(); }
   if (t.dataset.foodretry) { S.foodErr = ""; ensureFood(true); return renderFood(); }
   if (t.dataset.pfav) { const id = t.dataset.pfav; FME.fav[id] ? delete FME.fav[id] : (FME.fav[id] = 1); saveFme(); renderFood(); return openPlace(id); }
@@ -2238,7 +2280,7 @@ document.addEventListener("click", (e) => {
 {
   let x0 = null, y0 = null, t0 = 0, dx = 0, axis = null;
   const cur = () => $("#tab-" + S.tab);
-  const skip = (el) => !$("#sheet").classList.contains("hidden") || el.closest("#calGrid, .hscroll, .wchips, nav.tabs, input, textarea, select");
+  const skip = (el) => !$("#sheet").classList.contains("hidden") || el.closest("#calGrid, .hscroll, .wchips, .fchips, .fdist, nav.tabs, input, textarea, select");
   document.addEventListener("touchstart", e => {
     if (e.touches.length !== 1 || skip(e.target)) { x0 = null; return; }
     x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; t0 = performance.now(); dx = 0; axis = null;
