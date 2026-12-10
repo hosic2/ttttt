@@ -374,8 +374,8 @@ button.drow.on{background:var(--card-2)}
       <div class="h"><b>내 조건</b><button class="link" id="fReset">초기화</button></div>
       <div class="fchips" id="foodCats"></div>
       <div class="rmap" id="radMap"><div class="rm-c" id="radMapC"></div><span class="rm-lbl" id="radLbl"></span></div>
-      <div class="frow rrow"><span class="rr-k">거리</span><input type="range" id="radRange" min="100" max="500" step="50" aria-label="금투센터에서 거리"><b id="radVal"></b></div>
-      <div class="frow"><span class="k-note" style="margin:0">금투센터 기준 직선거리 · 500m는 전체</span><button class="fav-only" id="favOnly">❤️ 즐겨찾기</button></div>
+      <div class="frow rrow"><span class="rr-k">거리</span><input type="range" id="radRange" min="100" max="1000" step="50" aria-label="금투센터에서 거리"><b id="radVal"></b></div>
+      <div class="frow"><span class="k-note" style="margin:0">금투센터 기준 직선거리 · 1km까지 (더현대·IFC 포함)</span><button class="fav-only" id="favOnly">❤️ 즐겨찾기</button></div>
       <p class="k-note" style="margin:6px 0 0">종류를 안 고르면 전부에서, 고르면 그 안에서만 추천해요. 메인 점심 카드에도 같이 적용돼요.</p>
     </div>
     <div class="card" id="foodTop"></div>
@@ -809,7 +809,7 @@ html,body{overscroll-behavior-y:none}
 <script>
 {
 /* ================= 설정 ================= */
-const APP_VERSION = "v56";
+const APP_VERSION = "v57";
 const CFG = {
   SOURCE_URL: "https://dangjik.nextrade.co.kr/",
   DEFAULT_ME: "김주호",
@@ -1669,7 +1669,7 @@ function openRoulette(ids) {
 /* ================= 맛집: 카카오 로컬(공식 SDK)로 금투센터 주변 음식점 ================= */
 const HOME = { name: "금투센터", lat: 37.5190095, lng: 126.9275681 };
 const KAKAO_KEY = "97949e05c2e7d5fa54a4035b8ea739d8";
-const FOOD_R = 500;                    // 수집 반경(m)
+const FOOD_R = 1000;                   // 수집 반경(m) · 더현대·IFC까지
 let FOOD = store.json("dangjik.food", null);       // { at, items }
 const FME = Object.assign({ fav: {}, hide: {}, rate: {}, extra: {} }, store.json("dangjik.foodme", {}));
 const saveFme = () => { store.set("dangjik.foodme", JSON.stringify(FME)); syncSoon(); };
@@ -1707,23 +1707,23 @@ function kSearch(kind, arg, opt) {          // 공식 SDK 검색 (페이지 끝�
 }
 async function fetchFood() {
   await loadKakao();
-  const dLat = FOOD_R / 111320, dLng = FOOD_R / (111320 * Math.cos(HOME.lat * Math.PI / 180)), N = 4, all = new Map();
+  const dLat = FOOD_R / 111320, dLng = FOOD_R / (111320 * Math.cos(HOME.lat * Math.PI / 180)), N = 6, all = new Map();
   const cell = async (s0, w0, n0, e0, depth) => {
     const b = new kakao.maps.LatLngBounds(new kakao.maps.LatLng(s0, w0), new kakao.maps.LatLng(n0, e0));
     const { list } = await kSearch("cat", "FD6", { bounds: b });
     list.forEach(x => all.set(x.id, x));
-    if (list.length >= 45 && depth < 2) { const mL = (s0 + n0) / 2, mG = (w0 + e0) / 2;       // 꽉 찼으면 4등분해서 더 찾기
+    if (list.length >= 45 && depth < 4) { const mL = (s0 + n0) / 2, mG = (w0 + e0) / 2;       // 꽉 찼으면 4등분해서 더 찾기
       await Promise.all([[s0, w0, mL, mG], [s0, mG, mL, e0], [mL, w0, n0, mG], [mL, mG, n0, e0]].map(c => cell(...c, depth + 1))); } };
   const jobs = [];
   for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) { const s0 = HOME.lat - dLat + 2 * dLat * i / N, w0 = HOME.lng - dLng + 2 * dLng * j / N; jobs.push([s0, w0, s0 + 2 * dLat / N, w0 + 2 * dLng / N]); }
   for (let k = 0; k < jobs.length; k += 4) await Promise.all(jobs.slice(k, k + 4).map(c => cell(...c, 0)));
   const items = [...all.values()].map(toPlace).filter(x => x.dist <= FOOD_R).sort((a, b) => a.dist - b.dist);
   if (!items.length) throw new Error("음식점을 찾지 못했어요");
-  FOOD = { at: Date.now(), items }; store.set("dangjik.food", JSON.stringify(FOOD)); return FOOD;
+  FOOD = { at: Date.now(), r: FOOD_R, items }; store.set("dangjik.food", JSON.stringify(FOOD)); return FOOD;
 }
 let foodBusy = null;
 function ensureFood(force) {
-  if (!force && FOOD && FOOD.items && Date.now() - FOOD.at < 3 * 86400000) return Promise.resolve(FOOD);
+  if (!force && FOOD && FOOD.items && FOOD.r === FOOD_R && Date.now() - FOOD.at < 3 * 86400000) return Promise.resolve(FOOD);
   if (foodBusy) return foodBusy;
   foodBusy = fetchFood().catch(e => { S.foodErr = e.message; return FOOD; }).finally(() => { foodBusy = null; renderFood(); renderMeal(); });
   return foodBusy;
@@ -1828,12 +1828,12 @@ function renderMeal() {
 }
 /* 반경 지도: 금투센터 중심 원 + 슬라이더로 100–500m 조절, 원 안의 가게를 점으로 */
 const RADM = { map: null, circle: null, dots: [], key: "" };
-const radOf = () => FSTATE.dist >= 9999 ? 500 : Math.min(500, Math.max(100, FSTATE.dist));
+const radOf = () => FSTATE.dist >= 9999 ? 1000 : Math.min(1000, Math.max(100, FSTATE.dist));
 function radUI(live) {
   const r = radOf(), rg = $("#radRange"); if (!rg) return;
   if (!live) rg.value = r;
   const n = FOOD ? FOOD.items.filter(x => x.dist <= r && !FME.hide[x.id] && (!FSTATE.cats.size || FSTATE.cats.has(x.cat)) && (!FSTATE.fav || FME.fav[x.id])).length : 0;
-  $("#radVal").textContent = r >= 500 ? "전체" : r + "m"; $("#radLbl").textContent = `${r >= 500 ? "500m 이내" : r + "m 이내"} · ${n}곳 · 걸어서 ${walkMin(r)}분`;
+  $("#radVal").textContent = r >= 1000 ? "1km" : r + "m"; $("#radLbl").textContent = `${r >= 1000 ? "1km" : r + "m"} 이내 · ${n}곳 · 걸어서 ${walkMin(r)}분`;
   if (S.tab !== "food") return;
   loadKakao().then(() => {
     const el = $("#radMapC"); if (!el) return;
@@ -1843,13 +1843,13 @@ function radUI(live) {
     RADM.circle.setRadius(r);
     const key = [FOOD ? FOOD.at : 0, [...FSTATE.cats].join(), FSTATE.fav, Object.keys(FME.hide).length].join("|");
     if (key !== RADM.key && FOOD) { RADM.key = key; RADM.dots.forEach(d => d.ov.setMap(null)); RADM.dots = [];
-      FOOD.items.filter(x => !FME.hide[x.id] && (!FSTATE.cats.size || FSTATE.cats.has(x.cat)) && (!FSTATE.fav || FME.fav[x.id])).slice(0, 700).forEach(x => {
+      FOOD.items.filter(x => !FME.hide[x.id] && (!FSTATE.cats.size || FSTATE.cats.has(x.cat)) && (!FSTATE.fav || FME.fav[x.id])).slice(0, 1200).forEach(x => {
         const el2 = document.createElement("div"); el2.className = "rdot"; const ov = new kakao.maps.CustomOverlay({ position: LL(x), content: el2, zIndex: 1 }); ov.setMap(RADM.map); RADM.dots.push({ x, el: el2, ov }); }); }
     RADM.dots.forEach(d => d.el.classList.toggle("out", d.x.dist > r));
     if (RADM.circle.getBounds) RADM.map.setBounds(RADM.circle.getBounds(), 6, 6, 6, 6);         // 원이 지도에 딱 들어오게
   }).catch(() => { const el = $("#radMapC"); if (el && !el.firstChild) el.innerHTML = `<div class="empty" style="padding:40px 0">지도를 불러오지 못했어요</div>`; });
 }
-const condTxt = () => `${FSTATE.dist >= 9999 ? "거리 무관" : FSTATE.dist + "m"}${FSTATE.cats.size ? " · " + [...FSTATE.cats][0] + (FSTATE.cats.size > 1 ? ` 외 ${FSTATE.cats.size - 1}` : "") : ""}${FSTATE.fav ? " · ❤️" : ""}`;
+const condTxt = () => `${FSTATE.dist >= 9999 ? "1km" : FSTATE.dist + "m"}${FSTATE.cats.size ? " · " + [...FSTATE.cats][0] + (FSTATE.cats.size > 1 ? ` 외 ${FSTATE.cats.size - 1}` : "") : ""}${FSTATE.fav ? " · ❤️" : ""}`;
 /* 메뉴 탭 */
 function renderFood() {
   const top = $("#foodTop"); if (!top) return;
@@ -2610,7 +2610,7 @@ document.addEventListener("submit", async (e) => {
   openMe(); toast(r.created ? `${name} 님으로 동기화를 켰어요` : `${name} 님 데이터를 불러왔어요 · 일정 ${(r.events || []).filter(x => !x.deleted).length}개`);
 });
 document.addEventListener("input", (e) => {
-  if (e.target.id === "radRange") { FSTATE.dist = +e.target.value >= 500 ? 9999 : +e.target.value; radUI(true); return; }
+  if (e.target.id === "radRange") { FSTATE.dist = +e.target.value >= 1000 ? 9999 : +e.target.value; radUI(true); return; }
   if (e.target.id === "foodQ") { FSTATE.q = e.target.value; FSTATE.more = 0; renderFood(); }
 });
 document.addEventListener("change", (e) => {
