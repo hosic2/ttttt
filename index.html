@@ -623,10 +623,21 @@ main,header.top,nav.tabs,.sheet,.toast{zoom:var(--z,1)}
 .m-and .card{padding:14px 16px}
 .m-and .hero .in{padding:16px 18px}
 </style>
+<style>
+/* v39 고정 근무 */
+.m-fixed #weekCard,.m-fixed #tmrCard,.m-fixed #alertBox,.m-fixed nav.tabs [data-tab="duty"],.m-fixed #calMode{display:none!important}
+.lockbox button{font-weight:800;font-size:13px;color:var(--brand);white-space:nowrap}
+.startopt{display:block;width:100%;text-align:left;padding:16px 18px;border-radius:18px;background:var(--card-2);margin-top:10px}
+.startopt b{display:block;font-size:16px;font-weight:800;margin-bottom:4px}
+.startopt span{font-size:13px;color:var(--sub);font-weight:600}
+.startopt:active{background:var(--brand-soft)}
+.quick button.on{background:var(--brand);color:var(--brand-ink)}
+.fxgrid{grid-template-columns:repeat(4,minmax(0,1fr))!important}
+</style>
 <script>
 {
 /* ================= 설정 ================= */
-const APP_VERSION = "v38";
+const APP_VERSION = "v39";
 const CFG = {
   SOURCE_URL: "https://dangjik.nextrade.co.kr/",
   DEFAULT_ME: "김주호",
@@ -722,7 +733,20 @@ const S = {
   sel: ymd(now0), showPast: false, wxDay: null,
   calMode: store.get("dangjik.calMode") || "mine",
   fx: store.get("dangjik.fx") ?? "auto",   // auto | off | rain | snow
+  mode: store.get("dangjik.mode") || "duty",   // duty: 당직표 대상자 | fixed: 고정 근무자
+  fixed: store.json("dangjik.fixed", null) || { name: "", start: "09:00", end: "18:00" },
 };
+const FIXED = () => S.mode === "fixed";
+const meName = () => FIXED() ? S.fixed.name : S.me;
+/* 근무 유형 적용: 고정 근무자는 정상근무 시간을 본인 시간으로, 당직 관련 화면은 숨김 */
+function applyMode() {
+  const f = FIXED();
+  Object.assign(NORMAL, f ? { start: S.fixed.start, end: S.fixed.end } : { start: "08:00", end: "17:00" });
+  HALF.am.end = NORMAL.end; HALF.pm.start = NORMAL.start;
+  TABS = f ? ["home", "cal", "wx"] : ["home", "cal", "wx", "duty"];
+  document.documentElement.classList.toggle("m-fixed", f);
+  if (f && S.tab === "duty") setTab("home");
+}
 
 function setData(data, published) {
   DUTY = data; PUBLISHED_AT = published || "";
@@ -732,7 +756,8 @@ function setData(data, published) {
   DUTY.days.forEach(d => ["dawn","night"].forEach(s => { if (d[s] && d[s].name) people[d[s].name] = d[s].dept; }));
   names = Object.keys(people).sort((a,b) => a.localeCompare(b, "ko"));
 }
-function myDuties(who = S.me) {
+function myDuties(who) {
+  if (who === undefined) { if (FIXED()) return []; who = S.me; }
   if (!who) return [];
   const out = [];
   DUTY.days.forEach(d => ["dawn","night"].forEach(s => { if (d[s] && d[s].name === who) out.push({ date: d.date, slot: s, locked: !!d[s].locked }); }));
@@ -764,7 +789,7 @@ function loadCache() {
 }
 /* 내 당직 변경 감지: 지난번 받은 내 당직과 비교 */
 function detectChanges() {
-  if (!S.me || !DUTY.days.length) return;
+  if (FIXED() || !S.me || !DUTY.days.length) return;
   const ts = ymd(today());
   const key = "dangjik.sig." + S.me;
   const cur = myDuties().filter(x => x.date >= ts).map(x => x.date + "|" + x.slot);
@@ -929,7 +954,7 @@ function skySVG(slot, kind) {
 function renderHeader() {
   const t = new Date();
   $("#todayTxt").textContent = `${t.getMonth()+1}월 ${t.getDate()}일 (${DOW[t.getDay()]})`;
-  $("#meAv").textContent = S.me ? S.me.slice(-2, -1) || S.me[0] : "?";
+  const mn = meName(); $("#meAv").textContent = mn ? mn.slice(-2, -1) || mn[0] : "?";
 
 }
 function renderStatus() {
@@ -942,7 +967,7 @@ function renderStatus() {
   else el.textContent = "";   // 평소 갱신 정보는 설정 화면에서
 }
 function renderAlert() {
-  const box = $("#alertBox"); const list = store.json("dangjik.changes", []).filter(c => c.who === S.me);
+  const box = $("#alertBox"); const list = FIXED() ? [] : store.json("dangjik.changes", []).filter(c => c.who === S.me);
   if (!list.length) { box.classList.add("hidden"); return; }
   const fmt = (k) => { const [d, s] = k.split("|"); const x = parse(d); return `${x.getMonth()+1}/${x.getDate()}(${DOW[x.getDay()]}) ${SHIFT[s].label}`; };
   const items = list.flatMap(c => [...c.added.map(k => `<li class="add">추가 · ${fmt(k)}</li>`), ...c.removed.map(k => `<li class="del">${fmt(k)}</li>`)]);
@@ -966,19 +991,20 @@ function renderHero() {
     inn.innerHTML = `<div class="who"><span>${esc(S.me || "당직표")}</span></div><div class="dd" style="font-size:34px;letter-spacing:-1px">${fetchState === "err" ? "불러오지 못했어요" : "불러오는 중…"}</div><div class="sub">원본 사이트에서 당직표를 가져오고 있어요</div>`;
     return;
   }
-  if (!S.me) {
+  if (!meName()) {
     sky.innerHTML = ""; heroKind("normal");
-    inn.innerHTML = `<div class="who"><span>시작하기</span></div><div class="dd" style="font-size:36px;letter-spacing:-1px">누구 기준으로 볼까요?</div><button class="cta" data-open="me">이름 선택하기</button>`;
+    inn.innerHTML = `<div class="who"><span>시작하기</span></div><div class="dd" style="font-size:36px;letter-spacing:-1px">누구 기준으로 볼까요?</div><button class="cta" data-open="start">시작하기</button>`;
     return;
   }
   const all = myDuties(); const next = all.find(x => x.date >= ts);
   const monthCnt = all.filter(x => x.date.slice(0,7) === ts.slice(0,7)).length;
   const todayDuty = all.filter(x => x.date === ts);
   const nowD = new Date(), leftCnt = all.filter(x => x.date.slice(0, 7) === ts.slice(0, 7) && (x.date > ts || (x.date === ts && nowD < at(today(), SHIFT[x.slot].end)))).length;
-  const who = `<div class="who"><span>${esc(S.me)} · ${esc(people[S.me])}</span><span>이번 달 남은 당직 ${leftCnt}회</span></div>`;
+  const who = FIXED() ? `<div class="who"><span>${esc(S.fixed.name)} · 고정 근무</span><span>${NORMAL.start}–${NORMAL.end}</span></div>`
+    : `<div class="who"><span>${esc(S.me)} · ${esc(people[S.me])}</span><span>이번 달 남은 당직 ${leftCnt}회</span></div>`;
   const t1d = new Date(today()); t1d.setDate(t1d.getDate() + 1); const tmrDs = ymd(t1d);
   const skipTmr = (x) => x && x.date === tmrDs ? all.find(y => y.date > tmrDs) : x;     // 내일 당번은 위 안내 카드가 보여줌
-  const nextLine = (x0) => { const x = skipTmr(x0), lbl = x0 && x0.date === tmrDs ? "그다음 당직" : "다음 당직";
+  const nextLine = (x0) => { if (FIXED()) return ""; const x = skipTmr(x0), lbl = x0 && x0.date === tmrDs ? "그다음 당직" : "다음 당직";
     if (!x) return `<div class="nextl">예정된 당직 없음</div>`;
     const sh = SHIFT[x.slot], d = parse(x.date);
     return `<div class="nextl"><span class="nl-k">${lbl}</span><b>${ddTxt(diffDays(x.date, ts))}</b> · ${d.getMonth()+1}/${d.getDate()}(${DOW[d.getDay()]}) ${sh.label} ${sh.start}–${sh.end}</div>`; };
@@ -1120,7 +1146,7 @@ function renderRest(el, doneName, beforeName) {
 }
 function renderProg() {
   const el = $("#progBar"); if (!el) return;
-  if (!DUTY.days.length || !S.me) { el.classList.add("hidden"); return; }
+  if (!DUTY.days.length || !meName()) { el.classList.add("hidden"); return; }
   const ov = ongoingOvernight(), w = ov || todayWork(); if (!w) return renderRest(el);
   const toM = toMin;
   const dur = (x) => x >= 60 ? `${Math.floor(x / 60)}시간${x % 60 ? " " + (x % 60) + "분" : ""}` : `${x}분`;
@@ -1350,8 +1376,8 @@ function renderCal() {
     const ds = ymd(d), dw = d.getDay(), r = dateMap[ds], hol = holMap[ds], out = d.getMonth() !== m;
     let inner = `<span class="n">${d.getDate()}</span>`, lines = 0;
     if (hol && !out) { inner += `<span class="hn">${esc(hol)}</span>`; lines++; }
-    if (r) ["dawn","night"].forEach(s => { const c = r[s], mine = S.me && c.name === S.me;
-      if (S.calMode === "mine" ? mine : true) { inner += `<span class="ch ${s} ${mine ? "me" : (S.me && S.calMode === "all" ? "dim" : "")}">${S.calMode === "mine" ? SHIFT[s].label : esc(c.name || "공석")}</span>`; lines++; } });
+    if (r) ["dawn","night"].forEach(s => { const c = r[s], mine = !FIXED() && S.me && c.name === S.me;
+      if ((FIXED() || S.calMode === "mine") ? mine : true) { inner += `<span class="ch ${s} ${mine ? "me" : (S.me && S.calMode === "all" ? "dim" : "")}">${S.calMode === "mine" ? SHIFT[s].label : esc(c.name || "공석")}</span>`; lines++; } });
     const evs = evOn(ds), room = Math.max(0, 3 - lines);
     evs.slice(0, room).forEach(e => inner += `<span class="ch ev ${isLeave(e) ? "leave" : ""}" style="--c:${e.color}" data-editev="${e.id}" data-evdate="${ds}" role="button">${esc(e.title)}</span>`);
     if (evs.length > room) inner += `<span class="more">+${evs.length - room}</span>`;
@@ -1364,11 +1390,12 @@ function renderCal() {
 function renderSel() {
   const card = $("#selCard"); if (!card) return;
   const ds = S.sel || ymd(today()), r = dateMap[ds], hol = holMap[ds], wd = wxDay(ds), evs = evOn(ds);
-  const mineHere = r && S.me ? ["dawn", "night"].filter(s2 => r[s2] && r[s2].name === S.me) : [];
+  const allM = !FIXED() && S.calMode === "all";
+  const mineHere = r && S.me && !FIXED() ? ["dawn", "night"].filter(s2 => r[s2] && r[s2].name === S.me) : [];
   card.innerHTML = `<div class="selh"><div class="d"><b>${fmtMD(ds)}</b><span>${hol ? esc(hol) + " · " : ""}${wd ? `${esc(wxT(wd))} ${T(wd.min)} / ${T(wd.max)}${wd.pop ? ` · 강수 ${wd.pop}%` : ""}` : "날씨 예보 범위 밖"}</span></div></div>
-    ${S.calMode === "all" ? (r ? `<div class="tiles">${tile(r,"dawn")}${tile(r,"night")}</div>` : "") : mineHere.map(s2 => `<div class="tiles" style="grid-template-columns:1fr">${tile(r, s2)}</div>`).join("")}
+    ${allM ? (r ? `<div class="tiles">${tile(r,"dawn")}${tile(r,"night")}</div>` : "") : mineHere.map(s2 => `<div class="tiles" style="grid-template-columns:1fr">${tile(r, s2)}</div>`).join("")}
     ${evs.map(e => `<button class="ev-row" data-editev="${e.id}" style="--c:${e.color}"><span class="bar"></span><span><span class="t">${esc(e.title)}</span><br><span class="s">${isLeave(e) ? leaveDesc(e) : isExtra(e) ? `추가 근무 · ${e.start}–${e.end}${e.end <= e.start ? "(+1)" : ""}` : e.allDay ? "종일" : `${e.start} – ${e.end || ""}`}${e.repeat ? " · " + REPEAT[e.repeat] : ""}${e.memo ? " · " + esc(e.memo) : ""}</span></span></button>`).join("")}
-    ${!(S.calMode === "all" ? r : mineHere.length) && !evs.length ? `<div class="empty" style="padding:6px 0">일정이 없어요</div>` : ""}`;
+    ${!(allM ? r : mineHere.length) && !evs.length ? `<div class="empty" style="padding:6px 0">일정이 없어요</div>` : ""}`;
 }
 function shiftMonth(o, delta) { let m = o.m + delta, y = o.y; if (m < 0) { m = 11; y--; } if (m > 11) { m = 0; y++; } o.y = y; o.m = m; }
 
@@ -1396,11 +1423,12 @@ async function recoverEvents() {
     else if (!raw && EV.length) IDB.set("events", JSON.stringify(EV));
   } catch {}
 }
-function backupText() { return JSON.stringify({ app: "dangjik", v: 1, at: new Date().toISOString(), me: S.me, meLock: store.get("dangjik.meLock") === "1", events: EV }); }
+function backupText() { return JSON.stringify({ app: "dangjik", v: 1, at: new Date().toISOString(), me: S.me, meLock: store.get("dangjik.meLock") === "1", mode: S.mode, fixed: S.fixed, events: EV }); }
 function importBackup(text) {
   let j; try { j = JSON.parse(text.trim()); } catch { return toast("백업 내용을 읽지 못했어요"); }
   const list = Array.isArray(j) ? j : j.events;
-  if (!Array.isArray(j) && j.me && people[j.me]) { S.me = j.me; store.set("dangjik.me", j.me); if (j.meLock) store.set("dangjik.meLock", "1"); } if (!Array.isArray(list)) return toast("일정 백업이 아니에요");
+  if (!Array.isArray(j) && j.me && people[j.me]) { S.me = j.me; store.set("dangjik.me", j.me); if (j.meLock) store.set("dangjik.meLock", "1"); }
+  if (!Array.isArray(j) && j.mode === "fixed" && j.fixed && j.fixed.name) { S.fixed = j.fixed; store.set("dangjik.fixed", JSON.stringify(j.fixed)); S.mode = "fixed"; store.set("dangjik.mode", "fixed"); applyMode(); } if (!Array.isArray(list)) return toast("일정 백업이 아니에요");
   const map = new Map(EV.map(e => [e.id, e])); let n = 0;
   list.forEach(e => { if (e && e.id && e.title && /^\d{4}-\d{2}-\d{2}$/.test(e.date)) { if (!map.has(e.id)) n++; map.set(e.id, e); } });
   EV = [...map.values()]; saveEvents(); renderAll(); toast(`일정 ${n}개를 가져왔어요`);
@@ -1589,7 +1617,7 @@ function renderAll() {
   const r = DUTY.days.length ? `${DUTY.days[0].date.replace(/-/g,".")} ~ ${DUTY.days.at(-1).date.replace(/-/g,".")}` : "-";
   $("#foot").innerHTML = `<b>NexTime ${APP_VERSION}</b> · 원본 게시 범위 ${esc(r)} · 날씨 ${esc((WX && WX.source) || "-")}(${CFG.PLACE})<br>조회 전용입니다. 당직 변경·교환은 내부 당직표 시스템에서 하세요.`;
 }
-const TABS = ["home", "cal", "wx", "duty"];
+let TABS = ["home", "cal", "wx", "duty"];
 function setTab(t) {
   const from = TABS.indexOf(S.tab), to = TABS.indexOf(t), dir = Math.sign(to - from);
   TABS.forEach(k => { const el = $("#tab-" + k); el.classList.toggle("hidden", k !== t); el.style.transform = ""; el.style.opacity = ""; el.style.transition = ""; });
@@ -1672,11 +1700,14 @@ let deferredInstall = null;
 function openMe() {
   const hm = (t) => { const d = new Date(t); return `${d.getMonth()+1}/${d.getDate()} ${pad(d.getHours())}:${pad(d.getMinutes())}`; };
   sheet(`<div class="grab"></div><h3>설정</h3><p>NexTime ${APP_VERSION}</p>
-    <div class="sec">당직표 데이터</div>
+    <div class="sec">근무 유형</div>
+    <div class="seg kseg">${[["duty","당직표 대상자"],["fixed","고정 근무"]].map(([k,l]) => `<button data-wmode="${k}" class="${S.mode === k ? "on" : ""}">${l}</button>`).join("")}</div>
+    ${FIXED() ? `<div class="lockbox" style="margin-top:10px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span><b>${esc(S.fixed.name)}</b> 님 · ${S.fixed.start}–${S.fixed.end}</span><button data-open="fixed">변경</button></div>` : ""}
+    <div class="sec">${FIXED() ? "공휴일 데이터" : "당직표 데이터"}</div>
     <div class="tip">마지막 갱신 <b>${lastFetch ? hm(lastFetch) : "-"}</b>${PUBLISHED_AT ? `<br>원본 업데이트 <b>${esc(PUBLISHED_AT)}</b>` : ""}${WX && WX.at ? `<br>날씨 갱신 <b>${hm(WX.at)}</b> · ${esc(WX.source || "")}` : ""}</div>
     <button class="btn ghost" id="refreshBtn2">지금 새로고침</button>
-    <div class="sec">기준 인물</div>
-    ${store.get("dangjik.meLock") === "1" && S.me
+    ${FIXED() ? "" : `<div class="sec">기준 인물</div>`}
+    ${FIXED() ? "" : store.get("dangjik.meLock") === "1" && S.me
       ? `<div class="lockbox"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><span><b>${esc(S.me)}</b> 님으로 고정됨</span><button id="meUnlock">고정 해제</button></div>`
       : `<div class="names">${names.map(n => `<button data-name="${esc(n)}" class="${n === S.me ? "on" : ""}">${esc(n)}<small>${esc(people[n])}</small></button>`).join("")}</div>
          <label class="chk" style="margin-top:12px"><input type="checkbox" id="meLockChk" ${S.me ? "" : "disabled"}>지금 기준 인물(${esc(S.me || "-")})로 고정</label>`}
@@ -1686,8 +1717,8 @@ function openMe() {
     <div class="dline"><span>전체화면</span><div class="seg dseg">${[["on","켬"],["off","끔"]].map(([k,l]) => `<button data-afs="${k}" class="${(store.get("dangjik.afs") || "off") === k ? "on" : ""}">${l}</button>`).join("")}</div></div>
     <p class="k-note" style="margin-top:6px">자동은 안드로이드 폰을 알아서 감지해요. 안드로이드는 상단바를 앱 색에 맞춰 칠해요. 전체화면을 켜면 화면을 한 번 터치했을 때 상단바가 숨겨져요. 화면이 빽빽하거나 잘리면 크기를 바꿔 보세요.</p>
     <div class="sec">날씨 효과</div>
-    <div class="fxgrid">${[["auto","실제 날씨"],["sun","맑음"],["night","밤"],["cloud","구름"],["fog","안개"],["rain","비"],["snow","눈"],["storm","뇌우"],["wind","강풍"],["off","끄기"]].map(([k,l]) => `<button data-fx="${k}" class="${S.fx === k ? "on" : ""}">${l}</button>`).join("")}</div>
-    <p class="k-note" style="margin-top:8px">실제 날씨에선 구름·안개·비·눈·천둥·바람이 실제 값에 따라 섞여서 나와요. 해와 달은 실제 일출·일몰 시각에 맞춰 움직여요.</p>
+    <div class="fxgrid">${[["auto","실제 날씨"],["sun","맑음"],["night","밤"],["cloud","구름"],["fog","안개"],["rain","비"],["snow","눈"],["storm","뇌우"],["wind","강풍"],["heat","폭염"],["cold","한파"],["off","끄기"]].map(([k,l]) => `<button data-fx="${k}" class="${S.fx === k ? "on" : ""}">${l}</button>`).join("")}</div>
+    <p class="k-note" style="margin-top:8px">실제 날씨에선 구름·안개·비·눈·천둥·바람이 실제 값에 따라 섞여서 나와요. 해와 달은 실제 일출·일몰 시각에 맞춰 움직여요. 체감온도가 27° 넘으면 아지랑이가 피고, 3° 아래로 내려가면 화면 가장자리에 성에가 껴요.</p>
     <div class="sec">내 일정 백업 · ${EV.length}개</div>
     <div class="tip" style="margin-bottom:10px">일정은 이 폰 안에만 저장돼요. <b>홈 화면 아이콘을 지우면 일정도 같이 지워지니</b>, 지우기 전에 백업해 두세요. 백업 내용을 메모 앱 등에 붙여 두면 나중에 그대로 복원돼요.</div>
     <div class="f2"><button class="btn ghost" id="bkCopy" style="margin:0">백업 복사</button><button class="btn ghost" id="bkFile" style="margin:0">파일로 저장</button></div>
@@ -1709,6 +1740,35 @@ function openPerson(n) {
     <div class="tip" style="margin-top:14px;text-align:center">앱 버전 <b>${APP_VERSION}</b></div>
     <button class="btn ghost" data-close>닫기</button>`);
 }
+/* 처음 시작: 당직표 대상자인지, 고정 근무자인지 */
+function openStart() {
+  sheet(`<div class="grab"></div><h3>NexTime 시작하기</h3><p>어떻게 근무하세요? 나중에 설정에서 바꿀 수 있어요.</p>
+    <button class="startopt" data-start="duty"><b>당직표에 이름이 있어요</b><span>아침·야간 당번이 돌아가는 분</span></button>
+    <button class="startopt" data-start="fixed"><b>고정 시간에 근무해요</b><span>9시–6시, 8시–5시처럼 매일 같은 시간에 일하는 분</span></button>`);
+}
+const FPRE = [["09:00", "18:00"], ["08:00", "17:00"]];
+function openFixed() {
+  const f = S.fixed, pre = FPRE.findIndex(([a, b]) => a === f.start && b === f.end);
+  sheet(`<div class="grab"></div><h3>고정 근무 설정</h3><p>평일에 이 시간으로 근무하는 걸로 계산해요. 주말·공휴일·휴가는 쉬는 날이에요.</p>
+    <label class="f"><span>이름</span><input id="fxName" maxlength="20" value="${esc(f.name)}" placeholder="이름을 적어 주세요" autocomplete="name"></label>
+    <div class="f"><span>근무 시간</span><div class="quick">${FPRE.map(([a, b], i) => `<button type="button" data-fpre="${i}" class="${pre === i ? "on" : ""}">${+a.slice(0, 2)}시–${+b.slice(0, 2) - 12}시</button>`).join("")}<button type="button" data-fpre="c" class="${pre < 0 ? "on" : ""}">직접 입력</button></div></div>
+    <div class="f2"><label class="f"><span>출근</span><input type="time" id="fxS" value="${f.start}"></label><label class="f"><span>퇴근</span><input type="time" id="fxE" value="${f.end}"></label></div>
+    <p class="k-note">점심 ${LUNCH.start}–${LUNCH.end}은 근무 진행률에서 따로 표시돼요.</p>
+    <button class="btn" id="fxSave">저장</button>
+    <button class="btn ghost" data-close>취소</button>`);
+}
+function saveFixed() {
+  const name = ($("#fxName").value || "").trim(), a = $("#fxS").value, b = $("#fxE").value;
+  if (!name) { $("#fxName").focus(); return toast("이름을 적어 주세요"); }
+  if (!a || !b || a >= b) return toast("출근·퇴근 시간을 확인해 주세요");
+  S.fixed = { name, start: a, end: b }; store.set("dangjik.fixed", JSON.stringify(S.fixed));
+  S.mode = "fixed"; store.set("dangjik.mode", "fixed");
+  applyMode(); closeSheet(); renderAll(); toast(`${name} 님 · ${a}–${b} 고정 근무로 볼게요`);
+}
+function setMode(m) {
+  if (m === "fixed" && !S.fixed.name) return openFixed();
+  S.mode = m; store.set("dangjik.mode", m); applyMode(); detectChanges(); renderAll(); openMe();
+}
 function setMe(n) { S.me = n; store.set("dangjik.me", n); detectChanges(); closeSheet(); renderAll(); toast(`${n} 님 기준으로 볼게요`); }
 
 document.addEventListener("change", (e) => {
@@ -1719,6 +1779,13 @@ document.addEventListener("click", (e) => {
   if (e.target.id === "sheet") return closeSheet();
   const t = e.target.closest("[data-editev], button, [data-open], [data-tab]"); if (!t) return;
   if (t.hasAttribute("data-close")) return closeSheet();
+  if (t.dataset.open === "start") return openStart();
+  if (t.dataset.open === "fixed") return openFixed();
+  if (t.dataset.start) { if (t.dataset.start === "fixed") return openFixed(); S.mode = "duty"; store.set("dangjik.mode", "duty"); applyMode(); renderAll(); return openMe(); }
+  if (t.dataset.wmode) return setMode(t.dataset.wmode);
+  if (t.dataset.fpre !== undefined) { document.querySelectorAll("[data-fpre]").forEach(b => b.classList.toggle("on", b === t));
+    if (t.dataset.fpre !== "c") { const [a, b] = FPRE[+t.dataset.fpre]; $("#fxS").value = a; $("#fxE").value = b; } else $("#fxS").focus(); return; }
+  if (t.id === "fxSave") return saveFixed();
   if (t.dataset.open === "me" || t.id === "meBtn") return openMe();
   if (t.dataset.tab) return setTab(t.dataset.tab);
   if (t.dataset.off !== undefined) { S.dayOff = +t.dataset.off; return renderDay(); }
@@ -1823,8 +1890,8 @@ const FX = (() => {
   darkQ.addEventListener?.("change", () => { skyAt = 0; });
   let W = 0, H = 0, dpr = 1, raf = 0, last = 0, running = false;
   let skyC = null, skyAt = 0;
-  let cfg = { sun: 0, night: 0, cloud: 0, fog: 0, rain: 0, snow: 0, storm: false, wind: 0, rainPow: 1, snowPow: 1 };
-  let rain = [], snow = [], splash = [], clouds = [], streaks = [], leaves = [], stars = [], fogs = [], bolts = [];
+  let cfg = { sun: 0, night: 0, cloud: 0, fog: 0, rain: 0, snow: 0, storm: false, wind: 0, rainPow: 1, snowPow: 1, heat: 0, cold: 0 };
+  let rain = [], snow = [], splash = [], clouds = [], streaks = [], leaves = [], stars = [], fogs = [], bolts = [], heatW = [], motes = [], ice = [], frostC = null;
   let nextBolt = 0, shake = 0, rot = 0;
   const rnd = (a, b) => a + Math.random() * (b - a);
   const resize = (force) => {
@@ -1850,12 +1917,12 @@ const FX = (() => {
 
   /* 실제 날씨 → 효과 조합 */
   function target() {
-    const z = { sun: 0, night: 0, cloud: 0, fog: 0, rain: 0, snow: 0, storm: false, wind: 0, rainPow: 1, snowPow: 1 };
+    const z = { sun: 0, night: 0, cloud: 0, fog: 0, rain: 0, snow: 0, storm: false, wind: 0, rainPow: 1, snowPow: 1, heat: 0, cold: 0 };
     const cel = celestial(), day = cel.kind === "sun";
     const P = {
       sun: { sun: 1, cloud: .1 }, cloud: { cloud: .9, wind: .2 }, fog: { fog: .9, cloud: .5 }, rain: { rain: 1.1, cloud: .8, wind: .25, rainPow: 1.1 },
       snow: { snow: 1.2, cloud: .6, wind: .15, snowPow: 1.1 }, storm: { rain: 1.8, cloud: 1, storm: true, wind: .85, rainPow: 1.5 }, wind: { wind: 1, cloud: .35, sun: .6 },
-      night: { night: 1, cloud: .1 },
+      night: { night: 1, cloud: .1 }, heat: { sun: 1, heat: 1, cloud: .05 }, cold: { cold: 1, sun: .45, cloud: .15 },
     }[S.fx];
     if (S.fx === "off") return z;
     if (P) return { ...z, ...(day || S.fx === "night" ? {} : {}), ...P, sun: S.fx === "night" ? 0 : (P.sun ?? (day && (P.cloud || 0) < .5 ? .5 : 0)), night: S.fx === "night" ? 1 : (P.night ?? 0) };
@@ -1876,6 +1943,9 @@ const FX = (() => {
     if (rmm > 0) { z.rain = Math.max(z.rain * .5, Math.min(2, .35 + Math.log2(1 + rmm) * .45)); z.rainPow = Math.min(1.6, .7 + rmm / 6); }
     if (scm > 0) { z.snow = Math.max(z.snow * .5, Math.min(2, .4 + Math.log2(1 + scm * 4) * .5)); z.snowPow = Math.min(1.6, .8 + scm / 2); }
     z.wind = Math.min(1, Math.max(0, (wind - 12) / 28));      // 12km/h 이하는 무풍, 40km/h↑ 최대
+    // 체감온도: 27°↑ 아지랑이(35°에서 최대), 3°↓ 성에(-10°에서 최대)
+    const tf = c.apparent_temperature ?? c.temperature_2m;
+    if (tf != null) { z.heat = +Math.max(0, Math.min(1, (tf - 27) / 8)).toFixed(2); z.cold = +Math.max(0, Math.min(1, (3 - tf) / 13)).toFixed(2); }
     return z;
   }
 
@@ -1889,6 +1959,36 @@ const FX = (() => {
     stars = Array.from({ length: Math.round(cfg.night * 70) }, () => ({ x: rnd(0, W), y: rnd(0, H * .6), r: rnd(.4, 1.6), ph: rnd(0, 6.28), sp: rnd(.6, 1.8) }));
     fogs = Array.from({ length: Math.round(cfg.fog * 7) }, (_, i) => ({ x: rnd(-W, W), y: H * (.15 + i * .12) + rnd(-30, 30), w: rnd(W * .9, W * 1.6), h: rnd(90, 170), sp: rnd(.08, .25) }));
     splash = []; bolts = [];
+    heatW = Array.from({ length: Math.round(cfg.heat * 8) }, () => spawnHeat(true));
+    motes = Array.from({ length: Math.round(cfg.heat * 24) }, () => spawnMote(true));
+    ice = Array.from({ length: Math.round(cfg.cold * 30) }, () => spawnIce());
+    frostC = cfg.cold > 0 && W ? makeFrost() : null;
+  }
+  const VH = () => innerHeight;
+  function spawnHeat(init) { const vh = VH(); return { y: init ? rnd(vh * .5, vh) : vh + rnd(0, 40), sp: rnd(.3, .7), ph: rnd(0, 6.28), k: rnd(.012, .03), amp: rnd(3, 7), a: rnd(.1, .2) * (.5 + cfg.heat * .6), w: rnd(1, 2.2) }; }
+  function spawnMote(init) { const vh = VH(); return { x: rnd(0, W), y: init ? rnd(vh * .3, vh) : vh + rnd(0, 30), r: rnd(1, 2.6), sp: rnd(.25, .7), ph: rnd(0, 6.28), a: rnd(.25, .6) }; }
+  function spawnIce() { const vh = VH(), e = 26 + cfg.cold * 46, sd = Math.random() * 4 | 0;
+    const x = sd === 0 ? rnd(0, e) : sd === 1 ? rnd(W - e, W) : rnd(0, W), y = sd >= 2 ? (sd === 2 ? rnd(0, e) : rnd(vh - e, vh)) : rnd(0, vh);
+    return { x, y, ph: rnd(0, 6.28), sp: rnd(.02, .05), r: rnd(2, 4.5) }; }
+  /* 성에: 화면 가장자리에서 자라는 얼음 결정 (한 번만 그려 두고 재사용) */
+  function makeFrost() {
+    const vh = VH(), c = document.createElement("canvas"); c.width = W; c.height = vh; const g = c.getContext("2d"), dk = isDark();
+    const col = dk ? "215,235,255" : "200,226,252", line = dk ? "240,248,255" : "120,165,215";
+    const e = 30 + cfg.cold * 46;
+    [[0, 0, 0, e], [0, vh, 0, vh - e], [0, 0, e, 0], [W, 0, W - e, 0]].forEach(([x0, y0, x1, y1]) => { const gr = g.createLinearGradient(x0, y0, x1, y1); gr.addColorStop(0, `rgba(${col},.6)`); gr.addColorStop(1, `rgba(${col},0)`); g.fillStyle = gr; g.fillRect(0, 0, W, vh); });
+    [[0, 0], [W, 0], [0, vh], [W, vh]].forEach(([x, y]) => { const r = 90 + cfg.cold * 120, gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, `rgba(${col},.65)`); gr.addColorStop(1, `rgba(${col},0)`); g.fillStyle = gr; g.fillRect(0, 0, W, vh); });
+    let sd = 7; const Rn = () => (sd = (sd * 9301 + 49297) % 233280) / 233280;
+    g.strokeStyle = `rgba(${line},${dk ? .5 : .6})`; g.lineCap = "round";
+    const branch = (x, y, ang, len, d) => { if (d > 3 || len < 3) return;
+      const x2 = x + Math.cos(ang) * len, y2 = y + Math.sin(ang) * len;
+      g.lineWidth = Math.max(.5, 1.5 - d * .3); g.beginPath(); g.moveTo(x, y); g.lineTo(x2, y2); g.stroke();
+      for (const t of [.4, .75]) { const bx = x + (x2 - x) * t, by = y + (y2 - y) * t, bl = len * (.42 - d * .06) * (.6 + Rn() * .5); branch(bx, by, ang + 1.05, bl, d + 1); branch(bx, by, ang - 1.05, bl, d + 1); }
+      branch(x2, y2, ang + (Rn() - .5) * .5, len * .65, d + 1); };
+    const n = Math.round(12 + cfg.cold * 26);
+    for (let i = 0; i < n; i++) { const side = i % 4, p = Rn() < .45 ? (Rn() < .5 ? Rn() * .18 : 1 - Rn() * .18) : Rn(); let x, y, a;   // 모서리 쪽에 더 많이
+      if (side === 0) { x = p * W; y = 0; a = Math.PI / 2; } else if (side === 1) { x = p * W; y = vh; a = -Math.PI / 2; } else if (side === 2) { x = 0; y = p * vh; a = 0; } else { x = W; y = p * vh; a = Math.PI; }
+      branch(x, y, a + (Rn() - .5) * .9, (12 + Rn() * 18) * (.6 + cfg.cold * .5) * (side === 0 ? .7 : 1), 0); }
+    return c;
   }
   const windX = () => 1 + cfg.wind * 10;      // 강수 기울기·흐름에 쓰는 바람 세기
   function spawnRain(init) { const z = Math.random(), k = cfg.rainPow || 1; return { x: rnd(-W * .3, W * 1.05), y: init ? rnd(-H, H) : rnd(-H * .3, -20), z, len: (10 + z * 26) * k, sp: (9 + z * 16) * (.75 + k * .3), w: (.6 + z * 1.4) * (.8 + k * .25), a: (.12 + z * .35) * Math.min(1.3, .8 + k * .3) }; }
@@ -1919,6 +2019,8 @@ const FX = (() => {
     }
     const sg = B.createLinearGradient(0, 0, 0, H); sg.addColorStop(0, skyC[0]); sg.addColorStop(.55, skyC[1]); sg.addColorStop(1, skyC[2]);
     B.fillStyle = sg; B.fillRect(0, 0, W, H);
+    if (cfg.heat) { const g = B.createLinearGradient(0, H * .3, 0, H); g.addColorStop(0, "rgba(255,150,60,0)"); g.addColorStop(1, `rgba(255,115,40,${.24 * cfg.heat})`); B.fillStyle = g; B.fillRect(0, 0, W, H); }
+    if (cfg.cold) { const g = B.createLinearGradient(0, 0, 0, H); g.addColorStop(0, `rgba(150,200,255,${.2 * cfg.cold})`); g.addColorStop(1, `rgba(205,232,255,${.12 * cfg.cold})`); B.fillStyle = g; B.fillRect(0, 0, W, H); }
     if (now - celAt > 10000 || !celC) { celC = S.fx === "sun" || S.fx === "wind" ? { kind: "sun", f: .3 } : S.fx === "night" ? { kind: "moon", f: .45, phase: moonPhase() } : celestial(); celAt = now; }
     const dk = isDark(), cel = celC;
     // 해: 실제 일출~일몰 궤적
@@ -2013,6 +2115,25 @@ const FX = (() => {
       F.strokeStyle = "rgba(0,0,0,.2)"; F.lineWidth = .8; F.beginPath(); F.moveTo(-l.s, 0); F.lineTo(l.s, 0); F.stroke(); F.restore();
     }
     F.globalAlpha = 1;
+    // 폭염: 아래에서 올라오는 아지랑이 물결 + 떠오르는 열기 입자
+    if (heatW.length || motes.length) { const vh = VH(), top = vh * .45, hc = dk ? "255,190,140" : "255,140,60";
+      for (const h of heatW) {
+        h.y -= h.sp * dt; h.ph += .05 * dt; if (h.y < top) Object.assign(h, spawnHeat(false));
+        const life = (h.y - top) / (vh - top), al = h.a * Math.min(1, (1 - life) * 3 + .15) * Math.min(1, life * 2.5);
+        F.strokeStyle = `rgba(${hc},${Math.max(0, al)})`; F.lineWidth = h.w; F.beginPath();
+        for (let x = -12; x <= W + 12; x += 12) { const y = h.y + Math.sin(x * h.k + h.ph) * h.amp; x < 0 ? F.moveTo(x, y) : F.lineTo(x, y); }
+        F.stroke(); }
+      for (const m of motes) {
+        m.y -= m.sp * dt; m.ph += .03 * dt; m.x += Math.sin(m.ph) * .35 * dt; if (m.y < vh * .2) Object.assign(m, spawnMote(false));
+        const al = m.a * Math.min(1, (m.y - vh * .2) / (vh * .3)), g = F.createRadialGradient(m.x, m.y, 0, m.x, m.y, m.r * 3);
+        g.addColorStop(0, `rgba(255,220,150,${al})`); g.addColorStop(1, "rgba(255,170,80,0)"); F.fillStyle = g; F.beginPath(); F.arc(m.x, m.y, m.r * 3, 0, 6.28); F.fill(); } }
+    // 한파: 가장자리 성에 + 반짝이는 얼음 알갱이
+    if (frostC) { F.globalAlpha = Math.min(1, .3 + cfg.cold * .7); F.drawImage(frostC, 0, 0); F.globalAlpha = 1;
+      const ic = dk ? "255,255,255" : "110,160,220";
+      for (const q of ice) { q.ph += q.sp * dt; const a = Math.max(0, Math.sin(q.ph)) * .85; if (a < .05) continue;
+        F.strokeStyle = `rgba(${ic},${a})`; F.lineWidth = 1; const r = q.r * (.6 + a * .5);
+        F.beginPath(); F.moveTo(q.x - r, q.y); F.lineTo(q.x + r, q.y); F.moveTo(q.x, q.y - r); F.lineTo(q.x, q.y + r);
+        F.moveTo(q.x - r * .5, q.y - r * .5); F.lineTo(q.x + r * .5, q.y + r * .5); F.moveTo(q.x + r * .5, q.y - r * .5); F.lineTo(q.x - r * .5, q.y + r * .5); F.stroke(); } }
     // 번개
     if (cfg.storm && now > nextBolt) strike(now);
     for (let i = bolts.length - 1; i >= 0; i--) {
@@ -2089,9 +2210,11 @@ if ("serviceWorker" in navigator && location.protocol === "https:") {
   }).catch(() => {}));
 }
 
+applyMode();
 loadCache();
 applyDisplay();
 renderAll();
+if (!store.get("dangjik.mode") && !store.get("dangjik.me") && store.get("dangjik.meLock") !== "1") setTimeout(openStart, 500);   // 처음 쓰는 사람
 try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch {}
 recoverEvents();
 if (WX) applyWeather();
