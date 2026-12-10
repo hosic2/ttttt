@@ -376,6 +376,7 @@ button.drow.on{background:var(--card-2)}
       <div class="frow"><div class="seg fdist" id="foodDist"></div><button class="fav-only" id="favOnly">❤️ 즐겨찾기</button></div>
       <p class="k-note" style="margin:6px 0 0">종류를 안 고르면 전부에서, 고르면 그 안에서만 추천해요. 메인 점심 카드에도 같이 적용돼요.</p>
     </div>
+    <div class="card hidden" id="candBar"></div>
     <div class="card" id="foodTop"></div>
     <div class="card">
       <div class="h"><b>주변 음식점</b><span class="obs" id="foodMeta"></span><button class="link" id="foodMapBtn">🗺 지도</button></div>
@@ -647,6 +648,21 @@ main,header.top,nav.tabs,.sheet,.toast{zoom:var(--z,1)}
 .m-and .hero .in{padding:16px 18px}
 </style>
 <style>
+/* v52 룰렛 · 시작 */
+.warnbox{background:#fff3c4!important;color:#6b3d00}.warnbox .quick button{background:#fff}
+.cchips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:4px}
+.cchip{display:inline-flex;align-items:center;gap:4px;padding:6px 6px 6px 10px;border-radius:999px;background:var(--card-2);font-size:13px;font-weight:700}
+.cchip button{width:20px;height:20px;border-radius:50%;background:rgba(0,0,0,.08);font-size:11px}
+.rov{position:fixed;inset:0;z-index:70;background:#fff4f5;display:flex;flex-direction:column;touch-action:none}
+.rbar{display:flex;align-items:center;gap:10px;padding:calc(10px + var(--safe-t)) 14px 10px;background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.08);z-index:2}
+.rbar b{font-size:16px;font-weight:900}.rbar .obs{margin-left:auto}.rbar .mx{width:36px;height:36px;border-radius:50%;background:#f3f3f3;font-size:16px}
+.rcv{flex:1;width:100%;display:block}
+.rrank{position:absolute;left:10px;top:calc(64px + var(--safe-t));display:flex;flex-direction:column;gap:4px;z-index:2;pointer-events:none}
+.rrank span{display:flex;align-items:center;gap:6px;background:rgba(255,255,255,.88);padding:3px 10px 3px 6px;border-radius:999px;font-size:12px;font-weight:800;color:#222;box-shadow:0 2px 6px rgba(0,0,0,.08)}
+.rrank i{width:10px;height:10px;border-radius:50%;background:var(--c)}
+.rres{position:absolute;left:14px;right:14px;bottom:calc(16px + var(--safe-b));z-index:3;background:#fff;border-radius:22px;padding:18px;box-shadow:0 14px 40px rgba(0,0,0,.3);animation:rpop .5s cubic-bezier(.2,.9,.25,1.2)}
+.rw-k{font-size:13px;font-weight:800;color:#e4002b}.rw-n{font-size:24px;font-weight:900;letter-spacing:-.6px;color:#1f1f1f;margin:2px 0}.rw-s{font-size:13px;color:#777;font-weight:600}
+@keyframes rpop{from{transform:translateY(40px) scale(.9);opacity:0}to{transform:none;opacity:1}}
 /* v51 스크롤 상자 · 확대 금지 */
 html,body{height:100%;overflow:hidden;overscroll-behavior:none}
 #scroller{position:fixed;inset:0;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior-y:contain;touch-action:pan-x pan-y}
@@ -766,7 +782,7 @@ html,body{overscroll-behavior-y:none}
 <script>
 {
 /* ================= 설정 ================= */
-const APP_VERSION = "v51";
+const APP_VERSION = "v52";
 const CFG = {
   SOURCE_URL: "https://dangjik.nextrade.co.kr/",
   DEFAULT_ME: "김주호",
@@ -1496,6 +1512,86 @@ function openMap(list, focusId, title, back) {
   }).catch(() => { ov.querySelector(".mapc").innerHTML = `<div class="empty" style="padding:60px 0">지도를 불러오지 못했어요</div>`; });
 }
 
+/* ================= 🎯 후보 담기 + 마블 룰렛 ================= */
+let CANDS = store.json("dangjik.cands", []);
+const saveCands = () => { store.set("dangjik.cands", JSON.stringify(CANDS)); renderCandBar(); };
+function toggleCand(id) { const i = CANDS.indexOf(id); if (i >= 0) CANDS.splice(i, 1); else { if (CANDS.length >= 10) return toast("후보는 10곳까지 담을 수 있어요"); CANDS.push(id); } saveCands(); return i < 0; }
+function renderCandBar() {
+  const bar = $("#candBar"); if (!bar) return; const xs = CANDS.map(placeById).filter(Boolean);
+  bar.classList.toggle("hidden", !xs.length);
+  bar.innerHTML = `<div class="h"><b>🎯 룰렛 후보 ${xs.length}곳</b><button class="link" data-candclear="1">비우기</button></div>
+    <div class="cchips">${xs.map(x => `<span class="cchip">${FEMO[x.cat] || "🍽️"} ${esc(x.name)}<button data-candx="${x.id}" aria-label="빼기">✕</button></span>`).join("")}</div>
+    <button class="btn" data-roulette="1" ${xs.length < 2 ? "disabled" : ""}>${xs.length < 2 ? "2곳 이상 담아 주세요" : "🎱 마블 룰렛 돌리기"}</button>`;
+}
+const MCOL = ["#e4002b", "#3b82f6", "#10b981", "#f59e0b", "#8b5cf6", "#ec4899", "#14b8a6", "#f97316", "#64748b", "#84cc16"];
+function openRoulette(ids) {
+  const xs = (ids || CANDS).map(placeById).filter(Boolean); if (xs.length < 2) return toast("후보를 2곳 이상 담아 주세요");
+  closeSheet(); const ov = document.createElement("div"); ov.className = "rov";
+  ov.innerHTML = `<div class="rbar"><button class="mx" aria-label="닫기">✕</button><b>🎱 마블 룰렛</b><span class="obs">먼저 내려온 곳이 오늘의 메뉴!</span></div>
+    <canvas class="rcv"></canvas><div class="rrank"></div><div class="rres hidden"></div>`;
+  document.body.appendChild(ov); lockBody();
+  const cv = ov.querySelector(".rcv"), g = cv.getContext("2d"), rank = ov.querySelector(".rrank"), res = ov.querySelector(".rres");
+  let W = 0, VHh = 0, dpr = Math.min(2, devicePixelRatio || 1), raf = 0, done = false;
+  const size = () => { const r = cv.getBoundingClientRect(); W = r.width; VHh = r.height; cv.width = W * dpr; cv.height = VHh * dpr; g.setTransform(dpr, 0, 0, dpr, 0, 0); };
+  size();
+  const MR = 11, H = Math.max(VHh * 2.6, 1500), rnd = (a, b) => a + Math.random() * (b - a);
+  // 보드: 엇갈린 핀 + 회전 막대 + 아래 깔때기
+  const pegs = [], bars = [];
+  for (let y = 150, row = 0; y < H - 260; y += 52, row++) { const off = row % 2 ? 26 : 0; for (let x = 24 + off; x < W - 16; x += 52) if (Math.random() > .12) pegs.push({ x, y, r: 5 }); }
+  for (let i = 0; i < 5; i++) bars.push({ x: rnd(W * .25, W * .75), y: 300 + i * (H - 700) / 5 + rnd(-40, 40), len: rnd(50, 80), a: rnd(0, 6.28), w: rnd(.02, .045) * (Math.random() < .5 ? -1 : 1) });
+  const finish = H - 60;
+  const ms = xs.map((x, i) => ({ x: W / 2 + (i - (xs.length - 1) / 2) * (MR * 2.3) + rnd(-3, 3), y: 40 + rnd(0, 20), vx: rnd(-.6, .6), vy: 0, c: MCOL[i % MCOL.length], p: x, fin: 0 }));
+  let order = [], cam = 0, t0 = performance.now(), wait = 900;
+  const segHit = (m, ax, ay, bx, by) => { const dx = bx - ax, dy = by - ay, L = dx * dx + dy * dy, t = Math.max(0, Math.min(1, ((m.x - ax) * dx + (m.y - ay) * dy) / L)), px = ax + dx * t, py = ay + dy * t, ex = m.x - px, ey = m.y - py, d = Math.hypot(ex, ey);
+    if (d < MR + 3 && d > 0) { const nx = ex / d, ny = ey / d, vn = m.vx * nx + m.vy * ny; m.x = px + nx * (MR + 3); m.y = py + ny * (MR + 3); if (vn < 0) { m.vx -= 1.6 * vn * nx; m.vy -= 1.6 * vn * ny; } } };
+  const step = () => {
+    for (const b of bars) b.a += b.w;
+    for (const m of ms) { if (m.fin) continue;
+      m.vy += .22; m.vx *= .996; m.vy *= .998; m.x += m.vx; m.y += m.vy;
+      if (m.x < MR) { m.x = MR; m.vx = Math.abs(m.vx) * .6; } if (m.x > W - MR) { m.x = W - MR; m.vx = -Math.abs(m.vx) * .6; }
+      for (const pg of pegs) { const dx = m.x - pg.x, dy = m.y - pg.y, d = Math.hypot(dx, dy), md = MR + pg.r;
+        if (d < md && d > 0) { const nx = dx / d, ny = dy / d, vn = m.vx * nx + m.vy * ny; m.x = pg.x + nx * md; m.y = pg.y + ny * md; if (vn < 0) { m.vx -= 1.55 * vn * nx + rnd(-.25, .25); m.vy -= 1.55 * vn * ny; } } }
+      for (const b of bars) { const cx = Math.cos(b.a) * b.len, cy = Math.sin(b.a) * b.len; segHit(m, b.x - cx, b.y - cy, b.x + cx, b.y + cy); }
+      const fy = H - 200; if (m.y > fy) { segHit(m, 0, fy, W / 2 - 34, H - 110); segHit(m, W, fy, W / 2 + 34, H - 110); }      // 깔때기
+      if (m.y > finish) { m.fin = order.length + 1; order.push(m); }
+      if (Math.abs(m.vx) + Math.abs(m.vy) < .05 && m.y < finish) { m.vx += rnd(-1, 1); m.vy -= 1.2; }      // 끼면 툭
+    }
+    for (let i = 0; i < ms.length; i++) for (let j = i + 1; j < ms.length; j++) { const a = ms[i], b = ms[j]; if (a.fin || b.fin) continue;
+      const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy); if (d < MR * 2 && d > 0) { const nx = dx / d, ny = dy / d, o = (MR * 2 - d) / 2; a.x -= nx * o; a.y -= ny * o; b.x += nx * o; b.y += ny * o;
+        const dv = (b.vx - a.vx) * nx + (b.vy - a.vy) * ny; if (dv < 0) { a.vx += dv * nx; a.vy += dv * ny; b.vx -= dv * nx; b.vy -= dv * ny; } } }
+  };
+  const draw = () => {
+    const live = ms.filter(m => !m.fin), lead = live.length ? Math.max(...live.map(m => m.y)) : finish;
+    cam += (Math.max(0, Math.min(H - VHh, lead - VHh * .55)) - cam) * .08;
+    g.clearRect(0, 0, W, VHh); g.save(); g.translate(0, -cam);
+    const bg = g.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, "#fff4f5"); bg.addColorStop(1, "#ffe0e6"); g.fillStyle = bg; g.fillRect(0, 0, W, H);
+    g.fillStyle = "#e9b3bd"; for (const pg of pegs) { if (pg.y < cam - 20 || pg.y > cam + VHh + 20) continue; g.beginPath(); g.arc(pg.x, pg.y, pg.r, 0, 6.28); g.fill(); }
+    g.strokeStyle = "#e4002b"; g.lineWidth = 6; g.lineCap = "round"; for (const b of bars) { const cx = Math.cos(b.a) * b.len, cy = Math.sin(b.a) * b.len; g.beginPath(); g.moveTo(b.x - cx, b.y - cy); g.lineTo(b.x + cx, b.y + cy); g.stroke(); g.fillStyle = "#fff"; g.beginPath(); g.arc(b.x, b.y, 4, 0, 6.28); g.fill(); }
+    g.strokeStyle = "#c98a96"; g.lineWidth = 4; g.beginPath(); g.moveTo(0, H - 200); g.lineTo(W / 2 - 34, H - 110); g.moveTo(W, H - 200); g.lineTo(W / 2 + 34, H - 110); g.stroke();
+    for (let k = 0; k < 12; k++) { g.fillStyle = k % 2 ? "#222" : "#fff"; g.fillRect(W / 2 - 60 + k * 10, finish, 10, 8); }
+    g.font = "800 11px 'Noto Sans KR',sans-serif"; g.textAlign = "center";
+    for (const m of ms) { if (m.fin) continue; g.fillStyle = m.c; g.beginPath(); g.arc(m.x, m.y, MR, 0, 6.28); g.fill(); g.fillStyle = "rgba(255,255,255,.6)"; g.beginPath(); g.arc(m.x - 3.5, m.y - 3.5, 3.5, 0, 6.28); g.fill();
+      g.fillStyle = "#1f1f1f"; g.fillText(m.p.name.slice(0, 7), m.x, m.y - MR - 4); }
+    g.restore();
+    rank.innerHTML = ms.slice().sort((a, b) => (a.fin || 99) - (b.fin || 99) || b.y - a.y).slice(0, 4).map((m, i) => `<span style="--c:${m.c}"><i></i>${i + 1}. ${esc(m.p.name.slice(0, 8))}${m.fin ? " 🏁" : ""}</span>`).join("");
+  };
+  const finishUp = () => { done = true; const w = order[0].p; try { FX.party(); } catch (e) {}
+    res.classList.remove("hidden");
+    res.innerHTML = `<div class="rw-k">오늘은 여기!</div><div class="rw-n">${FEMO[w.cat] || "🍽️"} ${esc(w.name)}</div><div class="rw-s">${esc(w.cat)} · 걸어서 약 ${walkMin(w.dist || 0)}분</div>
+      <div class="mc-a"><button class="btn" data-rwev="${w.id}">📅 일정에 넣기</button><button class="btn ghost" data-rwmap="${w.id}">🧭 길 안내</button></div>
+      <div class="mc-a"><button class="btn ghost" data-rwagain="1">🎱 다시 돌리기</button></div>`;
+    res.querySelector("[data-rwev]").addEventListener("click", () => { close(); const m = new Date().getHours() < 15 ? "lunch" : "dinner"; setTimeout(() => placeEvent(w.id, m), 80); });
+    res.querySelector("[data-rwmap]").addEventListener("click", () => { close(); setTimeout(() => openMap([w], w.id, w.name), 80); });
+    res.querySelector("[data-rwagain]").addEventListener("click", () => { close(); setTimeout(() => openRoulette(xs.map(x => x.id)), 80); }); };
+  const loop = (now) => { if (!ov.isConnected) return;
+    if (now - t0 > wait) { step(); step(); }
+    draw(); if (!done && order.length) finishUp();
+    raf = requestAnimationFrame(loop); };
+  const close = () => { cancelAnimationFrame(raf); ov.remove(); unlockBody(); };
+  ov.querySelector(".mx").addEventListener("click", close);
+  raf = requestAnimationFrame(loop);
+}
+
 /* ================= 맛집: 카카오 로컬(공식 SDK)로 금투센터 주변 음식점 ================= */
 const HOME = { name: "금투센터", lat: 37.5190095, lng: 126.9275681 };
 const KAKAO_KEY = "97949e05c2e7d5fa54a4035b8ea739d8";
@@ -1633,7 +1729,7 @@ function picksBlock(ds, meal, forHome) {
   return `<div class="menuhero"><span class="mh-e">${FEMO[mp.cat]}</span><span class="mh-b"><small>오늘 ${MEAL_L[meal]} 메뉴</small><b>${mp.cat}</b>${mp.why ? `<em>${esc(mp.why)}</em>` : ""}</span><button class="mh-r" data-rmenu="${meal}">🎲 메뉴</button></div>
     ${bad.length && radius < FSTATE.dist && !wide ? `<div class="mtip">☔ ${bad.join("·")} 예보라 가까운 곳(150m) 위주로 골랐어요</div>` : ""}
     ${ps.map(x => placeRow(x)).join("") || `<div class="empty">이 메뉴로 갈 만한 곳이 없어요 · 🎲 메뉴를 눌러 보세요</div>`}
-    <div class="mact"><button class="btn ghost" data-reroll="${meal}">🎲 다른 가게</button>${forHome ? `<button class="btn ghost" data-tab="food">조건 바꾸기</button>` : ""}</div>`;
+    <div class="mact"><button class="btn ghost" data-reroll="${meal}">🎲 다른 가게</button>${ps.length >= 2 ? `<button class="btn ghost" data-rlpicks="${ps.map(x => x.id).join(",")}">🎱 이 중 룰렛</button>` : ""}${forHome ? `<button class="btn ghost" data-tab="food">조건</button>` : ""}</div>`;
 }
 /* 메인: 점심(10:30–13:00) / 저녁(17:00–19:00) 카드 — 그 끼니에 근무 중인 날만 */
 function renderMeal() {
@@ -1668,7 +1764,7 @@ function renderFood() {
   const q = FSTATE.q.trim().toLowerCase();
   const list = FOOD.items.filter(x => x.dist <= FSTATE.dist && (!FSTATE.cats.size || FSTATE.cats.has(x.cat)) && (!FSTATE.fav || FME.fav[x.id])
     && (!q || (x.name + " " + x.cn + " " + x.cat).toLowerCase().includes(q)) && (!FME.hide[x.id] || q));
-  S.foodList = list; const lim = 40 + FSTATE.more * 40;
+  S.foodList = list; renderCandBar(); const lim = 40 + FSTATE.more * 40;
   const d = new Date(FOOD.at); $("#foodMeta").textContent = `${list.length}곳 · ${d.getMonth() + 1}/${d.getDate()} 갱신`;
   $("#foodList").innerHTML = list.slice(0, lim).map(x => placeRow(x)).join("") + (list.length > lim ? `<button class="btn ghost" data-fmore="1">더 보기 (${list.length - lim}곳)</button>` : "")
     + (!list.length ? `<div class="empty">조건에 맞는 곳이 없어요</div>` : "") + (Object.keys(FME.hide).length ? `<p class="k-note" style="margin:10px 0 0">숨긴 음식점 ${Object.keys(FME.hide).length}곳은 검색하면 보여요.</p>` : "");
@@ -1684,6 +1780,7 @@ function openPlace(id) {
     ${x.addr ? `<div class="tip">${esc(x.addr)}</div>` : ""}
     <div class="plact"><button class="btn" data-mapone="${id}">🧭 길 안내 (앱 안에서)</button><a class="btn ghost" href="${routeUrl(x)}" target="_blank" rel="noopener">카카오맵</a></div>
     <div class="plact"><button class="btn ghost ${FME.fav[id] ? "on" : ""}" data-pfav="${id}">${FME.fav[id] ? "❤️ 저장됨" : "🤍 저장"}</button><a class="btn ghost" href="${esc(x.url)}" target="_blank" rel="noopener">카카오맵</a>${x.phone ? `<a class="btn ghost" href="tel:${esc(x.phone)}">전화</a>` : ""}</div>
+    <button class="btn ghost ${CANDS.includes(id) ? "on" : ""}" data-cand="${id}" style="margin-top:8px">${CANDS.includes(id) ? "🎯 룰렛 후보에 담김 · 빼기" : "🎯 룰렛 후보에 담기"}</button>
     <div class="sec">일정에 넣기</div>
     <div class="quick"><button data-plev="lunch" data-pid="${id}">점심</button><button data-plev="dinner" data-pid="${id}">저녁</button></div>
     <div class="sec">모두의 후기</div><div id="pRevs"><div class="empty" style="padding:4px 0">불러오는 중…</div></div>
@@ -2341,8 +2438,21 @@ function openPerson(n) {
     <button class="btn ghost" data-close>닫기</button>`);
 }
 /* 처음 시작: 당직표 대상자인지, 고정 근무자인지 */
+/* 처음 시작 / 동기화 권장: 이름 + 숫자 비밀번호 → 새 이름이면 새로, 있는 이름이면 비밀번호 확인 후 불러오기 */
+function openSyncStart(existing) {
+  sheet(`<div class="grab"></div><h3>${existing ? "☁️ 동기화를 켜 두세요" : "NexTime 시작하기"}</h3>
+    <p>${existing ? "켜 두면 폰을 바꾸거나 아이콘을 지웠다 다시 깔아도 일정·설정이 그대로 돌아와요." : "이름과 숫자 비밀번호를 정하면 일정·설정이 서버에 저장돼서, 폰을 바꾸거나 앱을 다시 깔아도 그대로 돌아와요."}</p>
+    <form id="stForm" autocomplete="on">
+      <label class="f"><span>이름</span><input id="stName" name="username" autocomplete="username" maxlength="20" value="${esc(meName() || "")}" placeholder="예: 김주호"></label>
+      <label class="f"><span>숫자 비밀번호 (4–8자리)</span><input id="stPin" name="password" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="current-password" placeholder="••••"></label>
+      <div id="stMsg"></div>
+      <button class="btn" type="submit" id="stGo">${existing ? "동기화 켜기" : "시작하기"}</button>
+    </form>
+    <button class="btn ghost" id="stSkip">${existing ? "나중에" : "동기화 없이 시작"}</button>`);
+  S.stExisting = !!existing;
+}
 function openStart() {
-  sheet(`<div class="grab"></div><h3>NexTime 시작하기</h3><p>어떻게 근무하세요? 나중에 설정에서 바꿀 수 있어요.</p>
+  sheet(`<div class="grab"></div><h3>어떻게 근무하세요?</h3><p>${S.pendingName ? `${esc(S.pendingName)} 님, ` : ""}나중에 설정에서 바꿀 수 있어요.</p>
     <button class="startopt" data-start="duty"><b>당직표에 이름이 있어요</b><span>아침·야간 당번이 돌아가는 분</span></button>
     <button class="startopt" data-start="fixed"><b>고정 시간에 근무해요</b><span>9시–6시, 8시–5시처럼 매일 같은 시간에 일하는 분</span></button>`);
 }
@@ -2372,6 +2482,25 @@ function setMode(m) {
 function setMe(n) { S.me = n; store.set("dangjik.me", n); syncSoon(); detectChanges(); closeSheet(); renderAll(); toast(`${n} 님 기준으로 볼게요`); }
 
 document.addEventListener("submit", async (e) => {
+  if (e.target.id === "stForm") {
+    e.preventDefault();
+    const name = $("#stName").value.trim(), pin = $("#stPin").value.trim(), msg = $("#stMsg");
+    if (!name) return toast("이름을 넣어 주세요"); if (!/^[0-9]{4,8}$/.test(pin)) return toast("숫자 4–8자리로 넣어 주세요");
+    $("#stGo").disabled = true; msg.innerHTML = `<div class="tip">서버와 맞추는 중…</div>`;
+    SYNC = { name, pin }; store.set("dangjik.sync", JSON.stringify(SYNC));
+    const r = await syncNow(true); const go = $("#stGo"); if (go) go.disabled = false;
+    if (r && !r.error) {
+      S.pendingName = name;
+      const restored = !r.created && r.prefs && r.prefs.mode;
+      if (restored || S.stExisting) { closeSheet(); renderAll(); return toast(r.created ? `${name} 님으로 동기화를 켰어요` : `${name} 님 데이터를 불러왔어요 · 일정 ${(r.events || []).filter(x => !x.deleted).length}개`); }
+      return openStart();                                   // 새 사용자 → 근무 유형 고르기
+    }
+    SYNC = null; store.set("dangjik.sync", null);
+    if (r && r.error === "wrong_pin") { msg.innerHTML = `<div class="tip warnbox"><b>이미 있는 이름이에요.</b><br>비밀번호를 다시 확인해 주세요.<div class="quick" style="margin-top:8px"><button type="button" id="stRetry">다시 입력</button><button type="button" id="stNew">모르겠어요 · 새로 시작</button></div></div>`; return; }
+    if (r && r.error === "locked") { msg.innerHTML = `<div class="tip warnbox">비밀번호를 여러 번 틀려서 10분 동안 잠겼어요.<div class="quick" style="margin-top:8px"><button type="button" id="stNew">새로 시작</button></div></div>`; return; }
+    msg.innerHTML = `<div class="tip warnbox">${esc(S.syncErr || "서버에 연결이 안 돼요")}<div class="quick" style="margin-top:8px"><button type="button" id="stNew">동기화 없이 시작</button></div></div>`;
+    return;
+  }
   if (e.target.id !== "syForm") return; e.preventDefault();
   const name = $("#syName").value.trim(), pin = $("#syPin").value.trim();
   if (!name) return toast("이름을 넣어 주세요"); if (!/^[0-9]{4,8}$/.test(pin)) return toast("숫자 4–8자리로 넣어 주세요");
@@ -2390,11 +2519,16 @@ document.addEventListener("change", (e) => {
 });
 document.addEventListener("click", (e) => {
   if (e.target.id === "sheet") return closeSheet();
-  if (e.target.closest(".mapov")) return;
+  if (e.target.closest(".mapov, .rov")) return;
   const t = e.target.closest(".ratebtn, #pMap, [data-editev], button, [data-open], [data-tab]"); if (!t) return;
   if (t.dataset.mapev) { e.stopPropagation(); const ev = EV.find(z => z.id === t.dataset.mapev); if (ev && ev.place) openMap([ev.place], ev.place.id, ev.title); return; }
   if (t.dataset.mapone) { const id = t.dataset.mapone, x = placeById(id); if (x) openMap([x], id, x.name, () => openPlace(id)); return; }
   if (t.id === "foodMapBtn") { const l = (S.foodList || []).slice(0, 150); return openMap(l, null, `주변 음식점 · ${condTxt()}`); }
+  if (t.dataset.cand) { const added = toggleCand(t.dataset.cand); toast(added ? `후보에 담았어요 · ${CANDS.length}곳` : "후보에서 뺐어요"); return openPlace(t.dataset.cand); }
+  if (t.dataset.candx) { toggleCand(t.dataset.candx); return; }
+  if (t.dataset.candclear) { CANDS = []; return saveCands(); }
+  if (t.dataset.roulette) return openRoulette();
+  if (t.dataset.rlpicks) return openRoulette(t.dataset.rlpicks.split(","));
   if (t.dataset.place) { e.stopPropagation(); return openPlace(t.dataset.place); }
   if (t.dataset.reroll) { reroll(ymd(today()), t.dataset.reroll); renderMeal(); return renderFood(); }
   if (t.dataset.rmenu) { rerollMenu(ymd(today()), t.dataset.rmenu); renderMeal(); return renderFood(); }
@@ -2412,9 +2546,16 @@ document.addEventListener("click", (e) => {
   if (t.dataset.prdel) { const id = t.dataset.prdel; delete FME.rate[id]; saveFme(); shareReview(id, true); closeSheet(); renderFood(); return toast("후기를 지웠어요"); }
   if (t.dataset.plev) { const id = t.dataset.pid; closeSheet(); return setTimeout(() => placeEvent(id, t.dataset.plev), 320); }
   if (t.hasAttribute("data-close")) return closeSheet();
-  if (t.dataset.open === "start") return openStart();
+  if (t.dataset.open === "start") return openSyncStart(false);
   if (t.dataset.open === "fixed") return openFixed();
-  if (t.dataset.start) { if (t.dataset.start === "fixed") return openFixed(); S.mode = "duty"; store.set("dangjik.mode", "duty"); applyMode(); renderAll(); return openMe(); }
+  if (t.dataset.start) {
+    if (t.dataset.start === "fixed") { if (S.pendingName && !S.fixed.name) S.fixed.name = S.pendingName; return openFixed(); }
+    S.mode = "duty"; store.set("dangjik.mode", "duty"); applyMode(); syncSoon();
+    if (S.pendingName && people[S.pendingName]) { setMe(S.pendingName); return; }        // 당직표에 같은 이름이 있으면 바로 선택
+    renderAll(); return openMe(); }
+  if (t.id === "stSkip") { if (S.stExisting) { closeSheet(); return; } S.pendingName = ($("#stName") || {}).value?.trim() || ""; return openStart(); }
+  if (t.id === "stNew") { S.pendingName = $("#stName").value.trim(); SYNC = null; store.set("dangjik.sync", null); if (S.stExisting) { closeSheet(); return toast("이 기기는 동기화 없이 써요 · 설정에서 다른 이름으로 켤 수 있어요"); } return openStart(); }
+  if (t.id === "stRetry") { $("#stMsg").innerHTML = ""; const pin = $("#stPin"); pin.value = ""; pin.focus(); return; }
   if (t.dataset.wmode) return setMode(t.dataset.wmode);
   if (t.dataset.fpre !== undefined) { document.querySelectorAll("[data-fpre]").forEach(b => b.classList.toggle("on", b === t));
     if (t.dataset.fpre !== "c") { const [a, b] = FPRE[+t.dataset.fpre]; $("#fxS").value = a; $("#fxE").value = b; } else $("#fxS").focus(); return; }
@@ -2491,7 +2632,7 @@ document.addEventListener("click", (e) => {
 {
   let x0 = null, y0 = null, t0 = 0, dx = 0, axis = null;
   const cur = () => $("#tab-" + S.tab);
-  const skip = (el) => !$("#sheet").classList.contains("hidden") || el.closest(".mapov, #calGrid, .hscroll, .wchips, .fchips, .fdist, nav.tabs, input, textarea, select");
+  const skip = (el) => !$("#sheet").classList.contains("hidden") || el.closest(".mapov, .rov, #calGrid, .hscroll, .wchips, .fchips, .fdist, nav.tabs, input, textarea, select");
   document.addEventListener("touchstart", e => {
     if (e.touches.length !== 1 || skip(e.target)) { x0 = null; return; }
     x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; t0 = performance.now(); dx = 0; axis = null;
@@ -3008,7 +3149,8 @@ applyMode();
 loadCache();
 applyDisplay();
 renderAll();
-if (!store.get("dangjik.mode") && !store.get("dangjik.me") && store.get("dangjik.meLock") !== "1") setTimeout(openStart, 500);   // 처음 쓰는 사람
+if (!store.get("dangjik.mode") && !store.get("dangjik.me") && store.get("dangjik.meLock") !== "1") setTimeout(() => openSyncStart(false), 500);   // 처음 쓰는 사람
+else if (!syncOn() && !store.get("dangjik.syncAsked")) setTimeout(() => { if ($("#sheet").classList.contains("hidden")) { store.set("dangjik.syncAsked", "1"); openSyncStart(true); } }, 2500);   // 기존 사용자: 한 번만 권유
 try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch {}
 recoverEvents();
 if (WX) applyWeather();
