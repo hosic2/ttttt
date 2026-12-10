@@ -926,7 +926,7 @@ nav.tabs button{min-width:0}
 <script>
 {
 /* ================= 설정 ================= */
-const APP_VERSION = "v91";
+const APP_VERSION = "v92";
 const CFG = {
   SOURCE_URL: "https://dangjik.nextrade.co.kr/",
   AUTO_REFRESH_MIN: 5,   // 앱이 다시 보일 때 이 시간이 지났으면 재조회
@@ -1938,7 +1938,7 @@ function openMeetForm(id) {
   let st = { day: k0 ? t0 : days[1], kind: k0 || "점심", cap: 0 };
   const dayBtn = (ds) => { const d = parse(ds), wk = d.getDay(); return `<button data-mday="${ds}" class="${wk === 0 ? "sun" : wk === 6 ? "sat" : ""}">${ds === days[0] ? "오늘" : ds === days[1] ? "내일" : `${d.getMonth() + 1}/${d.getDate()} ${DOW[wk]}`}</button>`; };
   sheet(`<div class="grab"></div><h3>👥 같이 먹을 사람 모집</h3><p>${x === TBD ? `🤷 <b>가게 미정</b> · 모여서 정해요 <button class="link" data-mtnew="1">가게 고르기</button>` : `${EMO(x)} <b>${esc(x.name)}</b> · ${esc(x.cat)} · 걸어서 ${walkMin(x.dist)}분`}</p>
-    <label class="f"><span>💬 방 이름</span><input id="mtTitle" maxlength="30" placeholder="예: 금요일 초밥팟 (비우면 가게·끼니 이름)"></label>
+    <label class="f"><span>💬 방 이름</span><input id="mtTitle" maxlength="30" placeholder="비우면 날짜+끼니 (예: 12/19(토) 술)"></label>
     <p class="k-note" style="margin:4px 0 0">방 이름은 채팅방과 알림 제목으로 모두에게 보여요 · 나중엔 방장만 바꿀 수 있어요</p>
     <div class="sec">무엇</div><div class="seg mkseg">${Object.keys(MK).map(k => `<button data-mkind="${k}">${MK[k].e} ${k}</button>`).join("")}</div>
     <div class="sec">날짜 <span class="obs" id="mtDayTxt"></span></div><div class="mtdays">${days.map(dayBtn).join("")}</div>
@@ -1950,14 +1950,14 @@ function openMeetForm(id) {
     if (!kindOpen(st.day, st.kind)) { const nk = ["점심", "저녁", "술"].find(k => kindOpen(st.day, k)); if (nk) st.kind = nk; else st.day = days[1]; }
     document.querySelectorAll("[data-mkind]").forEach(b => { b.classList.toggle("on", b.dataset.mkind === st.kind); b.disabled = !kindOpen(st.day, b.dataset.mkind); });
     document.querySelectorAll("[data-mday]").forEach(b => { b.classList.toggle("on", b.dataset.mday === st.day); b.disabled = !kindOpen(b.dataset.mday, st.kind); });
-    $("#mtDate").value = days.includes(st.day) ? "" : st.day; $("#mtDayTxt").textContent = meetDayLbl(st.day);
+    $("#mtDate").value = days.includes(st.day) ? "" : st.day; $("#mtDayTxt").textContent = meetDayLbl(st.day); const ti = $("#mtTitle"); if (ti) ti.placeholder = `비우면 "${defRoom(st.day, st.kind)}"`;
     document.querySelectorAll("[data-mcap]").forEach(b => b.classList.toggle("on", +b.dataset.mcap === st.cap)); };
   $("#sheetBody").addEventListener("click", (e) => { const b = e.target.closest("[data-mday],[data-mkind],[data-mcap]"); if (!b || b.disabled) return;
     if (b.dataset.mday) st.day = b.dataset.mday; if (b.dataset.mkind) st.kind = b.dataset.mkind; if (b.dataset.mcap != null) st.cap = +b.dataset.mcap; sync(); });
   $("#mtDate").addEventListener("change", (e) => { const v = e.target.value; if (!v) return; if (!kindOpen(v, st.kind) && !["점심", "저녁", "술"].some(k => kindOpen(v, k))) return toast("오늘은 이미 지난 시간이에요"); st.day = v; sync(); });
   $("#mtGo").addEventListener("click", async (e) => { if (!kindOpen(st.day, st.kind)) return toast(`오늘 ${st.kind}은 이미 지났어요`); e.target.disabled = true;
     const r = await sx("nt_meet_put", { p_place_id: x.id, p_place_name: x.name, p_place_cat: x.cat, p_emo: x === TBD ? "🤷" : EMO(x), p_day: st.day, p_hm: st.kind, p_memo: $("#mtMemo").value.trim(), p_cap: st.cap });
-    e.target.disabled = false; if (!r) return; const tt = $("#mtTitle").value.trim(); if (tt) await sx("nt_meet_title", { p_id: r.id, p_title: tt }, true); closeSheet(); toast(`${meetDayLbl(st.day)} ${st.kind} · ${x.name} 모집을 올렸어요`); if (S.tab !== "food") setTab("food"); await loadMeets(true); });
+    e.target.disabled = false; if (!r) return; const tt = $("#mtTitle").value.trim() || defRoom(st.day, st.kind); await sx("nt_meet_title", { p_id: r.id, p_title: tt }, true); closeSheet(); toast(`${meetDayLbl(st.day)} ${st.kind} · ${x.name} 모집을 올렸어요`); if (S.tab !== "food") setTab("food"); await loadMeets(true); });
   sync(); }
 function meetToCal(m) { const tbd = m.place_id === "tbd", x = !tbd && placeById(m.place_id), pl = tbd ? undefined : x ? slimPlace(x) : { id: m.place_id, k: "food", name: m.place_name, cat: m.place_cat };
   const k = meetKind(m.hm), t = MK[m.hm] ? MK[k].cal(m.day) : { start: m.hm, end: fromMin(Math.min(1439, toMin(m.hm) + 60)) };
@@ -1965,7 +1965,8 @@ function meetToCal(m) { const tbd = m.place_id === "tbd", x = !tbd && placeById(
 
 
 /* 💬 모집별 채팅 (참여한 사람만) · 🔔 푸시 알림 */
-const roomName = (m) => m.title || `${m.place_id === "tbd" ? "같이 먹기" : m.place_name} ${MK[m.hm] ? m.hm : ""}`.trim();
+const defRoom = (ds, k) => { const d = parse(ds); return `${d.getMonth() + 1}/${d.getDate()}(${DOW[d.getDay()]}) ${k}`; };
+const roomName = (m) => m.title || defRoom(m.day, MK[m.hm] ? m.hm : meetKind(m.hm));
 const clearNoti = (tag) => { try { navigator.serviceWorker.ready.then(r => r.active && r.active.postMessage({ clearTag: tag })); } catch (e) {} };
 let CHATSEEN = store.json("dangjik.chatSeen", {});
 const chatUnread = (m) => m.last_chat && m.last_chat > (CHATSEEN[m.id] || 0) && syncOn() && m.joins.includes(SYNC.name);
