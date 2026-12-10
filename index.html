@@ -855,7 +855,7 @@ html,body{overscroll-behavior-y:none}
 <script>
 {
 /* ================= 설정 ================= */
-const APP_VERSION = "v70";
+const APP_VERSION = "v71";
 const CFG = {
   SOURCE_URL: "https://dangjik.nextrade.co.kr/",
   AUTO_REFRESH_MIN: 5,   // 앱이 다시 보일 때 이 시간이 지났으면 재조회
@@ -3548,6 +3548,12 @@ function applyDisplay() {
 /* ================= 시작 / 자동 갱신 ================= */
 addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); deferredInstall = e; });
 
+/* v71 iOS: 키보드·스크롤 후 화면 전체가 살짝 밀려 아래가 가려지는 현상 되돌리기 */
+const vvFix = () => { const ae = document.activeElement; if (ae && /INPUT|TEXTAREA|SELECT/.test(ae.tagName)) return;
+  const vv = window.visualViewport;
+  if (scrollY || document.documentElement.scrollTop || document.body.scrollTop || (vv && vv.offsetTop > 0)) { scrollTo(0, 0); document.documentElement.scrollTop = 0; document.body.scrollTop = 0; } };
+["scroll", "focusout", "pageshow", "orientationchange"].forEach(e => addEventListener(e, () => { vvFix(); setTimeout(vvFix, 300); }));
+if (window.visualViewport) { visualViewport.addEventListener("resize", () => setTimeout(vvFix, 100)); visualViewport.addEventListener("scroll", () => setTimeout(vvFix, 100)); }
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) return;
   renderAll();
