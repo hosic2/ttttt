@@ -370,7 +370,7 @@ button.drow.on{background:var(--card-2)}
   </section>
 
   <section id="tab-food" class="hidden">
-    <div class="fkseg seg"><button data-fkind="food" class="on">🍽 식사</button><button data-fkind="cafe">☕ 카페</button></div>
+    <div class="fkrow"><div class="fkseg seg"><button data-fkind="food" class="on">🍽 식사</button><button data-fkind="cafe">☕ 카페</button></div><button class="paybtn" id="payBtn">💸 계산</button></div>
     <div class="card">
       <div class="h"><b>내 조건</b><button class="link" id="fReset">초기화</button></div>
       <div class="fchips" id="foodCats"></div>
@@ -653,6 +653,25 @@ main,header.top,nav.tabs,.sheet,.toast{zoom:var(--z,1)}
 .m-and .hero .in{padding:16px 18px}
 </style>
 <style>
+/* v61 계산 · 동물 레이스 */
+.fkrow{display:flex;gap:8px;align-items:stretch;margin:0 0 12px}.fkrow .fkseg{flex:1;margin:0}
+.paybtn{padding:0 14px;border-radius:999px;background:var(--card);box-shadow:var(--shadow);font-weight:800;font-size:14px;white-space:nowrap}
+.cstep.big{display:inline-flex;padding:4px}.cstep.big button{width:38px;height:38px;font-size:20px}.cstep.big b{min-width:36px;font-size:18px}
+.payres{background:var(--brand-soft);border-radius:16px;padding:14px 16px;margin-bottom:6px}.pr-big{font-size:16px;font-weight:700}.pr-big b{font-size:28px;font-weight:900;color:var(--brand);letter-spacing:-.8px}
+.pnames{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}.pnadd{display:flex;gap:8px}.pnadd input{flex:1;padding:11px 12px;border-radius:12px;background:var(--card-2);border:0;font-size:15px;color:var(--ink)}.pnadd .btn{width:auto;margin:0;padding:11px 16px}
+.pratio{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:8px}.pratio label{display:flex;align-items:center;gap:4px;background:var(--card-2);border-radius:10px;padding:6px 8px;font-size:12.5px;font-weight:700}
+.pratio input{width:44px;border:0;background:var(--card);border-radius:6px;padding:4px;font-size:14px;text-align:right;color:var(--ink)}.pratio em{font-style:normal;color:var(--sub)}.pratio .k-note{grid-column:1/-1;margin:2px 0 0}
+.race .lanes{flex:1;display:flex;flex-direction:column;justify-content:center;gap:8px;padding:16px 12px calc(16px + var(--safe-b));overflow-y:auto}
+.lane{display:flex;align-items:center;gap:8px}.lane .ln{width:56px;font-size:13px;font-weight:800;color:#222;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:right}
+.lane .lt{flex:1;position:relative;height:44px;border-radius:12px;background:repeating-linear-gradient(90deg,#f3dde1 0 24px,#fbeef0 24px 48px);border-right:6px solid transparent;border-image:repeating-linear-gradient(#222 0 6px,#fff 6px 12px) 6}
+.lane .lr{width:34px;font-size:14px;font-weight:900;text-align:center;color:#e4002b}
+.ani{position:absolute;top:50%;transform:translateY(-50%);display:flex;align-items:center}.ani em{font-style:normal;font-size:30px;display:inline-block;transform:scaleX(-1);filter:drop-shadow(0 2px 2px rgba(0,0,0,.2))}
+.ani small{position:absolute;left:4px;top:-12px;font-size:15px}.ani.boost em{animation:hop .25s infinite alternate}.ani.fall em{transform:scaleX(-1) rotate(80deg)}
+@keyframes hop{from{transform:scaleX(-1) translateY(0)}to{transform:scaleX(-1) translateY(-5px)}}
+.race .rflash{top:18%;font-size:24px}
+.rlist{display:flex;flex-direction:column;gap:4px;margin:10px 0 4px;max-height:40vh;overflow-y:auto}
+.rlist div{display:flex;align-items:center;gap:8px;padding:7px 10px;border-radius:12px;background:#f6f6f6;font-size:14px;color:#222}.rlist div span{width:34px;font-weight:800;color:#888}.rlist em{font-style:normal;font-size:20px}.rlist b{flex:1;font-weight:800}.rlist i{font-style:normal;font-weight:800}
+.rlist div.pay{background:#ffe4e9}.rlist div.pay i{color:#e4002b}
 /* v59 카페 · 가게 추가 */
 .fkseg{display:flex;margin:0 0 12px;padding:4px}.fkseg button{flex:1;padding:10px;font-size:15px;font-weight:800}
 .apcats{display:flex;flex-wrap:wrap;gap:6px}.apcats button{padding:7px 11px;border-radius:999px;background:var(--card-2);font-size:13px;font-weight:700}.apcats button.on{background:var(--brand);color:#fff}
@@ -819,7 +838,7 @@ html,body{overscroll-behavior-y:none}
 <script>
 {
 /* ================= 설정 ================= */
-const APP_VERSION = "v60";
+const APP_VERSION = "v61";
 const CFG = {
   SOURCE_URL: "https://dangjik.nextrade.co.kr/",
   AUTO_REFRESH_MIN: 5,   // 앱이 다시 보일 때 이 시간이 지났으면 재조회
@@ -1548,6 +1567,99 @@ function openMap(list, focusId, title, back) {
   }).catch(() => { ov.querySelector(".mapc").innerHTML = `<div class="empty" style="padding:60px 0">지도를 불러오지 못했어요</div>`; });
 }
 
+/* ================= 💸 계산: 더치페이 / 동물 레이스 내기 ================= */
+const won = (n) => (Math.round(n) || 0).toLocaleString("ko-KR") + "원";
+const PAY = Object.assign({ names: [], rule: "last", ratio: {}, unit: 100 }, store.json("dangjik.pay", {}));
+const savePay = () => store.set("dangjik.pay", JSON.stringify({ names: PAY.names, rule: PAY.rule, ratio: PAY.ratio, unit: PAY.unit }));
+function defRatio(n) { const w = Array.from({ length: n }, (_, i) => i + 1), t = w.reduce((a, b) => a + b, 0); const r = w.map(x => Math.round(x / t * 100)); r[n - 1] += 100 - r.reduce((a, b) => a + b, 0); return r; }   // 등수 낮을수록 많이
+function getRatio(n) { const r = PAY.ratio[n]; return r && r.length === n ? r.slice() : defRatio(n); }
+function openPay(opt) {
+  opt = opt || {}; S.payMode = S.payMode || "dutch";
+  const render = () => {
+    const n = PAY.names.length, mode = S.payMode, amt = +(($("#payAmt") || {}).value || PAY.amt || 0);
+    sheet(`<div class="grab"></div><h3>💸 ${opt.place ? esc(opt.place.name) + " · " : ""}계산은?</h3>
+      <label class="f"><span>총 금액 (원)</span><input id="payAmt" type="number" inputmode="numeric" min="0" step="100" placeholder="예: 48000" value="${amt || ""}"></label>
+      <div class="seg kseg" style="margin-bottom:12px"><button data-pmode="dutch" class="${mode === "dutch" ? "on" : ""}">🧾 더치페이</button><button data-pmode="race" class="${mode === "race" ? "on" : ""}">🏁 동물 레이스 내기</button></div>
+      ${mode === "dutch" ? `
+        <div class="f"><span>인원</span><div class="cstep big"><button data-pn="-1">−</button><b id="payN">${S.payN || Math.max(2, n || 2)}</b><button data-pn="1">＋</button></div></div>
+        <div class="f"><span>단위</span><div class="seg">${[[10, "10원"], [100, "100원"], [1000, "1000원"]].map(([v, l]) => `<button data-punit="${v}" class="${PAY.unit === v ? "on" : ""}">${l} 올림</button>`).join("")}</div></div>
+        <div class="payres" id="payRes"></div>`
+      : `<div class="f"><span>참가자 (${n}명)</span>
+          <div class="pnames">${PAY.names.map((x, i) => `<span class="cchip">${esc(x)}<button data-pdel="${i}" aria-label="빼기">✕</button></span>`).join("")}</div>
+          <form id="pnForm" class="pnadd"><input id="pnIn" maxlength="10" placeholder="이름 넣고 추가" autocomplete="off"><button class="btn" type="submit">추가</button></form></div>
+        <div class="f"><span>누가 낼까</span><div class="seg kseg">${[["last", "꼴등 몰빵"], ["first", "1등 몰빵"], ["ratio", "등수별 비율"]].map(([k, l]) => `<button data-prule="${k}" class="${PAY.rule === k ? "on" : ""}">${l}</button>`).join("")}</div></div>
+        ${PAY.rule === "ratio" && n >= 2 ? `<div class="pratio">${getRatio(n).map((v, i) => `<label><span>${i + 1 === n ? "꼴등" : i + 1 + "등"}</span><input type="number" inputmode="numeric" min="0" max="100" data-pr="${i}" value="${v}"><em>%</em></label>`).join("")}<div class="k-note" id="prSum"></div></div>` : ""}
+        <button class="btn" id="raceGo" ${n < 2 ? "disabled" : ""}>${n < 2 ? "2명 이상 넣어 주세요" : `🏁 ${n}명 레이스 시작`}</button>`}
+      <button class="btn ghost" data-close>닫기</button>`);
+    const a = $("#payAmt"); a.addEventListener("input", () => { PAY.amt = +a.value || 0; calc(); });
+    const pf = $("#pnForm"); if (pf) pf.addEventListener("submit", (e) => { e.preventDefault(); const v = $("#pnIn").value.trim(); if (!v) return; if (PAY.names.length >= 12) return toast("12명까지예요");
+      if (PAY.names.includes(v)) return toast("이미 있는 이름이에요"); PAY.names.push(v); savePay(); render(); setTimeout(() => $("#pnIn") && $("#pnIn").focus(), 30); });
+    document.querySelectorAll("[data-pr]").forEach(inp => inp.addEventListener("input", () => { const r = [...document.querySelectorAll("[data-pr]")].map(x => +x.value || 0); PAY.ratio[r.length] = r; savePay(); calc(); }));
+    calc();
+  };
+  const calc = () => {
+    const amt = +(($("#payAmt") || {}).value || 0);
+    if (S.payMode === "dutch") { const n = S.payN || Math.max(2, PAY.names.length || 2), u = PAY.unit, per = Math.ceil(amt / n / u) * u, rest = per * n - amt;
+      $("#payRes").innerHTML = amt ? `<div class="pr-big">1인 <b>${won(per)}</b></div><div class="k-note" style="margin:4px 0 0">${n}명 × ${won(per)} = ${won(per * n)}${rest ? ` · ${won(rest)} 남아요 (총무 몫)` : ""}</div>` : `<div class="k-note" style="margin:0">금액을 넣으면 1인당 금액이 나와요</div>`; return; }
+    const ps = $("#prSum"); if (ps) { const t = [...document.querySelectorAll("[data-pr]")].reduce((a, x) => a + (+x.value || 0), 0); ps.textContent = t === 100 ? "합계 100% ✓" : `합계 ${t}% · 100%가 되게 맞춰 주세요`; ps.style.color = t === 100 ? "" : "#dc2626"; }
+  };
+  S.payRender = render; S.payOpt = opt; render();
+}
+/* 동물 레이스: 늦게 들어올수록 많이 내기 */
+const ANIMALS = ["🐎", "🐇", "🐢", "🐕", "🐈", "🐖", "🐄", "🐓", "🦆", "🐧", "🦔", "🐿️", "🦘", "🐘", "🦒", "🐊"];
+function startRace() {
+  const names = PAY.names.slice(), n = names.length, amt = +PAY.amt || 0, rule = PAY.rule, ratio = getRatio(n);
+  if (rule === "ratio" && ratio.reduce((a, b) => a + b, 0) !== 100) return toast("비율 합계를 100%로 맞춰 주세요");
+  closeSheet(); const ov = document.createElement("div"); ov.className = "rov race";
+  const an = ANIMALS.slice().sort(() => Math.random() - .5);
+  const rs = names.map((nm, i) => ({ nm, a: an[i % an.length], x: 0, v: .11, tv: .11, ev: 0, evt: "", fin: 0, el: null }));
+  ov.innerHTML = `<div class="rbar"><button class="mx" aria-label="닫기">✕</button><b>🏁 동물 레이스</b><span class="obs">${rule === "last" ? "꼴등이 다 내기" : rule === "first" ? "1등이 다 내기" : "등수별 비율"}${amt ? " · " + won(amt) : ""}</span></div>
+    <div class="rflash"></div><div class="rcount"></div>
+    <div class="lanes">${rs.map((r, i) => `<div class="lane"><span class="ln">${esc(r.nm)}</span><div class="lt"><i class="lf"></i><span class="ani" id="ani${i}"><em>${r.a}</em><small></small></span></div><b class="lr" id="lr${i}"></b></div>`).join("")}</div>
+    <div class="rres hidden"></div>`;
+  document.body.appendChild(ov); lockBody();
+  const flash = ov.querySelector(".rflash"), cnt = ov.querySelector(".rcount"), res = ov.querySelector(".rres");
+  rs.forEach((r, i) => r.el = ov.querySelector("#ani" + i));
+  const say = (t) => { flash.textContent = t; flash.classList.remove("on"); void flash.offsetWidth; flash.classList.add("on"); };
+  const order = []; let raf = 0, start = performance.now() + 2600, last = 0, lead = null, lastSay = 0, done = false;
+  const close = () => { cancelAnimationFrame(raf); ov.remove(); unlockBody(); };
+  ov.querySelector(".mx").addEventListener("click", close);
+  const share = (rank) => !amt ? 0 : rule === "last" ? (rank === n ? amt : 0) : rule === "first" ? (rank === 1 ? amt : 0) : Math.round(amt * ratio[rank - 1] / 100 / 10) * 10;
+  const finishUp = () => { done = true; const ord = order.concat(rs.filter(r => !r.fin));
+    let amts = ord.map((_, i) => share(i + 1)); if (amt && rule === "ratio") amts[n - 1] += amt - amts.reduce((a, b) => a + b, 0);       // 10원 단위 차이는 꼴등이
+    res.classList.remove("hidden");
+    const payer = rule === "last" ? ord[n - 1] : rule === "first" ? ord[0] : null;
+    res.innerHTML = `<div class="rw-k">${payer ? "오늘 계산은" : "등수별 계산"}</div>${payer ? `<div class="rw-n">${payer.a} ${esc(payer.nm)}${amt ? ` · ${won(amt)}` : ""}</div>` : ""}
+      <div class="rlist">${ord.map((r, i) => `<div class="${r === payer || (!payer && amts[i]) ? "pay" : ""}"><span>${i + 1 === n ? "꼴등" : i + 1 + "등"}</span><em>${r.a}</em><b>${esc(r.nm)}</b><i>${amt ? won(amts[i]) : ""}</i></div>`).join("")}</div>
+      <div class="mc-a"><button class="btn" data-ragain="1">🏁 다시 하기</button><button class="btn ghost" data-rclose="1">닫기</button></div>`;
+    res.querySelector("[data-ragain]").addEventListener("click", () => { close(); setTimeout(startRace, 80); });
+    res.querySelector("[data-rclose]").addEventListener("click", close); };
+  const loop = (now) => { if (!ov.isConnected) return;
+    const left = Math.ceil((start - now) / 800); cnt.textContent = now < start ? (left > 0 ? left : "") : now < start + 600 ? "출발!" : ""; cnt.classList.toggle("on", now < start + 600);
+    if (now >= start && !done) {
+      const run = rs.filter(r => !r.fin), maxX = Math.max(...run.map(r => r.x), 0);
+      for (const r of run) {
+        if (now > r.ev) { r.evt = ""; r.ev = now + 400 + Math.random() * 1000;
+          r.tv = .04 + Math.random() * .15;                                                      // 속도는 완전 무작위 (따라잡기 보정 없음)
+          const k = Math.random();
+          if (k < .07 && r.x > 10) { r.evt = "💫"; r.tv = 0; r.ev = now + 900; if (now - lastSay > 1200) { say(`${r.a} ${r.nm} 넘어짐!`); lastSay = now; } }
+          else if (k < .15) { r.evt = "🔥"; r.tv = .3; r.ev = now + 700; if (now - lastSay > 1200) { say(`${r.a} ${r.nm} 부스터!`); lastSay = now; } }
+          else if (k < .19 && r.x > 30) { r.evt = "💤"; r.tv = .02; r.ev = now + 800; } }
+        r.v += (r.tv - r.v) * .12; r.x = Math.min(100, r.x + r.v);
+        if (r.x >= 100) { r.fin = order.length + 1; order.push(r); const i = rs.indexOf(r); ov.querySelector("#lr" + i).textContent = r.fin === 1 ? "🥇" : r.fin === 2 ? "🥈" : r.fin === 3 ? "🥉" : r.fin + "등"; if (r.fin === 1) say(`${r.a} ${r.nm} 1등!`); }
+      }
+      const ld = rs.filter(r => !r.fin).sort((a, b) => b.x - a.x)[0];
+      if (ld && !order.length && lead && ld !== lead && ld.x > 25 && now - lastSay > 1500) { say(`선두 교체! ${ld.a} ${ld.nm}`); lastSay = now; }
+      if (ld) lead = ld;
+      const remain = rs.filter(r => !r.fin);
+      if (remain.length === 1 && n > 1 && !done) { const r = remain[0]; r.fin = n; order.push(r); ov.querySelector("#lr" + rs.indexOf(r)).textContent = "꼴등"; say(`${r.a} ${r.nm} 꼴등…`); setTimeout(finishUp, 900); done = true; }
+      if (!remain.length && !done) { finishUp(); }
+    }
+    rs.forEach(r => { r.el.style.left = `calc(${r.x}% - ${r.x * .34}px)`; r.el.querySelector("small").textContent = r.evt; r.el.classList.toggle("boost", r.evt === "🔥"); r.el.classList.toggle("fall", r.evt === "💫"); });
+    raf = requestAnimationFrame(loop); };
+  raf = requestAnimationFrame(loop);
+}
+
 /* ================= 🎯 후보 담기 + 마블 룰렛 ================= */
 let CANDS = store.json("dangjik.cands", []), CANDN = store.json("dangjik.candn", {});
 const saveCands = () => { store.set("dangjik.cands", JSON.stringify(CANDS)); store.set("dangjik.candn", JSON.stringify(CANDN)); renderCandBar(); };
@@ -1673,9 +1785,10 @@ function openRoulette(ids) {
     res.classList.remove("hidden");
     res.innerHTML = `<div class="rw-k">${last ? "끝까지 남은 곳 당첨!" : "오늘은 여기!"}</div><div class="rw-n">${EMO(w)} ${esc(w.name)}</div><div class="rw-s">${esc(w.cat)} · 걸어서 약 ${walkMin(w.dist || 0)}분</div>
       <div class="mc-a"><button class="btn" data-rwev="1">📅 일정에 넣기</button><button class="btn ghost" data-rwmap="1">🧭 길 안내</button></div>
-      <div class="mc-a"><button class="btn ghost" data-rwagain="1">🎱 새 맵으로 다시</button></div>`;
+      <div class="mc-a"><button class="btn ghost" data-rwpay="1">💸 계산은 누가?</button><button class="btn ghost" data-rwagain="1">🎱 새 맵으로 다시</button></div>`;
     res.querySelector("[data-rwev]").addEventListener("click", () => { close(); const m = new Date().getHours() < 15 ? "lunch" : "dinner"; setTimeout(() => placeEvent(w.id, m), 80); });
     res.querySelector("[data-rwmap]").addEventListener("click", () => { close(); setTimeout(() => openMap([w], w.id, w.name), 80); });
+    res.querySelector("[data-rwpay]").addEventListener("click", () => { close(); setTimeout(() => openPay({ place: w }), 80); });
     res.querySelector("[data-rwagain]").addEventListener("click", () => { close(); setTimeout(() => openRoulette(xs.map(x => x.id)), 80); }); };
   const loop = (now) => { if (!ov.isConnected) return;
     if (now >= start) {                                                     // 결승 직전 접전이면 슬로모션
@@ -1855,7 +1968,7 @@ function renderMeal() {
   if (planned) { const x = planned.place, wx = wxHour(ds, planned.start), bad = badWx(ds, planned.start);
     card.innerHTML = `<div class="h"><b>오늘 ${MEAL_L[meal]}</b><span class="obs">${planned.start}${planned.end ? "–" + planned.end : ""}</span></div>
       ${placeRow({ ...x, dist: x.dist ?? 0 }, "", true)}${bad.length || wx ? `<div class="mtip">${wx ? `${T(wx.temp)} ${esc(wxT(wx))}` : ""}${bad.length ? ` · ${bad.join("·")} — ${bad.includes("미세먼지") ? "마스크" : "우산"} 챙기세요` : ""}</div>` : ""}
-      <div class="mact"><button class="btn" data-mapev="${planned.id}">🧭 길 안내</button><button class="btn ghost" data-editev="${planned.id}">일정 수정</button></div>`;
+      <div class="mact"><button class="btn" data-mapev="${planned.id}">🧭 길 안내</button><button class="btn ghost" data-editev="${planned.id}">일정 수정</button><button class="btn ghost" data-payev="${planned.id}">💸</button></div>`;
     return; }
   card.innerHTML = `<div class="h"><b>${meal === "lunch" ? "오늘 점심 뭐 먹지?" : "저녁 뭐 먹지?"}</b><span class="obs">${condTxt()}</span></div>${picksBlock(ds, meal, true)}`;
 }
@@ -2714,6 +2827,14 @@ document.addEventListener("click", (e) => {
   if (t.dataset.mapev) { e.stopPropagation(); const ev = EV.find(z => z.id === t.dataset.mapev); if (ev && ev.place) openMap([ev.place], ev.place.id, ev.title); return; }
   if (t.dataset.mapone) { const id = t.dataset.mapone, x = placeById(id); if (x) openMap([x], id, x.name, () => openPlace(id)); return; }
   if (t.id === "foodMapBtn") { const l = (S.foodList || []).slice(0, 150); return openMap(l, null, `주변 음식점 · ${condTxt()}`); }
+  if (t.id === "payBtn") return openPay();
+  if (t.dataset.payev) { const ev = EV.find(z => z.id === t.dataset.payev); return openPay({ place: ev && ev.place }); }
+  if (t.dataset.pmode) { S.payMode = t.dataset.pmode; return S.payRender(); }
+  if (t.dataset.pn) { S.payN = Math.max(2, Math.min(30, (S.payN || Math.max(2, PAY.names.length || 2)) + +t.dataset.pn)); return S.payRender(); }
+  if (t.dataset.punit) { PAY.unit = +t.dataset.punit; savePay(); return S.payRender(); }
+  if (t.dataset.pdel !== undefined) { PAY.names.splice(+t.dataset.pdel, 1); savePay(); return S.payRender(); }
+  if (t.dataset.prule) { PAY.rule = t.dataset.prule; savePay(); return S.payRender(); }
+  if (t.id === "raceGo") return startRace();
   if (t.dataset.cart) { e.stopPropagation(); const added = toggleCand(t.dataset.cart); if (added) { const f = $("#cartFab"); f.classList.remove("bump"); void f.offsetWidth; f.classList.add("bump"); } return; }
   if (t.id === "cartOpen") return openCart();
   if (t.dataset.cand) { const added = toggleCand(t.dataset.cand); toast(added ? `후보에 담았어요 · ${CANDS.length}곳` : "후보에서 뺐어요"); return openPlace(t.dataset.cand); }
