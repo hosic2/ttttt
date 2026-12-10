@@ -855,7 +855,7 @@ html,body{overscroll-behavior-y:none}
 <script>
 {
 /* ================= 설정 ================= */
-const APP_VERSION = "v72";
+const APP_VERSION = "v73";
 const CFG = {
   SOURCE_URL: "https://dangjik.nextrade.co.kr/",
   AUTO_REFRESH_MIN: 5,   // 앱이 다시 보일 때 이 시간이 지났으면 재조회
@@ -3549,11 +3549,13 @@ function applyDisplay() {
 addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); deferredInstall = e; });
 
 /* v72 iOS 홈화면 앱: 화면 높이가 실제보다 짧게 잡혀 아래가 빈칸으로 남는 버그 → 문서 높이를 실제 화면 높이로 */
-const IOSH = () => navigator.standalone === true && innerWidth < innerHeight && screen.height > innerHeight ? screen.height : 0;
+const IOSH = () => navigator.standalone === true && innerWidth < innerHeight ? Math.max(screen.height, innerHeight) : 0;
 const fitH = () => { const ae = document.activeElement; if (ae && /INPUT|TEXTAREA|SELECT/.test(ae.tagName)) return;
   const h = IOSH(), v = h ? h + "px" : ""; [document.documentElement, document.body].forEach(el => { if (el.style.height !== v) el.style.height = v; }); };
 ["resize", "orientationchange", "pageshow", "focusout"].forEach(e => addEventListener(e, () => { fitH(); setTimeout(fitH, 300); }));
 document.addEventListener("visibilitychange", () => { if (!document.hidden) { fitH(); setTimeout(fitH, 400); } });
+["touchend", "click"].forEach(e => addEventListener(e, () => setTimeout(() => { fitH(); vvFix(); }, 350), { passive: true }));
+setInterval(() => { if (!document.hidden) { fitH(); vvFix(); } }, 1500);
 fitH(); setTimeout(fitH, 500);
 /* v71 iOS: 키보드·스크롤 후 화면 전체가 살짝 밀려 아래가 가려지는 현상 되돌리기 */
 const vvFix = () => { const ae = document.activeElement; if (ae && /INPUT|TEXTAREA|SELECT/.test(ae.tagName)) return;
