@@ -626,6 +626,15 @@ main,header.top,nav.tabs,.sheet,.toast{zoom:var(--z,1)}
 .m-and .hero .in{padding:16px 18px}
 </style>
 <style>
+/* v44 미세먼지 · 퇴근 효과 */
+.cmts{display:flex;flex-wrap:wrap;gap:4px}
+.cmt.dust{background:#b08a3e!important;color:#fff!important}.cmt.dust.g3{background:#7a4b12!important}
+.aq{font-weight:800}.aq.g0{color:#1f8ef1}.aq.g1{color:#10a35a}.aq.g2{color:#d97706}.aq.g3{color:#dc2626}
+.partypop{position:fixed;left:50%;top:42%;z-index:60;pointer-events:none;display:flex;flex-direction:column;align-items:center;gap:6px;transform:translate(-50%,-50%);animation:ppop 2.8s cubic-bezier(.2,.9,.25,1.2) forwards}
+.partypop img{width:120px;height:120px;filter:drop-shadow(0 14px 28px rgba(228,0,43,.35));animation:pbob .5s ease-in-out 4 alternate}
+.partypop b{font-size:30px;font-weight:900;color:var(--brand);letter-spacing:-1px;text-shadow:0 2px 0 #fff,0 0 18px rgba(255,255,255,.9)}
+@keyframes ppop{0%{opacity:0;transform:translate(-50%,-50%) scale(.3)}14%{opacity:1;transform:translate(-50%,-50%) scale(1.08)}22%{transform:translate(-50%,-50%) scale(1)}82%{opacity:1}100%{opacity:0;transform:translate(-50%,-62%) scale(.95)}}
+@keyframes pbob{from{transform:rotate(-8deg)}to{transform:rotate(8deg) translateY(-6px)}}
 /* v39 고정 근무 */
 html,body{overscroll-behavior-y:none}
 #tab-home{min-height:calc(100dvh - var(--hh,70px) - 150px)}
@@ -671,7 +680,7 @@ html,body{overscroll-behavior-y:none}
 <script>
 {
 /* ================= 설정 ================= */
-const APP_VERSION = "v43";
+const APP_VERSION = "v44";
 const CFG = {
   SOURCE_URL: "https://dangjik.nextrade.co.kr/",
   DEFAULT_ME: "김주호",
@@ -863,6 +872,21 @@ async function refresh(manual) {
 }
 
 /* ================= 날씨: 기상청(/api/weather, 네이버 날씨와 같은 동네예보) 우선 + Open-Meteo 보완 ================= */
+/* 미세먼지 (Open-Meteo 대기질) · 등급은 환경부 기준 */
+async function fetchAir() {
+  const u = `https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${CFG.LAT}&longitude=${CFG.LON}&current=pm10,pm2_5&hourly=pm10,pm2_5&timezone=Asia%2FSeoul&forecast_days=5`;
+  const r = await fetch(u, { cache: "no-store" }); if (!r.ok) throw new Error("air " + r.status); const j = await r.json();
+  const hourly = {}; (j.hourly && j.hourly.time || []).forEach((t, i) => hourly[t.slice(0, 13)] = { pm10: j.hourly.pm10[i], pm25: j.hourly.pm2_5[i] });
+  return { cur: { pm10: j.current && j.current.pm10, pm25: j.current && j.current.pm2_5 }, hourly };
+}
+const AQG = ["좋음", "보통", "나쁨", "매우나쁨"];
+function aqGrade(a) {
+  if (!a || (a.pm25 == null && a.pm10 == null)) return -1;
+  const g25 = a.pm25 == null ? 0 : a.pm25 <= 15 ? 0 : a.pm25 <= 35 ? 1 : a.pm25 <= 75 ? 2 : 3;
+  const g10 = a.pm10 == null ? 0 : a.pm10 <= 30 ? 0 : a.pm10 <= 80 ? 1 : a.pm10 <= 150 ? 2 : 3;
+  return Math.max(g25, g10);
+}
+const airHour = (ds, hm) => WX && WX.air && WX.air.hourly && WX.air.hourly[`${ds}T${hm.slice(0, 2)}`];
 async function fetchOpenMeteo() {
   const u = `https://api.open-meteo.com/v1/forecast?latitude=${CFG.LAT}&longitude=${CFG.LON}` +
     `&current=temperature_2m,apparent_temperature,weather_code,is_day,wind_speed_10m,wind_gusts_10m,relative_humidity_2m,precipitation,rain,showers,snowfall,cloud_cover,visibility` +
@@ -882,14 +906,15 @@ async function fetchKMA() {
 }
 async function loadWeather(force) {
   if (!force && WX && Date.now() - WX.at < 4 * 60000) { applyWeather(); return; }
-  const [k, o] = await Promise.allSettled([fetchKMA(), fetchOpenMeteo()]);
+  const [k, o, aq] = await Promise.allSettled([fetchKMA(), fetchOpenMeteo(), fetchAir()]);
+  const air = aq.status === "fulfilled" ? aq.value : (WX && WX.air) || null;
   const kma = k.status === "fulfilled" ? k.value : null, om = o.status === "fulfilled" ? o.value : null;
   if (kma || om) {
     // 기상청 값이 있는 날짜/시각은 기상청, 나머지(3일 이후 등)는 Open-Meteo로 채움
     WX = { at: Date.now(), source: kma ? "기상청" : "Open-Meteo",
       cur: kma ? { ...(om ? om.cur : {}), ...kma.cur } : om.cur,
       daily: Object.fromEntries(Object.entries({ ...(om ? om.daily : {}), ...(kma ? kma.daily : {}) }).map(([d, v]) => [d, { ...(om && om.daily[d] || {}), ...v }])),
-      hourly: { ...(om ? om.hourly : {}), ...(kma ? kma.hourly : {}) } };
+      hourly: { ...(om ? om.hourly : {}), ...(kma ? kma.hourly : {}) }, air };
     store.set("dangjik.wx", JSON.stringify(WX));
   }
   applyWeather();
@@ -1245,7 +1270,8 @@ function renderCommute() {
     if (!h) return `<div class="cm ${past ? "past" : ""}"><span class="cmk">${k} ${hm}</span><div class="cmv"><b>-</b></div><span class="cms">예보 범위 밖</span></div>`;
     const kk = wmo(h.code).k, hr = +hm.slice(0, 2), isDay = hr >= 7 && hr < 18 ? 1 : 0, pop = h.pop || 0;
     const tip = kk === "snow" ? "눈 · 미끄럼 주의" : pop >= 50 ? `우산 챙기기 · ${pop}%` : h.temp <= -5 ? "한파 · 단단히" : h.temp <= 0 ? "영하 · 따뜻하게" : h.temp >= 30 ? "더위 조심" : pop >= 30 ? `비 소식 ${pop}%` : "걷기 좋아요";
-    return `<div class="cm ${past ? "past" : ""} ${pop >= 50 || kk === "snow" ? "warn" : ""}"><span class="cmk">${k} ${hm}${past ? " · 지남" : ""}</span><div class="cmv">${wxIcon(kk, isDay)}<b>${T(h.temp)}</b><span class="cms">${esc(wxT(h))}</span></div><span class="cmt">${tip}</span></div>`; };
+    const ag = aqGrade(airHour(ds, hm)), dust = ag >= 2 ? `<span class="cmt dust g${ag}">${ag === 3 ? "미세먼지 매우나쁨" : "미세먼지 나쁨"}</span>` : "";
+    return `<div class="cm ${past ? "past" : ""} ${pop >= 50 || kk === "snow" ? "warn" : ""}"><span class="cmk">${k} ${hm}${past ? " · 지남" : ""}</span><div class="cmv">${wxIcon(kk, isDay)}<b>${T(h.temp)}</b><span class="cms">${esc(wxT(h))}</span></div><div class="cmts">${dust && tip === "걷기 좋아요" ? "" : `<span class="cmt">${tip}</span>`}${dust}</div></div>`; };
   card.classList.remove("hidden");
   card.className = "card" + (w.duty ? " cm-" + w.duty : "");
   card.innerHTML = `<div class="h"><b>${lbl} 출퇴근길${w.duty ? ` <span class="pill ${w.duty}">${w.duty === "dawn" ? "아침 당번" : "야간 당번"}</span>` : ""}</b><button class="link" data-tab="wx">날씨</button></div><div class="cmrow">${cell("출근", w.start)}${cell("퇴근", w.end)}</div>`;
@@ -1349,7 +1375,7 @@ function renderWeather() {
   const oldHs = $("#hscroll"), keep = oldHs ? oldHs.scrollLeft : null;
   card.innerHTML = `<div class="h"><b>${CFG.PLACE} 날씨</b><span class="obs">${obs ? obs + " 관측 · " : ""}${ago <= 0 ? "방금" : ago + "분 전"} 갱신</span></div>
     <div class="wnow">${wxIcon(w.k, c.is_day)}<div><div class="wt">${T(c.temperature_2m)}<span>${esc(wxT(c))}</span></div>
-      <div class="wd">체감 ${T(c.apparent_temperature)}${c.relative_humidity_2m != null ? ` · 습도 ${c.relative_humidity_2m}%` : ""} · 바람 ${((c.wind_speed_10m || 0) / 3.6).toFixed(1)}m/s${c.precipitation ? ` · 강수 ${c.precipitation}mm` : ""}</div></div></div>
+      <div class="wd">체감 ${T(c.apparent_temperature)}${c.relative_humidity_2m != null ? ` · 습도 ${c.relative_humidity_2m}%` : ""} · 바람 ${((c.wind_speed_10m || 0) / 3.6).toFixed(1)}m/s${c.precipitation ? ` · 강수 ${c.precipitation}mm` : ""}${(() => { const a = WX.air && WX.air.cur, g = aqGrade(a); return g < 0 ? "" : ` · 미세먼지 <b class="aq g${g}">${AQG[g]}</b>`; })()}</div></div></div>
     <div class="sec2" id="wxTitle"></div>
     <div class="wchips" id="wxChips">${chips}</div><div class="hscroll" id="hscroll">${chart || '<div class="empty">시간별 예보가 없어요</div>'}</div>
     <div class="sec2">7일 · 누르면 그날 시간별로 이동</div>${daily}`;
@@ -1799,8 +1825,9 @@ function openMe() {
     <div class="dline"><span>전체화면</span><div class="seg dseg">${[["on","켬"],["off","끔"]].map(([k,l]) => `<button data-afs="${k}" class="${(store.get("dangjik.afs") || "off") === k ? "on" : ""}">${l}</button>`).join("")}</div></div>
     <p class="k-note" style="margin-top:6px">자동은 안드로이드 폰을 알아서 감지해요. 안드로이드는 상단바를 앱 색에 맞춰 칠해요. 전체화면을 켜면 화면을 한 번 터치했을 때 상단바가 숨겨져요. 화면이 빽빽하거나 잘리면 크기를 바꿔 보세요.</p>
     <div class="sec">날씨 효과</div>
-    <div class="fxgrid">${[["auto","실제 날씨"],["sun","맑음"],["night","밤"],["cloud","구름"],["fog","안개"],["rain","비"],["snow","눈"],["storm","뇌우"],["wind","강풍"],["heat","폭염"],["cold","한파"],["off","끄기"]].map(([k,l]) => `<button data-fx="${k}" class="${S.fx === k ? "on" : ""}">${l}</button>`).join("")}</div>
-    <p class="k-note" style="margin-top:8px">실제 날씨에선 구름·안개·비·눈·천둥·바람이 실제 값에 따라 섞여서 나와요. 해와 달은 실제 일출·일몰 시각에 맞춰 움직여요. 체감온도가 27° 넘으면 아지랑이가 피고, 3° 아래로 내려가면 화면 가장자리에 성에가 껴요.</p>
+    <div class="fxgrid">${[["auto","실제 날씨"],["sun","맑음"],["night","밤"],["cloud","구름"],["fog","안개"],["rain","비"],["snow","눈"],["storm","뇌우"],["wind","강풍"],["heat","폭염"],["cold","한파"],["dust","미세먼지"],["spring","벚꽃"],["autumn","단풍"],["xmas","연말"],["off","끄기"]].map(([k,l]) => `<button data-fx="${k}" class="${S.fx === k ? "on" : ""}">${l}</button>`).join("")}</div>
+    <p class="k-note" style="margin-top:8px">실제 날씨에선 구름·안개·비·눈·천둥·바람이 실제 값에 따라 섞여서 나와요. 해와 달은 실제 일출·일몰 시각에 맞춰 움직여요. 체감온도가 27° 넘으면 아지랑이가 피고, 3° 아래로 내려가면 화면 가장자리에 성에가 껴요. 미세먼지가 나쁘면 하늘이 뿌옇게 되고, 봄엔 벚꽃·가을엔 단풍·연말엔 반짝이·여름밤엔 반딧불이 더해져요.</p>
+    <button class="btn ghost" id="partyBtn">퇴근 효과 미리보기</button>
     <div class="sec">내 일정 백업 · ${EV.length}개</div>
     <div class="tip" style="margin-bottom:10px">일정은 이 폰 안에만 저장돼요. <b>홈 화면 아이콘을 지우면 일정도 같이 지워지니</b>, 지우기 전에 백업해 두세요. 백업 내용을 메모 앱 등에 붙여 두면 나중에 그대로 복원돼요.</div>
     <div class="f2"><button class="btn ghost" id="bkCopy" style="margin:0">백업 복사</button><button class="btn ghost" id="bkFile" style="margin:0">파일로 저장</button></div>
@@ -1895,6 +1922,7 @@ document.addEventListener("click", (e) => {
     case "tmrToggle": { const t1 = today(); t1.setDate(t1.getDate() + 1); const ds = ymd(t1);
       try { const f = sessionStorage.getItem("dangjik.tmrFold") === ds; f ? sessionStorage.removeItem("dangjik.tmrFold") : sessionStorage.setItem("dangjik.tmrFold", ds); } catch {}
       return renderTomorrow(); }
+    case "partyBtn": closeSheet(); return setTimeout(celebrate, 350);
     case "meUnlock": store.set("dangjik.meLock", null); toast("고정을 해제했어요"); return openMe();
     case "refreshBtn": return refresh(true);
     case "refreshBtn2": closeSheet(); return refresh(true);
@@ -1972,7 +2000,15 @@ const FX = (() => {
   darkQ.addEventListener?.("change", () => { skyAt = 0; });
   let W = 0, H = 0, dpr = 1, raf = 0, last = 0, running = false;
   let skyC = null, skyAt = 0;
-  let cfg = { sun: 0, night: 0, cloud: 0, fog: 0, rain: 0, snow: 0, storm: false, wind: 0, rainPow: 1, snowPow: 1, heat: 0, cold: 0 };
+  let cfg = { sun: 0, night: 0, cloud: 0, fog: 0, rain: 0, snow: 0, storm: false, wind: 0, rainPow: 1, snowPow: 1, heat: 0, cold: 0, dust: 0, season: "" };
+  let dusts = [], petals = [], sparks = [], flies = [], confetti = [];
+  const PC = ["#e4002b", "#ff8fa3", "#ffd166", "#6ee7b7", "#93c5fd", "#c4b5fd", "#ffffff"];
+  const seasonOf = (d) => { const md = (d.getMonth() + 1) * 100 + d.getDate();
+    return md >= 325 && md <= 420 ? "spring" : md >= 1015 && md <= 1120 ? "autumn" : (md >= 1201 || md <= 103) ? "xmas" : md >= 701 && md <= 831 ? "summer" : ""; };
+  const mapleS = ["#e4572e", "#f29e2e", "#c0392b"].map(col => { const c = document.createElement("canvas"); c.width = c.height = 40; const g = c.getContext("2d");
+    g.translate(20, 20); g.fillStyle = col; g.beginPath();
+    for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 7 : 17; g.lineTo(Math.cos(a) * r, Math.sin(a) * r); }
+    g.closePath(); g.fill(); g.strokeStyle = "rgba(0,0,0,.25)"; g.lineWidth = 1; g.beginPath(); g.moveTo(0, 4); g.lineTo(0, 18); g.stroke(); return c; });
   let rain = [], snow = [], splash = [], clouds = [], streaks = [], leaves = [], stars = [], fogs = [], bolts = [], heatW = [], motes = [], ice = [], frostC = null;
   let nextBolt = 0, shake = 0, rot = 0;
   const rnd = (a, b) => a + Math.random() * (b - a);
@@ -1999,15 +2035,16 @@ const FX = (() => {
 
   /* 실제 날씨 → 효과 조합 */
   function target() {
-    const z = { sun: 0, night: 0, cloud: 0, fog: 0, rain: 0, snow: 0, storm: false, wind: 0, rainPow: 1, snowPow: 1, heat: 0, cold: 0 };
+    const z = { sun: 0, night: 0, cloud: 0, fog: 0, rain: 0, snow: 0, storm: false, wind: 0, rainPow: 1, snowPow: 1, heat: 0, cold: 0, dust: 0, season: "" };
     const cel = celestial(), day = cel.kind === "sun";
     const P = {
       sun: { sun: 1, cloud: .1 }, cloud: { cloud: .9, wind: .2 }, fog: { fog: .9, cloud: .5 }, rain: { rain: 1.1, cloud: .8, wind: .25, rainPow: 1.1 },
       snow: { snow: 1.2, cloud: .6, wind: .15, snowPow: 1.1 }, storm: { rain: 1.8, cloud: 1, storm: true, wind: .85, rainPow: 1.5 }, wind: { wind: 1, cloud: .35, sun: .6 },
       night: { night: 1, cloud: .1 }, heat: { sun: 1, heat: 1, cloud: .05 }, cold: { cold: 1, sun: .45, cloud: .15 },
+      dust: { dust: 1, sun: .5, cloud: .3 }, spring: { sun: .9, season: "spring", cloud: .1 }, autumn: { sun: .7, cloud: .25, wind: .15, season: "autumn" }, xmas: { night: 1, snow: .6, snowPow: .9, season: "xmas" },
     }[S.fx];
     if (S.fx === "off") return z;
-    if (P) return { ...z, ...(day || S.fx === "night" ? {} : {}), ...P, sun: S.fx === "night" ? 0 : (P.sun ?? (day && (P.cloud || 0) < .5 ? .5 : 0)), night: S.fx === "night" ? 1 : (P.night ?? 0) };
+    if (P) return { ...z, ...(day || S.fx === "night" ? {} : {}), ...P, sun: (S.fx === "night" || S.fx === "xmas") ? 0 : (P.sun ?? (day && (P.cloud || 0) < .5 ? .5 : 0)), night: (S.fx === "night" || S.fx === "xmas") ? 1 : (P.night ?? 0) };
     if (!WX || !WX.cur) return z;
     const c = WX.cur, code = c.weather_code ?? 0, k = wmo(code).k;
     const cover = c.cloud_cover != null ? c.cloud_cover / 100 : ({ clear: .05, partly: .4, cloud: .9, fog: .7, drizzle: .85, rain: .9, snow: .85, storm: 1 }[k] || 0);
@@ -2027,6 +2064,8 @@ const FX = (() => {
     z.wind = Math.min(1, Math.max(0, (wind - 12) / 28));      // 12km/h 이하는 무풍, 40km/h↑ 최대
     // 체감온도: 27°↑ 아지랑이(35°에서 최대), 3°↓ 성에(-10°에서 최대)
     const tf = c.apparent_temperature ?? c.temperature_2m;
+    const ag = aqGrade(WX.air && WX.air.cur); z.dust = ag >= 3 ? 1 : ag === 2 ? .7 : 0;
+    z.season = seasonOf(new Date()); if (z.season === "summer" && day) z.season = "";      // 반딧불은 여름밤에만
     if (tf != null) { z.heat = +Math.max(0, Math.min(1, (tf - 27) / 8)).toFixed(2); z.cold = +Math.max(0, Math.min(1, (3 - tf) / 13)).toFixed(2); }
     return z;
   }
@@ -2045,7 +2084,13 @@ const FX = (() => {
     motes = Array.from({ length: Math.round(cfg.heat * 24) }, () => spawnMote(true));
     ice = Array.from({ length: Math.round(cfg.cold * 30) }, () => spawnIce());
     frostC = cfg.cold > 0 && W ? makeFrost() : null;
+    dusts = Array.from({ length: Math.round(cfg.dust * 70) }, () => spawnDust(true));
+    petals = Array.from({ length: cfg.season === "spring" ? 32 : cfg.season === "autumn" ? 16 : 0 }, () => spawnPetal(true));
+    sparks = Array.from({ length: cfg.season === "xmas" ? 34 : 0 }, () => ({ x: rnd(0, W), y: rnd(0, VH() * .8), ph: rnd(0, 6.28), sp: rnd(.02, .05), r: rnd(1.6, 3.6), c: Math.random() < .65 ? "255,206,110" : "255,255,255" }));
+    flies = Array.from({ length: cfg.season === "summer" ? 18 : 0 }, () => ({ x: rnd(0, W), y: rnd(VH() * .35, VH()), vx: rnd(-.4, .4), vy: rnd(-.3, .3), ph: rnd(0, 6.28) }));
   }
+  function spawnDust(init) { return { x: init ? rnd(0, W) : -10, y: rnd(0, VH()), r: rnd(.8, 2.4), sp: rnd(.15, .5), ph: rnd(0, 6.28), a: rnd(.25, .6) }; }
+  function spawnPetal(init) { return { x: init ? rnd(-W * .2, W) : rnd(-W * .3, W * .9), y: init ? rnd(-VH(), VH()) : rnd(-60, -10), s: rnd(6, 10), sp: rnd(.6, 1.3), ph: rnd(0, 6.28), r: rnd(0, 6.28), vr: rnd(-.05, .05), sw: rnd(.6, 1.4), m: Math.random() * 3 | 0 }; }
   const VH = () => innerHeight;
   function spawnHeat(init) { const vh = VH(); return { y: init ? rnd(vh * .5, vh) : vh + rnd(0, 40), sp: rnd(.3, .7), ph: rnd(0, 6.28), k: rnd(.012, .03), amp: rnd(3, 7), a: rnd(.1, .2) * (.5 + cfg.heat * .6), w: rnd(1, 2.2) }; }
   function spawnMote(init) { const vh = VH(); return { x: rnd(0, W), y: init ? rnd(vh * .3, vh) : vh + rnd(0, 30), r: rnd(1, 2.6), sp: rnd(.25, .7), ph: rnd(0, 6.28), a: rnd(.25, .6) }; }
@@ -2095,13 +2140,14 @@ const FX = (() => {
   function drawBack(dt, now) {
     if (now - skyAt > 30000 || !skyC) {
       const grey = Math.min(1, cfg.cloud * .55 + Math.min(1, cfg.rain + cfg.snow) * .35 + cfg.fog * .5);
-      const base = S.fx === "night" ? new Date(new Date().setHours(23, 0, 0, 0)) : (S.fx === "sun" || S.fx === "wind") ? new Date(new Date().setHours(12, 0, 0, 0)) : new Date();
+      const base = (S.fx === "night" || S.fx === "xmas") ? new Date(new Date().setHours(23, 0, 0, 0)) : (S.fx === "sun" || S.fx === "wind") ? new Date(new Date().setHours(12, 0, 0, 0)) : new Date();
       skyC = skyColors(base, S.fx === "off" ? 0 : grey, isDark()); skyAt = now;
       document.querySelectorAll('meta[name="theme-color"]').forEach(m => m.setAttribute("content", skyC[0]));   // 상태바도 하늘색
     }
     const sg = B.createLinearGradient(0, 0, 0, H); sg.addColorStop(0, skyC[0]); sg.addColorStop(.55, skyC[1]); sg.addColorStop(1, skyC[2]);
     B.fillStyle = sg; B.fillRect(0, 0, W, H);
     if (cfg.heat) { const g = B.createLinearGradient(0, H * .3, 0, H); g.addColorStop(0, "rgba(255,150,60,0)"); g.addColorStop(1, `rgba(255,115,40,${.24 * cfg.heat})`); B.fillStyle = g; B.fillRect(0, 0, W, H); }
+    if (cfg.dust) { const g = B.createLinearGradient(0, 0, 0, H); g.addColorStop(0, `rgba(205,175,110,${.46 * cfg.dust})`); g.addColorStop(1, `rgba(190,165,120,${.3 * cfg.dust})`); B.fillStyle = g; B.fillRect(0, 0, W, H); }
     if (cfg.cold) { const g = B.createLinearGradient(0, 0, 0, H); g.addColorStop(0, `rgba(150,200,255,${.2 * cfg.cold})`); g.addColorStop(1, `rgba(205,232,255,${.12 * cfg.cold})`); B.fillStyle = g; B.fillRect(0, 0, W, H); }
     if (now - celAt > 10000 || !celC) { celC = S.fx === "sun" || S.fx === "wind" ? { kind: "sun", f: .3 } : S.fx === "night" ? { kind: "moon", f: .45, phase: moonPhase() } : celestial(); celAt = now; }
     const dk = isDark(), cel = celC;
@@ -2216,6 +2262,34 @@ const FX = (() => {
         F.strokeStyle = `rgba(${ic},${a})`; F.lineWidth = 1; const r = q.r * (.6 + a * .5);
         F.beginPath(); F.moveTo(q.x - r, q.y); F.lineTo(q.x + r, q.y); F.moveTo(q.x, q.y - r); F.lineTo(q.x, q.y + r);
         F.moveTo(q.x - r * .5, q.y - r * .5); F.lineTo(q.x + r * .5, q.y + r * .5); F.moveTo(q.x + r * .5, q.y - r * .5); F.lineTo(q.x - r * .5, q.y + r * .5); F.stroke(); } }
+    // 미세먼지 입자
+    for (const d of dusts) { d.x += (d.sp + cfg.wind * 2) * dt; d.ph += .02 * dt; d.y += Math.sin(d.ph) * .2 * dt; if (d.x > W + 10) Object.assign(d, spawnDust(false));
+      F.fillStyle = `rgba(${dk ? "200,175,130" : "150,120,70"},${d.a * .7})`; F.beginPath(); F.arc(d.x, d.y, d.r, 0, 6.28); F.fill(); }
+    // 계절: 벚꽃잎 / 단풍잎
+    for (const p of petals) {
+      p.ph += .03 * dt * p.sw; p.y += p.sp * dt; p.x += (Math.sin(p.ph) * .9 + .35 + cfg.wind * 3) * dt; p.r += p.vr * dt;
+      if (p.y > VH() + 20 || p.x > W + 30) Object.assign(p, spawnPetal(false));
+      F.save(); F.translate(p.x, p.y); F.rotate(p.r + Math.sin(p.ph) * .6); F.scale(1, .35 + Math.abs(Math.cos(p.ph * .8)) * .65);
+      if (cfg.season === "autumn") { const sz = p.s * 2.4; F.globalAlpha = .9; F.drawImage(mapleS[p.m], -sz / 2, -sz / 2, sz, sz); }
+      else { F.globalAlpha = .92; F.fillStyle = ["#ffc4d6", "#ffb0c8", "#ffd9e4"][p.m]; F.beginPath(); F.moveTo(0, -p.s);
+        F.bezierCurveTo(p.s * .9, -p.s * .7, p.s * .8, p.s * .6, 0, p.s); F.bezierCurveTo(-p.s * .8, p.s * .6, -p.s * .9, -p.s * .7, 0, -p.s); F.fill();
+        F.fillStyle = "rgba(255,255,255,.55)"; F.beginPath(); F.ellipse(0, -p.s * .2, p.s * .18, p.s * .5, 0, 0, 6.28); F.fill(); }
+      F.restore(); }
+    F.globalAlpha = 1;
+    // 연말 반짝이
+    for (const q of sparks) { q.ph += q.sp * dt; const a = Math.max(0, Math.sin(q.ph)); if (a < .05) continue; const r = q.r * (.5 + a * .8);
+      const g = F.createRadialGradient(q.x, q.y, 0, q.x, q.y, r * 3); g.addColorStop(0, `rgba(${q.c},${a * .55})`); g.addColorStop(1, `rgba(${q.c},0)`); F.fillStyle = g; F.beginPath(); F.arc(q.x, q.y, r * 3, 0, 6.28); F.fill();
+      F.strokeStyle = `rgba(${q.c},${a})`; F.lineWidth = 1.2; F.beginPath(); F.moveTo(q.x - r * 1.6, q.y); F.lineTo(q.x + r * 1.6, q.y); F.moveTo(q.x, q.y - r * 1.6); F.lineTo(q.x, q.y + r * 1.6); F.stroke(); }
+    // 여름밤 반딧불
+    for (const f of flies) { f.ph += .04 * dt; f.vx += rnd(-.04, .04); f.vy += rnd(-.04, .04); f.vx = Math.max(-.6, Math.min(.6, f.vx)); f.vy = Math.max(-.5, Math.min(.5, f.vy));
+      f.x = (f.x + f.vx * dt + W) % W; f.y = Math.max(VH() * .25, Math.min(VH(), f.y + f.vy * dt)); const a = .35 + Math.max(0, Math.sin(f.ph)) * .65;
+      const g = F.createRadialGradient(f.x, f.y, 0, f.x, f.y, 9); g.addColorStop(0, `rgba(230,255,140,${a})`); g.addColorStop(1, "rgba(180,255,80,0)"); F.fillStyle = g; F.beginPath(); F.arc(f.x, f.y, 9, 0, 6.28); F.fill(); }
+    // 퇴근 꽃가루
+    for (let i = confetti.length - 1; i >= 0; i--) { const c = confetti[i];
+      c.vy += .26 * dt; c.vx *= Math.pow(.985, dt); c.vy = Math.min(c.vy, 5 + c.h * .3); c.x += (c.vx + Math.sin(c.r * 2) * .6) * dt; c.y += c.vy * dt; c.r += c.vr * dt;
+      if (c.y > VH() + 30) { confetti.splice(i, 1); continue; }
+      F.save(); F.translate(c.x, c.y); F.rotate(c.r); F.scale(Math.cos(c.r * 1.7), 1); F.fillStyle = c.c;
+      if (c.round) { F.beginPath(); F.arc(0, 0, c.h * .6, 0, 6.28); F.fill(); } else F.fillRect(-c.w / 2, -c.h / 2, c.w, c.h); F.restore(); }
     // 번개
     if (cfg.storm && now > nextBolt) strike(now);
     for (let i = bolts.length - 1; i >= 0; i--) {
@@ -2241,10 +2315,35 @@ const FX = (() => {
     update._k = key; cfg = n; build(); celAt = 0; skyAt = 0;
     if (!running) { running = true; last = performance.now(); nextBolt = last + rnd(2500, 6000); raf = requestAnimationFrame(loop); }
   }
+  function party() {
+    const vh = VH();
+    for (let i = 0; i < 170; i++) { const side = i % 3, fromL = side === 0, mid = side === 2;
+      confetti.push({ x: mid ? W / 2 + rnd(-30, 30) : fromL ? -8 : W + 8, y: mid ? vh + 10 : vh * rnd(.5, .8),
+        vx: mid ? rnd(-5, 5) : (fromL ? 1 : -1) * rnd(4, 11), vy: mid ? rnd(-19, -12) : rnd(-14, -6), r: rnd(0, 6.28), vr: rnd(-.25, .25),
+        w: rnd(7, 11), h: rnd(4, 7), c: PC[i % PC.length], round: Math.random() < .2 }); }
+  }
   resize(true);
-  return { update };
+  return { update, party };
 })();
 
+/* 퇴근 순간: 꽃가루 + 마스코트 (그날 한 번, 퇴근 후 30분 안에 앱을 보고 있을 때) */
+function celebrate() {
+  FX.party();
+  const el = document.createElement("div"); el.className = "partypop";
+  el.innerHTML = `<img src="icons/logo.svg" alt=""><b>퇴근!</b>`;
+  document.body.appendChild(el); setTimeout(() => el.remove(), 2800);
+  try { navigator.vibrate && navigator.vibrate([30, 40, 30]); } catch (e) {}
+}
+let partyT = 0;
+function checkParty() {
+  clearTimeout(partyT);
+  if (!meName() || !DUTY.days.length || S.fx === "off") return;
+  const t = today(), w = workOn(t); if (!w) return;
+  const end = wEnd(t, w), now = new Date(), key = ymd(t);
+  if (store.get("dangjik.party") === key) return;
+  if (now >= end) { if (now - end < 30 * 60000 && !document.hidden) { store.set("dangjik.party", key); celebrate(); } return; }
+  if (end - now < 10 * 60000) partyT = setTimeout(checkParty, end - now + 300);   // 퇴근 10분 전부터는 정확한 순간에 맞춰 대기
+}
 /* 화면 모드/크기: 안드로이드는 조금 촘촘하게, 크기는 전체 배율 */
 function applyDisplay() {
   const m = store.get("dangjik.dmode") || "auto", sz = store.get("dangjik.dsize") || "m";
@@ -2281,7 +2380,9 @@ document.addEventListener("visibilitychange", () => {
 addEventListener("online", () => refresh(false));
 setInterval(() => { if (!document.hidden) refresh(false); }, CFG.INTERVAL_MIN * 60000);
 setInterval(() => { if (!document.hidden) loadWeather(true); }, 5 * 60000);   // 날씨 실시간(5분)
-setInterval(() => { if (!document.hidden) { renderWeather(); renderTomorrow(); renderHero(); renderProg(); } }, 60000);          // "n분 전" 표시 갱신
+setInterval(() => { if (!document.hidden) { renderWeather(); renderTomorrow(); renderHero(); renderProg(); renderWeekStrip(); renderCommute(); checkParty(); } }, 60000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) setTimeout(checkParty, 800); });
+setTimeout(checkParty, 1500);          // "n분 전" 표시 갱신
 /* 새 버전 자동 적용: 열 때·다시 볼 때 업데이트 확인 → 새 버전이 활성화되면 한 번 새로고침 */
 if ("serviceWorker" in navigator && location.protocol === "https:") {
   const hadController = !!navigator.serviceWorker.controller; let reloaded = false;
