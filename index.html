@@ -862,7 +862,7 @@ html,body{overscroll-behavior-y:none}
 <script>
 {
 /* ================= 설정 ================= */
-const APP_VERSION = "v64";
+const APP_VERSION = "v65";
 const CFG = {
   SOURCE_URL: "https://dangjik.nextrade.co.kr/",
   AUTO_REFRESH_MIN: 5,   // 앱이 다시 보일 때 이 시간이 지났으면 재조회
@@ -2065,6 +2065,7 @@ function picksBlock(ds, meal, forHome) {
 function renderMeal() {
   const card = $("#mealCard"); if (!card) return;
   const hide = () => card.classList.add("hidden");
+  return hide();   // v65: 메뉴 추천은 홈에 안 띄우고 메뉴 탭에서만
   if (!meName() || !DUTY.days.length) return hide();
   const now = new Date(), m = now.getHours() * 60 + now.getMinutes(), t0 = today(), ds = ymd(t0), w = workOn(t0);
   const meal = m >= toMin("10:30") && m < toMin("13:00") ? "lunch" : m >= toMin("17:00") && m < toMin("19:00") ? "dinner" : null;
