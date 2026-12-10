@@ -863,15 +863,16 @@ html,body{height:calc(100% + var(--ext,0px))}
 /* v68 iOS 홈화면 앱: 바닥 기준이 틀어지므로 화면 맨 위에서 실제 화면 높이(--sh)만큼 재서 배치 */
 html.iosfix{--safe-b:var(--sbx,34px)}
 html.iosfix #scroller,html.iosfix .mapov,html.iosfix .rov,html.iosfix .sheet-bg{top:0;bottom:auto;height:var(--sh)}
-html.iosfix nav.tabs{bottom:auto;top:calc(var(--sh) - var(--navh,64px) - 12px - var(--safe-b))}
-html.iosfix .bscrim{bottom:auto;top:calc(var(--sh) - var(--safe-b) - 96px);height:calc(var(--safe-b) + 96px)}
-html.iosfix .cartfab{bottom:auto;top:calc(var(--sh) - var(--safe-b) - 90px - 46px)}
-html.iosfix .toast{bottom:auto;top:calc(var(--sh) - var(--safe-b) - 96px - 42px)}
+html.iosfix nav.tabs{bottom:auto;top:calc(var(--sh) + var(--adj,0px) - var(--navh,64px) - 12px - var(--safe-b))}
+html.iosfix .bscrim{bottom:auto;top:calc(var(--sh) + var(--adj,0px) - var(--safe-b) - 96px);height:calc(var(--safe-b) + 96px)}
+html.iosfix .cartfab{bottom:auto;top:calc(var(--sh) + var(--adj,0px) - var(--safe-b) - 90px - 46px)}
+html.iosfix .toast{bottom:auto;top:calc(var(--sh) + var(--adj,0px) - var(--safe-b) - 96px - 42px)}
 </style>
 <script>
 {
 /* ================= 설정 ================= */
-const APP_VERSION = "v68";
+const APP_VERSION = "v69";
+const NAVADJ = () => { const v = store.get("dangjik.navadj"); return v == null ? 70 : +v; };
 let GAPI = "";
 const CFG = {
   SOURCE_URL: "https://dangjik.nextrade.co.kr/",
@@ -2820,6 +2821,7 @@ function openMe() {
     <div class="dline"><span>모드</span><div class="seg dseg">${[["auto","자동"],["ios","아이폰"],["android","안드로이드"]].map(([k,l]) => `<button data-dmode="${k}" class="${(store.get("dangjik.dmode") || "auto") === k ? "on" : ""}">${l}</button>`).join("")}</div></div>
     <div class="dline"><span>크기</span><div class="seg dseg">${[["s","작게"],["m","보통"],["l","크게"]].map(([k,l]) => `<button data-dsize="${k}" class="${(store.get("dangjik.dsize") || "m") === k ? "on" : ""}">${l}</button>`).join("")}</div></div>
     <div class="dline"><span>전체화면</span><div class="seg dseg">${[["on","켬"],["off","끔"]].map(([k,l]) => `<button data-afs="${k}" class="${(store.get("dangjik.afs") || "off") === k ? "on" : ""}">${l}</button>`).join("")}</div></div>
+    ${navigator.standalone === true ? `<div class="dline"><span>메뉴바 위치</span><div class="seg dseg"><button data-navadj="-10">▲ 올리기</button><button data-navadj="10">▼ 내리기</button><button data-navadj="0">기본</button></div></div>` : ""}
     <p class="k-note" style="margin-top:6px">자동은 안드로이드 폰을 알아서 감지해요. 안드로이드는 상단바를 앱 색에 맞춰 칠해요. 전체화면을 켜면 화면을 한 번 터치했을 때 상단바가 숨겨져요. 화면이 빽빽하거나 잘리면 크기를 바꿔 보세요.</p>
     <div class="sec">날씨 효과</div>
     <div class="fxgrid">${[["auto","실제 날씨"],["sun","맑음"],["night","밤"],["cloud","구름"],["fog","안개"],["rain","비"],["snow","눈"],["storm","뇌우"],["wind","강풍"],["heat","폭염"],["cold","한파"],["dust","미세먼지"],["spring","벚꽃"],["autumn","단풍"],["xmas","크리스마스"],["newyear","새해"],["winter","겨울"],["off","끄기"]].map(([k,l]) => `<button data-fx="${k}" class="${S.fx === k ? "on" : ""}">${l}</button>`).join("")}</div>
@@ -3011,6 +3013,7 @@ document.addEventListener("click", (e) => {
   if (t.dataset.dmode) { store.set("dangjik.dmode", t.dataset.dmode); applyDisplay(); document.querySelectorAll("[data-dmode]").forEach(b => b.classList.toggle("on", b === t)); return; }
   if (t.dataset.afs) { store.set("dangjik.afs", t.dataset.afs); document.querySelectorAll("[data-afs]").forEach(b => b.classList.toggle("on", b === t));
     if (t.dataset.afs === "off" && (document.fullscreenElement || document.webkitFullscreenElement)) try { (document.exitFullscreen || document.webkitExitFullscreen).call(document)?.catch?.(() => {}); } catch (e) {} return; }
+  if (t.dataset.navadj != null) { const d = +t.dataset.navadj; store.set("dangjik.navadj", String(d ? NAVADJ() + d : 70)); fixGap(); return toast(`메뉴바 위치 ${NAVADJ() - 70 >= 0 ? "+" : ""}${NAVADJ() - 70}`); }
   if (t.dataset.dsize) { store.set("dangjik.dsize", t.dataset.dsize); applyDisplay(); document.querySelectorAll("[data-dsize]").forEach(b => b.classList.toggle("on", b === t)); return; }
   if (t.dataset.fx) { S.fx = t.dataset.fx; store.set("dangjik.fx", S.fx); syncSoon(); document.querySelectorAll("[data-fx]").forEach(b => b.classList.toggle("on", b === t)); FX.update(); return renderHero(); }
   if (t.dataset.date) { S.sel = t.dataset.date; const d = parse(S.sel); if (d.getMonth() !== S.cal.m) S.cal = { y: d.getFullYear(), m: d.getMonth() }; return renderCal(); }
@@ -3574,6 +3577,7 @@ const fixGap = () => {
   if (on) {
     const sh = Math.max(screen.height, innerHeight);
     R.style.setProperty("--sh", sh + "px"); R.style.setProperty("--ext", Math.min(120, sh - innerHeight) + "px");
+    R.style.setProperty("--adj", NAVADJ() + "px");
     R.style.setProperty("--sbx", screen.height >= 812 ? "30px" : "8px");
     const n = $("nav.tabs"); if (n) R.style.setProperty("--navh", Math.round(n.getBoundingClientRect().height) + "px");
   } else R.style.setProperty("--ext", "0px");
