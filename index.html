@@ -962,7 +962,7 @@ nav.tabs button{min-width:0}
 <script>
 {
 /* ================= 설정 ================= */
-const APP_VERSION = "1.2.5";
+const APP_VERSION = "1.2.6";
 const CFG = {
   SOURCE_URL: "https://dangjik.nextrade.co.kr/",
   AUTO_REFRESH_MIN: 5,   // 앱이 다시 보일 때 이 시간이 지났으면 재조회
@@ -2131,7 +2131,7 @@ async function loadGroups() {
 let gevT = 0;
 function publishGev(soon) { clearTimeout(gevT); gevT = setTimeout(async () => {
   if (!syncOn() || !myDept()) return; const lim = new Date(today()); lim.setDate(lim.getDate() - 7); const ls = ymd(lim);
-  const xs = EV.filter(e => !e.private && !e.shareId && ((e.endDate || e.date) >= ls || e.repeat)).slice(0, 300)
+  const xs = EV.filter(e => e.orgShare && !e.shareId && ((e.endDate || e.date) >= ls || e.repeat)).slice(0, 300)
     .map(e => ({ id: e.id, kind: e.kind, title: e.title, date: e.date, endDate: e.endDate || "", allDay: !!e.allDay, start: e.start || "", end: e.end || "", color: e.color, repeat: e.repeat || "",
       workStart: e.workStart || "", workEnd: e.workEnd || "", meetId: e.meetId || null, ...(e.place ? { place: { id: e.place.id, name: e.place.name, cat: e.place.cat, k: e.place.k } } : {}) }));
   const h = JSON.stringify(xs); if (h === store.get("dangjik.gevSent")) return;
@@ -2153,7 +2153,7 @@ function openTeams() {
   if (!syncOn()) return sheet(`<div class="grab"></div><h3>👥 모임</h3><p>동기화를 켜면 모임을 만들고, 같은 모임 사람들의 일정을 내 캘린더에서 같이 볼 수 있어요.</p><button class="btn" data-opensync="1">동기화 켜기</button><button class="btn ghost" data-close>닫기</button>`);
   const d = myDept();
   sheet(`<div class="grab"></div><h3>👥 모임</h3><p>직접 만들고 소속원 누구나 초대할 수 있어요. 일정을 만들 때 <b>어디에 → 👥 모임</b>을 고르면 그 모임 사람 모두의 캘린더에 같이 보여요.</p>
-    <div class="tipbox" style="font-size:13px;margin-bottom:10px">🏢 <b>조직</b>은 따로 만들 필요 없어요 · ${d ? `당직표 소속 <b>${esc(d)}</b> 사람들과 서로의 <b>당번·일정</b>이 자동으로 공유돼요 (${orgNames().size}명) · 🔒 나만 보기 일정은 빼고` : "당직표에 이름이 있는 분만 소속 조직과 자동으로 공유돼요"}</div>
+    <div class="tipbox" style="font-size:13px;margin-bottom:10px">🏢 <b>조직</b>은 따로 만들 필요 없어요 · ${d ? `당직표 소속 <b>${esc(d)}</b> 사람들과 <b>당번</b>은 자동으로 보이고, <b>일정</b>은 만들 때 🏢 공유를 켠 것만 보여요 (${orgNames().size}명)` : "당직표에 이름이 있는 분만 소속 조직과 자동으로 공유돼요"}</div>
     <div id="grpList">${GROUPS.length ? GROUPS.map(g => `<div class="grp"><div class="grp-h"><b>${esc(g.name)}</b><small>${(g.members || []).length}명</small><span style="flex:1"></span><button class="link" data-ginv="${g.id}">＋ 초대</button><button class="link" data-gren="${g.id}">이름</button><button class="link danger" data-gleave="${g.id}">나가기</button></div>
       <div class="avs" style="margin:6px 0 2px">${(g.members || []).slice(0, 12).map(n => avatarHTML(n, 26)).join("")}</div><small class="grp-n">${esc((g.members || []).join(", "))}</small></div>`).join("") : `<div class="empty" style="padding:6px 0">아직 없어요 · 팀이나 친한 사람끼리 만들어 보세요</div>`}</div>
     <button class="btn" data-gnew="1" style="margin-top:10px">＋ 모임 만들기</button><button class="btn ghost" data-close>닫기</button>`); }
@@ -2262,7 +2262,7 @@ function drawRoomBoard() {
 function drawRoomCal() {
   const R = ROOM, gid = roomGid(R.room), up = roomUpcoming(R.rm, 45); let prev = "";
   $("#rmPane").innerHTML = `<div class="rm-scroll">${gid ? `<button class="btn" data-rmadd="${gid}">＋ 모임 일정 추가</button>` : ""}
-    <p class="k-note" style="margin:8px 2px">${gid ? "여기 올린 일정은 모임 사람 모두의 캘린더(👥 모임)에도 보여요" : "우리 조직 사람들의 일정과 당번이에요 · 캘린더(🏢)에서도 보여요"}</p>
+    <p class="k-note" style="margin:8px 2px">${gid ? "여기 올린 일정은 모임 사람 모두의 캘린더(👥 모임)에도 보여요" : "우리 조직 당번과, 각자 🏢 공유를 켠 일정이에요 · 캘린더(🏢)에서도 보여요"}</p>
     ${up.length ? [...new Set(up.map(x => x.ds))].map(ds => { const xs = up.filter(x => x.ds === ds), du = xs.filter(x => x.duty), evs = xs.filter(x => x.e);
       return `<div class="mon" style="margin-top:10px">${fmtMD(ds)}${ds === ymd(today()) ? " · 오늘" : ""}</div>`
         + (du.length ? `<div class="rm-duty">${du.map(x => `<span class="${x.duty}">${x.duty === "dawn" ? "☀️" : "🌙"} ${esc(x.name)}${x.name === S.me ? " (나)" : ""}</span>`).join("")}</div>` : "")
@@ -2272,7 +2272,7 @@ function drawRoomMem() {
   const R = ROOM, gid = roomGid(R.room), me = SYNC.name, g = GROUPS.find(x => x.id === gid);
   $("#rmPane").innerHTML = `<div class="rm-scroll"><div class="rm-mem">${(R.rm.members || []).map(n => `<div class="rm-m">${avatarHTML(n, 40)}<span>${esc(n)}${n === me ? " (나)" : ""}</span></div>`).join("")}</div>
     ${gid ? `<button class="btn" data-ginv="${gid}" style="margin-top:12px">＋ 사람 초대</button><div class="quick" style="margin-top:8px"><button class="btn ghost" data-gren="${gid}">이름 바꾸기</button><button class="btn danger" data-gleave="${gid}">모임 나가기</button></div>`
-      : `<p class="k-note" style="margin-top:12px">당직표 소속이 <b>${esc(R.rm.title)}</b>인 사람 중 이 앱에 로그인한 사람이 자동으로 들어와요. 따로 초대하거나 나갈 필요 없어요.</p>`}</div>`; }
+      : `<p class="k-note" style="margin-top:12px">당직표 소속이 <b>${esc(R.rm.title)}</b>인 사람 중 이 앱에 로그인한 사람이 자동으로 들어와요. 당번은 모두 보이고, 일정은 각자 🏢 공유를 켠 것만 보여요.</p>`}</div>`; }
 function afterGroups() { renderTeam(); if ($("#grpList")) openTeams(); }
 document.addEventListener("click", async (e) => {
   const t = e.target.closest("[data-room],[data-rmtab],[data-rmadd],[data-rpgo],[data-rpcancel],[data-rpedit],[data-rpdel],[data-rcgo],[data-rcdel]"); if (!t) return;
@@ -2479,7 +2479,7 @@ function askPush() {
 const TOUR = [
   ["🗓", "캘린더는 4겹이에요", "캘린더 위 칩으로 켜고 끌 수 있어요<br><b>🙋 개인</b> 내 일정·식사 약속 · <b>🌙 당직</b> 당번<br><b>👥 모임</b> 모임 공동 일정 · <b>🏢 조직</b> 같은 실 사람들 일정"],
   ["🍽", "같이 먹기", "점심·저녁·술 모집을 올리면 참여한 사람끼리<br><b>채팅 · 가게 투표 · 정산(N빵/룰렛/레이스)</b>까지 돼요"],
-  ["👥", "모임 탭", "모임·우리 조직마다 <b>채팅 · 게시판 · 일정</b>이 있어요<br>모임 일정은 캘린더에도 같이 보이고, 조직은 당직표 소속대로 자동이에요"]];
+  ["👥", "모임 탭", "모임·우리 조직마다 <b>채팅 · 게시판 · 일정</b>이 있어요<br>모임 일정은 캘린더에도 같이 보여요<br>내 일정은 기본이 <b>나만 보기</b> · 조직에 보이려면 🏢 공유를 켜요"]];
 function askTour() {
   if (!syncOn() || store.get("dangjik.tour")) return false;
   if (!$("#sheet").classList.contains("hidden") || document.querySelector(".rov,.ppick,.mapov")) return false;
@@ -3293,7 +3293,7 @@ function renderMyEvents() {
   }
   card.classList.remove("hidden");
   card.innerHTML = `<div class="h"><b>내 일정</b><button class="link" data-tab="cal">캘린더</button></div>` + groups.map(g =>
-    `<div class="mon" style="margin-top:4px">${g.l}</div>` + g.evs.map(e => `<button class="ev-row ${e.groupId ? "gm" : ""}" data-editev="${e.id}" data-evdate="${g.d}" style="--c:${e.color}"><span class="bar"></span><span><span class="t">${e.place ? "🍽 " : ""}${esc(e.title)}${e.groupId ? ` <em class="tmn">👥 ${esc(e.groupName)}</em>` : ""}</span>${evPlace(e)}<br><span class="s">${isLeave(e) ? leaveDesc(e) : isExtra(e) ? `추가 근무 · ${e.start}–${e.end}${e.end <= e.start ? "(+1)" : ""}` : e.allDay ? "종일" : `${e.start} – ${e.end || ""}`}${e.repeat ? " · " + REPEAT[e.repeat] : ""}${e.memo ? " · " + esc(e.memo) : ""}</span></span></button>`).join("")).join("") + orgLine;
+    `<div class="mon" style="margin-top:4px">${g.l}</div>` + g.evs.map(e => `<button class="ev-row ${e.groupId ? "gm" : ""}" data-editev="${e.id}" data-evdate="${g.d}" style="--c:${e.color}"><span class="bar"></span><span><span class="t">${e.place ? "🍽 " : ""}${esc(e.title)}${e.groupId ? ` <em class="tmn">👥 ${esc(e.groupName)}</em>` : e.orgShare && !e.teamOf ? ` <em class="tmn">🏢 공유</em>` : ""}</span>${evPlace(e)}<br><span class="s">${isLeave(e) ? leaveDesc(e) : isExtra(e) ? `추가 근무 · ${e.start}–${e.end}${e.end <= e.start ? "(+1)" : ""}` : e.allDay ? "종일" : `${e.start} – ${e.end || ""}`}${e.repeat ? " · " + REPEAT[e.repeat] : ""}${e.memo ? " · " + esc(e.memo) : ""}</span></span></button>`).join("")).join("") + orgLine;
 }
 function renderUpcoming() {
   const card = $("#upCard"); if (!card) return;
@@ -3495,7 +3495,7 @@ function renderSel() {
   const mineHere = r && S.me && !FIXED() ? ["dawn", "night"].filter(s2 => r[s2] && r[s2].name === S.me) : [];
   card.innerHTML = `<div class="selh"><div class="d"><b>${fmtMD(ds)}</b><span>${hol ? esc(hol) + " · " : ""}${wd ? `${esc(wxT(wd))} ${T(wd.min)} / ${T(wd.max)}${wd.pop != null ? ` · 강수 ${wd.pop}%` : ""}` : "날씨 예보 범위 밖"}</span></div></div>
     ${!LAYERS().duty ? "" : allM ? (r ? `<div class="tiles">${tile(r,"dawn")}${tile(r,"night")}</div>` : "") : mineHere.map(s2 => `<div class="tiles" style="grid-template-columns:1fr">${tile(r, s2)}</div>`).join("")}
-    ${evs.map(e => `<button class="ev-row ${e.teamOf ? "tm" : e.groupId ? "gm" : ""}" data-editev="${e.id}" style="--c:${e.color}"><span class="bar"></span><span><span class="t">${e.teamOf ? `<em class="tmn">${esc(e.teamOf)}</em> - ` : ""}${e.place ? "🍽 " : ""}${esc(e.title)}${e.groupId ? ` <em class="tmn">👥 ${esc(e.groupName)}</em>` : ""}</span>${evPlace(e)}<br><span class="s">${isLeave(e) ? leaveDesc(e) : isExtra(e) ? `추가 근무 · ${e.start}–${e.end}${e.end <= e.start ? "(+1)" : ""}` : e.allDay ? "종일" : `${e.start} – ${e.end || ""}`}${e.repeat ? " · " + REPEAT[e.repeat] : ""}${e.memo ? " · " + esc(e.memo) : ""}</span></span></button>`).join("")}
+    ${evs.map(e => `<button class="ev-row ${e.teamOf ? "tm" : e.groupId ? "gm" : ""}" data-editev="${e.id}" style="--c:${e.color}"><span class="bar"></span><span><span class="t">${e.teamOf ? `<em class="tmn">${esc(e.teamOf)}</em> - ` : ""}${e.place ? "🍽 " : ""}${esc(e.title)}${e.groupId ? ` <em class="tmn">👥 ${esc(e.groupName)}</em>` : e.orgShare && !e.teamOf ? ` <em class="tmn">🏢 공유</em>` : ""}</span>${evPlace(e)}<br><span class="s">${isLeave(e) ? leaveDesc(e) : isExtra(e) ? `추가 근무 · ${e.start}–${e.end}${e.end <= e.start ? "(+1)" : ""}` : e.allDay ? "종일" : `${e.start} – ${e.end || ""}`}${e.repeat ? " · " + REPEAT[e.repeat] : ""}${e.memo ? " · " + esc(e.memo) : ""}</span></span></button>`).join("")}
     ${!allM && r && LAYERS().duty && !FIXED() ? ["dawn", "night"].filter(s2 => r[s2] && teamNames().has(r[s2].name)).map(s2 => `<div class="ev-row tm" style="--c:var(--${s2})"><span class="bar"></span><span><span class="t"><em class="tmn">${esc(r[s2].name)}</em> - ${s2 === "dawn" ? "☀️" : "🌙"} ${DUTYL[s2]}</span><br><span class="s">${SHIFT[s2].start}–${SHIFT[s2].end}</span></span></div>`).join("") : ""}
     ${!(allM ? r : mineHere.length) && !evs.length && !(!allM && r && LAYERS().duty && !FIXED() && ["dawn", "night"].some(s2 => r[s2] && teamNames().has(r[s2].name))) ? `<div class="empty" style="padding:6px 0">일정이 없어요</div>` : ""}`;
 }
@@ -3569,7 +3569,7 @@ function openEvent(ev, preset) {
       <label class="f k-personal"><span>반복</span><select name="repeat" class="sel">${[["", "반복 안 함"], ["weekly", "매주"], ["monthly", "매월"], ["yearly", "매년"]].map(([v, l]) => `<option value="${v}" ${(e.repeat || "") === v ? "selected" : ""}>${l}</option>`).join("")}</select></label>
       ${ev && ev.repeat ? `<p class="k-note">반복 일정은 전체가 함께 수정·삭제돼요.</p>` : ""}
       <label class="chk k-personal"><input type="checkbox" name="allDay" ${e.allDay ? "checked" : ""}>종일</label>
-      ${syncOn() ? `<label class="chk"><input type="checkbox" name="priv" ${e.private ? "checked" : ""}>🔒 나만 보기 (조직에 공유 안 함)</label>` : ""}
+      ${syncOn() && myDept() ? `<label class="chk" id="orgShareRow"><input type="checkbox" name="orgShare" ${e.orgShare ? "checked" : ""}>🏢 ${esc(myDept())} 사람들에게 공유 <small style="color:var(--sub)">(끄면 나만 보기)</small></label>` : ""}
       <div class="f2 k-personal" id="timeBox">
         <label class="f"><span>시작</span><input type="time" name="start" value="${e.start}"></label>
         <label class="f"><span>종료</span><input type="time" name="end" value="${e.end}"></label>
@@ -3607,6 +3607,7 @@ function openEvent(ev, preset) {
   f.querySelectorAll("[data-kind]").forEach(b => b.addEventListener("click", () => { kind = b.dataset.kind; apply(); }));
   f.querySelectorAll("[data-half]").forEach(b => b.addEventListener("click", () => fillHalf(b.dataset.half)));
   ["fullLeave", "allDay"].forEach(n => f[n].addEventListener("change", apply));
+  if (f.evTarget && $("#orgShareRow")) { const sy = () => { $("#orgShareRow").style.display = f.evTarget.value ? "none" : ""; }; f.evTarget.addEventListener("change", sy); sy(); }   // 모임에 올리는 일정엔 조직 공유 칸 숨김
   let dur = 60; const mins = (v) => { const [a, b] = (v || "0:0").split(":").map(Number); return a * 60 + b; }, fmtm = (m) => { m = Math.min(m, 23 * 60 + 59); return String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0"); };
   if (f.start && f.end) { const d0 = mins(f.end.value) - mins(f.start.value); if (d0 > 0) dur = d0;
     f.start.addEventListener("change", () => { if (f.start.value) f.end.value = fmtm(mins(f.start.value) + dur); });   // 시작을 옮기면 끝도 같이
@@ -3643,6 +3644,7 @@ function openEvent(ev, preset) {
       if (!f.xStart.value || !f.xEnd.value || f.xStart.value === f.xEnd.value) return toast("시작·종료 시간을 확인해 주세요");
       const rec = { id: e.id || ("e" + Date.now().toString(36) + Math.random().toString(36).slice(2,6)), kind: "extra", title: f.title.value.trim() || "추가 근무", date: f.date.value,
         allDay: false, start: f.xStart.value, end: f.xEnd.value, color: EXTRA_COLOR, memo: f.memo.value.trim(), repeat: "", updatedAt: Date.now() };
+      if (f.orgShare && f.orgShare.checked) rec.orgShare = true;
       EV = EV.filter(z => z.id !== rec.id).concat(rec); saveEvents();
       S.sel = rec.date; const d = parse(rec.date); S.cal = { y: d.getFullYear(), m: d.getMonth() };
       closeSheet(); renderAll(); toast(ev ? "수정했어요" : `${rec.title} 추가했어요`); return;
@@ -3656,7 +3658,7 @@ function openEvent(ev, preset) {
       if (!f.workStart.value || !f.workEnd.value || f.workEnd.value <= f.workStart.value) return toast("근무 시작·종료 시간을 확인해 주세요");
       rec.workStart = f.workStart.value; rec.workEnd = f.workEnd.value;
     }
-    if (f.priv && f.priv.checked) rec.private = true;
+    if (f.orgShare && f.orgShare.checked) rec.orgShare = true;
     if (e.meetId) { rec.meetId = e.meetId; rec.custom = true; }      // 모임 일정을 내가 고치면 이후 자동 덮어쓰기 안 함
     if (kind === "personal" && (share.length || (e.share || []).length)) { rec.share = share; shareOut(rec, e.share || []); }
     if (!rec.title || !rec.date) return;
