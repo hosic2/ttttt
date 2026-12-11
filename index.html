@@ -934,7 +934,7 @@ nav.tabs button{min-width:0}
 .mt-wx{margin:6px 0 0 52px}.mwx{display:inline-block;font-size:12.5px;font-weight:700;color:var(--sub);padding:3px 9px;border-radius:10px;background:var(--card-2)}.mwx.warn{color:#2563eb;background:rgba(37,99,235,.1)}#chWx .mwx{margin-top:4px;font-size:12px}
 .layers{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:2px 0 10px}.lyr{padding:6px 11px;border-radius:999px;font-size:12.5px;font-weight:800;background:var(--card-2);color:var(--sub);opacity:.6}.lyr.on{opacity:1;background:var(--brand-soft);color:var(--brand)}.layers .link{margin-left:auto;font-size:12.5px}
 .grp{padding:10px 12px;border-radius:14px;background:var(--card-2);margin-bottom:8px}.grp-h{display:flex;align-items:center;gap:8px}.grp-h b{font-size:15px}.grp-h small{color:var(--sub);font-size:12px}.grp-n{color:var(--sub);font-size:12px}
-.ch.tm{opacity:.7;background:transparent!important;border:1px dashed var(--c,#94a3b8);color:var(--ink)!important}.ch.dawn.tm{border:1px dashed var(--dawn);color:var(--dawn)!important}.ch.night.tm{border:1px dashed var(--night);color:var(--night)!important}.ch.tm{font-size:10px}.ev-row.tm{opacity:.85}.ch.gm{background:transparent!important;border:1px solid var(--c);color:var(--ink)!important}.tmn{font-style:normal;font-weight:800;color:var(--sub);font-size:12px}
+.ch.tm{opacity:.7;background:transparent!important;border:1px dashed var(--c,#94a3b8);color:var(--ink)!important}.ch.dawn.tm{border:1px dashed var(--dawn);color:var(--dawn)!important}.ch.night.tm{border:1px dashed var(--night);color:var(--night)!important}.ch.tm{font-size:10px}.ev-row.tm{opacity:.85}.orgline{display:block;width:100%;text-align:left;margin-top:8px;padding:9px 11px;border-radius:12px;background:var(--soft,rgba(127,127,127,.08));font-size:13px;line-height:1.5;color:var(--sub);border:0}.orgline b{color:var(--ink);margin-right:4px}.ch.gm{background:transparent!important;border:1px solid var(--c);color:var(--ink)!important}.tmn{font-style:normal;font-weight:800;color:var(--sub);font-size:12px}
 .ch-tools{display:flex;gap:6px;margin:4px 0 6px}.ch-tools button{flex:1;padding:8px 0;border-radius:12px;background:var(--card-2);font-size:13px;font-weight:800;color:var(--sub)}.ch-tools button.on{background:var(--brand-soft);color:var(--brand)}
 .ch-panel{max-height:0;overflow:hidden;transition:max-height .25s}.ch-panel.open{max-height:42vh;overflow-y:auto;margin-bottom:8px;padding:8px;border-radius:14px;background:var(--card-2)}
 .vt{display:flex;align-items:center;gap:6px;margin:4px 0}.vt-b{flex:1;position:relative;display:flex;align-items:center;gap:6px;padding:9px 10px;border-radius:12px;background:var(--card);overflow:hidden;text-align:left;min-width:0}
@@ -958,7 +958,7 @@ nav.tabs button{min-width:0}
 <script>
 {
 /* ================= 설정 ================= */
-const APP_VERSION = "v111";
+const APP_VERSION = "v112";
 const CFG = {
   SOURCE_URL: "https://dangjik.nextrade.co.kr/",
   AUTO_REFRESH_MIN: 5,   // 앱이 다시 보일 때 이 시간이 지났으면 재조회
@@ -2095,7 +2095,7 @@ async function loadGroups() {
         seen.add(k); nx.push({ ...x.data, id: `t:${x.owner}:${x.data.id}`, teamOf: x.owner, layer: "org" }); }
       for (const x of f) { if (!x.data || !x.data.date) continue; nx.push({ ...x.data, id: `g:${x.group_id}:${x.data.id}`, evId: x.data.id, groupId: x.group_id, groupName: x.group, layer: "grp" }); }   // 모임 일정: 누가 올렸는지 없이 일정만
       needAv([...new Set(nx.filter(x => x.teamOf).map(x => x.teamOf))]);
-      if (JSON.stringify(nx) !== JSON.stringify(TEV)) { TEV = nx; store.set("dangjik.tev", JSON.stringify(TEV)); try { renderCal(); } catch (e) {} } }
+      if (JSON.stringify(nx) !== JSON.stringify(TEV)) { TEV = nx; store.set("dangjik.tev", JSON.stringify(TEV)); try { renderCal(); renderMyEvents(); } catch (e) {} } }
   } finally { grpBusy = false; }
   publishGev(); }
 let gevT = 0;
@@ -2308,10 +2308,25 @@ function askPush() {
   if (!$("#sheet").classList.contains("hidden") || document.querySelector(".rov,.ppick,.mapov")) return false;
   store.set("dangjik.pushAsked", "1");
   sheet(`<div class="grab"></div><div style="text-align:center;font-size:44px;margin:4px 0 2px">🔔</div><h3 style="text-align:center">알림 받을까요?</h3>
-    <p style="text-align:center;line-height:1.6;color:var(--sub)">같이 먹기 채팅 · 내 모임 참여 · 약속 30분 전<br>내 글 댓글을 바로 알려 드려요</p>
+    <p style="text-align:center;line-height:1.6;color:var(--sub)">같이 먹기 채팅 · 내 모임 참여 · 약속 당일 알림<br>모임 일정 · 내 글 댓글을 바로 알려 드려요</p>
     <button class="btn" data-pushon="1">알림 받기</button><button class="btn ghost" data-close>나중에 (설정에서 켤 수 있어요)</button>`);
   return true; }
-setInterval(() => { if (!document.hidden) askPush(); }, 3000);
+const TOUR = [
+  ["🗓", "캘린더는 4겹이에요", "캘린더 위 칩으로 켜고 끌 수 있어요<br><b>🙋 개인</b> 내 일정·식사 약속 · <b>🌙 당직</b> 당번<br><b>👥 모임</b> 모임 공동 일정 · <b>🏢 조직</b> 같은 실 사람들 일정"],
+  ["🍽", "같이 먹기", "점심·저녁·술 모집을 올리면 참여한 사람끼리<br><b>채팅 · 가게 투표 · 정산(N빵/룰렛/레이스)</b>까지 돼요"],
+  ["👥", "모임과 조직", "일정 만들 때 <b>어디에 → 👥 모임</b>을 고르면 모임 모두에게 보여요<br>🏢 조직은 당직표 소속대로 자동 공유 · 숨기려면 <b>🔒 나만 보기</b>"]];
+function askTour() {
+  if (!syncOn() || store.get("dangjik.tour")) return false;
+  if (!$("#sheet").classList.contains("hidden") || document.querySelector(".rov,.ppick,.mapov")) return false;
+  store.set("dangjik.tour", "1"); let i = 0;
+  const draw = () => { const [ic, h, b] = TOUR[i];
+    sheet(`<div class="grab"></div><div style="text-align:center;font-size:46px;margin:6px 0 2px">${ic}</div><h3 style="text-align:center">${h}</h3>
+      <p style="text-align:center;line-height:1.7;color:var(--sub);min-height:72px">${b}</p>
+      <div style="display:flex;justify-content:center;gap:6px;margin:6px 0 12px">${TOUR.map((_, k) => `<span style="width:${k === i ? 18 : 7}px;height:7px;border-radius:4px;background:${k === i ? "var(--acc,#6366f1)" : "rgba(127,127,127,.3)"}"></span>`).join("")}</div>
+      <button class="btn" id="tourNx">${i < TOUR.length - 1 ? "다음" : "시작하기"}</button>${i < TOUR.length - 1 ? `<button class="btn ghost" data-close>건너뛰기</button>` : ""}`);
+    $("#tourNx").addEventListener("click", () => { if (++i < TOUR.length) draw(); else closeSheet(); }); };
+  draw(); return true; }
+setInterval(() => { if (!document.hidden) askTour() || askPush(); }, 3000);
 async function pushOff() {
   try { const reg = await navigator.serviceWorker.ready, sub = await reg.pushManager.getSubscription();
     if (sub) { await sx("nt_push_sub", { p_endpoint: sub.endpoint, p_p256dh: "", p_auth: "", p_on: false }, true); await sub.unsubscribe(); } } catch (e) {}
@@ -2424,9 +2439,14 @@ function badges() {
   if (bb) bb.classList.toggle("ndot", !!bNew && S.tab !== "board"); if (fb) fb.classList.toggle("ndot", !!mNew && S.tab !== "food");
   if (S.tab === "board" && BOARD.length) store.set("dangjik.boardSeen", String(BOARD[0].id));
   if (fb && S.tab === "food" && MEETS.some(chatUnread)) fb.classList.remove("ndot");
-  if (S.tab === "food" && MEETS.length) store.set("dangjik.meetSeen", MEETS.reduce((a, m) => m.created_at > a ? m.created_at : a, mSeen)); }
+  if (S.tab === "food" && MEETS.length) store.set("dangjik.meetSeen", MEETS.reduce((a, m) => m.created_at > a ? m.created_at : a, mSeen));
+  appBadge(MEETS.reduce((a, m) => a + unreadN(m), 0) + (bNew && S.tab !== "board" ? 1 : 0)); }
+function appBadge(n) {   // 홈 화면 앱 아이콘 숫자 (iOS 16.4+ 홈 화면 앱, 안드로이드 크롬)
+  try { if (n > 0 ? navigator.setAppBadge : navigator.clearAppBadge) (n > 0 ? navigator.setAppBadge(n) : navigator.clearAppBadge()).catch(() => {}); } catch (e) {}
+  try { caches.open("nt-nav").then(c => c.put("badge", new Response(String(n || 0)))); } catch (e) {} }
 document.addEventListener("click", async (e) => {
-  const t = e.target.closest("[data-mtnew],[data-mtform],[data-mtjoin],[data-mtdel],[data-mtcal],[data-mtplace],[data-opensync],[data-bdref],[data-bddel],[data-bdc],[data-cmgo],[data-cmdel],[data-bdmore],[data-pmore],[data-callc],[data-teams],[data-layer],[data-gnew],[data-ginv],[data-gren],[data-gleave],[data-shleave],[data-shplace],[data-pedit],[data-cedit],[data-pecancel],[data-pesave],[data-cesave],[data-mtchat],[data-chname],[data-members],[data-chpanel],[data-vote],[data-vfix],[data-vadd],[data-vspin],[data-vrace],[data-padd],[data-pmark],[data-pdel],[data-plike],[data-ppin],[data-pushon],[data-pushoff],[data-pushtest],[data-pushhelp],#bdGo,#avPick,#avDel,[data-meetfrom]"); if (!t) return;
+  const t = e.target.closest("[data-mtnew],[data-mtform],[data-mtjoin],[data-mtdel],[data-mtcal],[data-mtplace],[data-opensync],[data-bdref],[data-bddel],[data-bdc],[data-cmgo],[data-cmdel],[data-bdmore],[data-pmore],[data-callc],[data-teams],[data-layer],[data-gnew],[data-ginv],[data-gren],[data-gleave],[data-shleave],[data-shplace],[data-pedit],[data-cedit],[data-pecancel],[data-pesave],[data-cesave],[data-mtchat],[data-chname],[data-members],[data-chpanel],[data-vote],[data-vfix],[data-vadd],[data-vspin],[data-vrace],[data-padd],[data-pmark],[data-pdel],[data-plike],[data-ppin],[data-pushon],[data-pushoff],[data-pushtest],[data-pushhelp],#bdGo,#avPick,#avDel,[data-meetfrom],[data-calgo]"); if (!t) return;
+  if (t.dataset.calgo) { S.sel = t.dataset.calgo; const d0 = parse(S.sel); S.cal = { y: d0.getFullYear(), m: d0.getMonth() }; setTab("cal"); return; }
   if (t.dataset.opensync) return openMe();
   if (t.dataset.mtchat) return openChat(+t.dataset.mtchat);
   if (t.dataset.members) return openMembers(+t.dataset.members);
@@ -3085,8 +3105,15 @@ function renderWeekStrip() {
 }
 function renderMyEvents() {
   const card = $("#evCard"); const t0 = today(), t1 = new Date(t0); t1.setDate(t0.getDate() + 1);
-  const groups = [[ymd(t0), "오늘"], [ymd(t1), "내일"]].map(([d, l]) => ({ d, l, evs: evOn(d) })).filter(g => g.evs.length);
+  const L = LAYERS(), gOn = (d) => evOn(d).concat(L.grp ? TEV.filter(e => e.groupId && occurs(e, d)) : []);
+  const groups = [[ymd(t0), "오늘"], [ymd(t1), "내일"]].map(([d, l]) => ({ d, l, evs: gOn(d) })).filter(g => g.evs.length);
+  // 🏢 오늘 우리 조직: 당번 + 조직 사람들 일정 한 줄
+  const td = ymd(t0), r0 = dateMap[td], tn = !FIXED() && L.org ? orgNames() : new Set();
+  const orgBits = (L.duty && r0 ? ["dawn", "night"].filter(s2 => r0[s2] && tn.has(r0[s2].name)).map(s2 => `${esc(r0[s2].name)} ${DUTYL[s2]}`) : [])
+    .concat(TEV.filter(e => e.teamOf && occurs(e, td)).map(e => `${esc(e.teamOf)} - ${esc(e.title)}`));
+  const orgLine = orgBits.length ? `<button class="orgline" data-calgo="${td}"><b>🏢 오늘 ${esc(myDept())}</b> ${orgBits.slice(0, 4).join(" · ")}${orgBits.length > 4 ? ` 외 ${orgBits.length - 4}` : ""}</button>` : "";
   if (!groups.length) {
+    if (orgLine) { card.classList.remove("hidden"); card.innerHTML = `<div class="h"><b>내 일정</b><button class="link" data-tab="cal">캘린더</button></div><div class="evempty"><span>오늘·내일은 일정이 없어요</span><button class="addbtn" data-newev="1">＋ 일정</button></div>${orgLine}`; return; }
     if (!FIXED() || !meName()) { card.classList.add("hidden"); return; }
     card.classList.remove("hidden");
     card.innerHTML = `<div class="h"><b>내 일정</b><button class="link" data-tab="cal">캘린더</button></div><div class="evempty"><span>오늘·내일은 일정이 없어요</span><button class="addbtn" data-newev="1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>일정</button></div>`;
@@ -3094,7 +3121,7 @@ function renderMyEvents() {
   }
   card.classList.remove("hidden");
   card.innerHTML = `<div class="h"><b>내 일정</b><button class="link" data-tab="cal">캘린더</button></div>` + groups.map(g =>
-    `<div class="mon" style="margin-top:4px">${g.l}</div>` + g.evs.map(e => `<button class="ev-row" data-editev="${e.id}" style="--c:${e.color}"><span class="bar"></span><span><span class="t">${e.place ? "🍽 " : ""}${esc(e.title)}</span>${evPlace(e)}<br><span class="s">${isLeave(e) ? leaveDesc(e) : isExtra(e) ? `추가 근무 · ${e.start}–${e.end}${e.end <= e.start ? "(+1)" : ""}` : e.allDay ? "종일" : `${e.start} – ${e.end || ""}`}${e.repeat ? " · " + REPEAT[e.repeat] : ""}${e.memo ? " · " + esc(e.memo) : ""}</span></span></button>`).join("")).join("");
+    `<div class="mon" style="margin-top:4px">${g.l}</div>` + g.evs.map(e => `<button class="ev-row ${e.groupId ? "gm" : ""}" data-editev="${e.id}" data-evdate="${g.d}" style="--c:${e.color}"><span class="bar"></span><span><span class="t">${e.place ? "🍽 " : ""}${esc(e.title)}${e.groupId ? ` <em class="tmn">👥 ${esc(e.groupName)}</em>` : ""}</span>${evPlace(e)}<br><span class="s">${isLeave(e) ? leaveDesc(e) : isExtra(e) ? `추가 근무 · ${e.start}–${e.end}${e.end <= e.start ? "(+1)" : ""}` : e.allDay ? "종일" : `${e.start} – ${e.end || ""}`}${e.repeat ? " · " + REPEAT[e.repeat] : ""}${e.memo ? " · " + esc(e.memo) : ""}</span></span></button>`).join("")).join("") + orgLine;
 }
 function renderUpcoming() {
   const card = $("#upCard"); if (!card) return;
@@ -3271,10 +3298,15 @@ function renderCal() {
     if (hol && !out) { inner += `<span class="hn">${esc(hol)}</span>`; lines++; }
     if (r && LAYERS().duty) ["dawn","night"].forEach(s => { const c = r[s], mine = !FIXED() && S.me && c.name === S.me;
       if ((FIXED() || S.calMode === "mine") ? mine : true) { inner += `<span class="ch ${s} ${mine ? "me" : (S.me && S.calMode === "all" ? "dim" : "")}">${S.calMode === "mine" ? SHIFT[s].label : esc(c.name || "공석")}</span>`; lines++; } });
-    if (r && LAYERS().duty && !FIXED() && S.calMode === "mine") { const tn = teamNames(); ["dawn", "night"].forEach(s2 => { const c = r[s2]; if (c && tn.has(c.name)) { inner += `<span class="ch ${s2} dim tm" title="${esc(c.name)} - ${DUTYL[s2]}">${esc(c.name)}</span>`; lines++; } }); }
-    const evs = evOnT(ds), room = Math.max(0, 3 - lines);
-    evs.slice(0, room).forEach(e => inner += `<span class="ch ev ${isLeave(e) ? "leave" : ""} ${e.teamOf ? "tm" : e.groupId ? "gm" : ""}" style="--c:${e.color}" data-editev="${e.id}" data-evdate="${ds}" role="button">${e.teamOf ? esc(e.teamOf) + " - " : e.groupId ? "👥" : ""}${e.place ? "🍽" : ""}${esc(e.title)}</span>`);
-    if (evs.length > room) inner += `<span class="more">+${evs.length - room}</span>`;
+    let hid = 0;   // 칸이 넘치면 "+N"으로 접고, 날짜를 누르면 전부 보여요
+    const evs = evOnT(ds), tdu = r && LAYERS().duty && !FIXED() && S.calMode === "mine" ? ["dawn", "night"].filter(s2 => r[s2] && teamNames().has(r[s2].name)) : [];
+    const mine = evs.filter(e => !e.teamOf), team = evs.filter(e => e.teamOf), MAXL = 3;
+    const room = Math.max(0, MAXL - lines), showMine = mine.slice(0, room), left = room - showMine.length;
+    const showTD = tdu.slice(0, Math.max(0, left)), showTeam = team.slice(0, Math.max(0, left - showTD.length));
+    hid = mine.length - showMine.length + tdu.length - showTD.length + team.length - showTeam.length;
+    showTD.forEach(s2 => { const c = r[s2]; inner += `<span class="ch ${s2} dim tm" title="${esc(c.name)} - ${DUTYL[s2]}">${esc(c.name)}</span>`; });
+    showMine.concat(showTeam).forEach(e => inner += `<span class="ch ev ${isLeave(e) ? "leave" : ""} ${e.teamOf ? "tm" : e.groupId ? "gm" : ""}" style="--c:${e.color}" data-editev="${e.id}" data-evdate="${ds}" role="button">${e.teamOf ? esc(e.teamOf) + " - " : e.groupId ? "👥" : ""}${e.place ? "🍽" : ""}${esc(e.title)}</span>`);
+    if (hid > 0) inner += `<span class="more">+${hid}</span>`;
     const cls = ["cell", dw===0?"sun":"", dw===6?"sat":"", hol?"hol":"", ds===ts?"today":"", ds===S.sel?"sel":"", out?"out":""].join(" ");
     h += `<button class="${cls}" data-date="${ds}">${inner}</button>`;
   }
@@ -3452,7 +3484,7 @@ function openEvent(ev, preset) {
     if (tg || e.groupId) {                                       // 👥 모임 캘린더로
       if (e.groupId && String(e.groupId) !== tg) sx("nt_group_ev_del", { p_group: e.groupId, p_ev_id: e.evId }, true);
       if (tg) { const gid = +tg, evId = e.groupId == gid ? e.evId : rec.id; delete rec.share; delete rec.meetId; delete rec.custom;
-        sx("nt_group_ev_put", { p_group: gid, p_ev_id: evId, p_data: { ...rec, id: evId } }).then(r => { if (r) { toast(`👥 ${(GROUPS.find(g => g.id === gid) || {}).name || "모임"} 캘린더에 올렸어요`); loadGroups(); } });
+        sx("nt_group_ev_put", { p_group: gid, p_ev_id: evId, p_data: { ...rec, id: evId } }).then(r => { if (r) { if (r.seq) pushSend("gev", r.seq); toast(`👥 ${(GROUPS.find(g => g.id === gid) || {}).name || "모임"} 캘린더에 올렸어요`); loadGroups(); } });
         if (!e.groupId) { EV = EV.filter(z => z.id !== e.id); saveEvents(); }
         S.sel = rec.date; const d0 = parse(rec.date); S.cal = { y: d0.getFullYear(), m: d0.getMonth() }; closeSheet(); renderAll(); return; }
       rec.id = "e" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }

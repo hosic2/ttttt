@@ -1,6 +1,6 @@
 // 당직표 서비스워커 v34
 // 페이지(index.html)는 항상 네트워크에서 캐시 없이 최신본을 받고, 실패할 때만 저장본으로 오프라인 표시
-const CACHE = "dangjik-v111";
+const CACHE = "dangjik-v112";
 const SHELL = ["./", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png", "icons/apple-touch-icon.png", "icons/logo.svg"];
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL.map(u => new Request(u, { cache: "reload" })))).then(() => self.skipWaiting()));
@@ -23,7 +23,10 @@ self.addEventListener("fetch", e => {
 self.addEventListener("push", e => {
   let d = {}; try { d = e.data ? e.data.json() : {}; } catch (x) { d = { title: "NexTime", body: e.data && e.data.text() }; }
   // 같은 방(같은 tag) 알림은 하나로 묶어서 최근 내용을 줄줄이 보여 줌 (카톡처럼 · 펼치면 다 보임)
-  e.waitUntil((d.tag ? self.registration.getNotifications({ tag: d.tag }) : Promise.resolve([])).then(old => {
+  // 앱 아이콘 배지: 채팅·댓글·모임 일정 알림이 오면 +1 (앱을 열면 실제 안 읽은 수로 다시 맞춤)
+  const bump = /^(meet|post|gev)-/.test(d.tag || "") ? caches.open("nt-nav").then(c => c.match("badge").then(r => r ? r.text() : "0").then(t => { const n = (+t || 0) + 1;
+    return c.put("badge", new Response(String(n))).then(() => self.navigator.setAppBadge && self.navigator.setAppBadge(n)); })).catch(() => {}) : Promise.resolve();
+  e.waitUntil(bump.then(() => d.tag ? self.registration.getNotifications({ tag: d.tag }) : []).then(old => {
     const prev = old[0] && old[0].data && old[0].data.lines || [], lines = prev.concat(d.body || "").slice(-8), n = (old[0] && old[0].data && old[0].data.n || 0) + 1;
     old.forEach(x => x.close());
     return self.registration.showNotification(n > 1 ? `${d.title || "NexTime"} (${n})` : (d.title || "NexTime"), {
@@ -40,12 +43,4 @@ self.addEventListener("notificationclick", e => {
       for (const c of cs) if (c.url.startsWith(self.registration.scope)) { c.postMessage({ nav: url }); return c.focus(); }
       return self.clients.openWindow(url);
     }));
-});
-self.addEventListener("message", e => { if (e.data && e.data.clearTag) self.registration.getNotifications().then(ns => ns.forEach(x => { if (x.tag === e.data.clearTag || (e.data.clearTag.endsWith("*") && (x.tag || "").startsWith(e.data.clearTag.slice(0, -1)))) x.close(); })); });
-self.addEventListener("notificationclick", e => {
-  e.notification.close(); const url = new URL((e.notification.data && e.notification.data.url) || "./", self.registration.scope).href;
-  e.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(cs => {
-    for (const c of cs) if (c.url.startsWith(self.registration.scope)) { c.postMessage({ nav: url }); return c.focus(); }
-    return self.clients.openWindow(url);
-  }));
 });
