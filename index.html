@@ -962,7 +962,7 @@ nav.tabs button{min-width:0}
 <script>
 {
 /* ================= 설정 ================= */
-const APP_VERSION = "1.3.0";
+const APP_VERSION = "1.3.1";
 const CFG = {
   SOURCE_URL: "https://dangjik.nextrade.co.kr/",
   AUTO_REFRESH_MIN: 5,   // 앱이 다시 보일 때 이 시간이 지났으면 재조회
@@ -2184,7 +2184,7 @@ function renderTeam() {
   const me = SYNC.name, d = myDept();
   const card = (rm) => { const nx = roomUpcoming(rm, 30).find(x => x.e), un = +rm.unread || 0, np = +rm.new_posts || 0;
     return `<button class="rmc" data-room="${esc(rm.room)}"><span class="rmi">${roomIcon(rm)}</span><span class="rmb"><span class="rmt"><b>${esc(rm.title)}</b><small>${(rm.members || []).length}명</small>${np ? `<em class="rmnp">새 글 ${np}</em>` : ""}</span>
-      <span class="rml">${rm.last ? `${rm.last.author === me ? "나" : esc(rm.last.author)}: ${esc(rm.last.body)}` : `<i>아직 대화가 없어요 · 눌러서 시작</i>`}</span>
+      <span class="rml">${rm.last ? rm.last.author === "__sys" ? esc(rm.last.body) : `${rm.last.author === me ? "나" : esc(rm.last.author)}: ${esc(rm.last.body)}` : `<i>아직 대화가 없어요 · 눌러서 시작</i>`}</span>
       ${rm.kind === "org" ? (() => { const td = roomUpcoming(rm, 1).filter(x => x.duty); return td.length ? `<span class="rmn">오늘 ${td.map(x => `${x.duty === "dawn" ? "☀️" : "🌙"}${esc(x.name)}`).join(" · ")}</span>` : ""; })() : ""}
       ${nx ? `<span class="rmn">📅 ${(d => `${d.getMonth() + 1}/${d.getDate()}(${DOW[d.getDay()]})`)(parse(nx.ds))}${nx.e.allDay ? "" : ` ${nx.e.start}${nx.e.end ? "–" + nx.e.end : ""}`} ${esc(nx.e.teamOf ? nx.e.teamOf + " - " : "")}${esc(nx.e.title)}</span>` : ""}</span>
       <span class="rmr"><small>${rm.last ? agoT(rm.last.at) : ""}</small>${un ? `<em class="unb">${un > 99 ? "99+" : un}</em>` : ""}</span></button>`; };
@@ -2198,7 +2198,7 @@ function openRoom(room, tab) {
   ROOM = { room, rm, tab: tab || "chat", msgs: [], last: 0, reads: {}, t: 0, posts: null, mark: null, edit: 0 };
   clearNoti("room-" + room);
   const gid = roomGid(room);
-  sheet(`<div class="grab"></div><div class="ch-h"><span class="mt-e">${roomIcon(rm)}</span><div><b id="rmTitle">${esc(rm.title)}</b><small id="rmSub">${(rm.members || []).length}명${gid ? "" : " · 당직표 소속대로 자동"}</small></div><span class="ch-act">${gid ? `<button class="link" data-ginv="${gid}">＋ 초대</button>` : ""}</span></div>
+  sheet(`<div class="grab"></div><div class="ch-h"><span class="mt-e">${roomIcon(rm)}</span><div><b id="rmTitle">${esc(rm.title)}</b><small id="rmSub">${(rm.members || []).length}명${gid ? "" : " · 소속 조직대로 자동"}</small></div><span class="ch-act">${gid ? `<button class="link" data-ginv="${gid}">＋ 초대</button>` : ""}</span></div>
     <div class="rm-tabs" id="rmTabs"></div><div class="rm-pane" id="rmPane"></div>
     <div class="ch-in" id="rmIn"><textarea id="rmTx" rows="1" maxlength="1000" placeholder="메시지"></textarea><button class="btn" id="rmGo" aria-label="보내기">↑</button></div>`);
   $("#sheetBody").classList.add("chatmode");
@@ -2226,7 +2226,7 @@ async function pullRoom(first) {
     if (first && R.mark == null) R.mark = (r.reads || {})[SYNC.name] || 0;
     if (r.members && JSON.stringify(r.members) !== JSON.stringify(R.rm.members)) { R.rm.members = r.members; }
     if (r.reads && JSON.stringify(r.reads) !== JSON.stringify(R.reads)) { R.reads = r.reads; redraw = true; }
-    if (r.msgs && r.msgs.length) { R.msgs = R.msgs.concat(r.msgs); R.last = r.msgs[r.msgs.length - 1].id; needAv([...new Set(r.msgs.map(x => x.author))]); redraw = true;
+    if (r.msgs && r.msgs.length) { R.msgs = R.msgs.concat(r.msgs); R.last = r.msgs[r.msgs.length - 1].id; needAv([...new Set(r.msgs.map(x => x.author).filter(x => x !== "__sys"))]); redraw = true;
       R.rm.last = { author: r.msgs[r.msgs.length - 1].author, body: r.msgs[r.msgs.length - 1].body.slice(0, 60), at: r.msgs[r.msgs.length - 1].created_at }; }
     if (R.rm.unread) { R.rm.unread = 0; store.set("dangjik.rooms", JSON.stringify(ROOMS)); renderTeam(); badges(); } }
   else if (first) { $("#rmList").innerHTML = `<div class="empty">${roomsErr === "sql" ? "서버 업데이트(nextime_v120.sql)가 필요해요" : "불러오지 못했어요 · 연결 확인"}</div>`; }
@@ -2234,10 +2234,11 @@ async function pullRoom(first) {
   R.t = setTimeout(() => { if (!document.hidden) pullRoom(); else R.t = setTimeout(() => pullRoom(), 3000); }, 3000); }
 function drawRoomChat() {
   const el = $("#rmList"); if (!el || !ROOM) return; const me = SYNC.name, R = ROOM, near = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
-  const firstNew = R.mark ? (R.msgs.find(c => c.id > R.mark && c.author !== me) || {}).id : 0, mem = R.rm.members || [];
+  const firstNew = R.mark ? (R.msgs.find(c => c.id > R.mark && c.author !== me && c.author !== "__sys") || {}).id : 0, mem = R.rm.members || [];
   let prev = null, prevDay = "";
-  el.innerHTML = R.msgs.length ? R.msgs.map(c => { const d = new Date(c.created_at), day = d.toLocaleDateString("ko-KR", { month: "long", day: "numeric", weekday: "short" }), mine = c.author === me, cont = prev === c.author && prevDay === day;
+  el.innerHTML = R.msgs.length ? R.msgs.map(c => { const d = new Date(c.created_at), day = d.toLocaleDateString("ko-KR", { month: "long", day: "numeric", weekday: "short" }), mine = c.author === me, sys = c.author === "__sys", cont = !sys && prev === c.author && prevDay === day;
     const mark = c.id === firstNew ? `<div class="ch-mark">여기까지 읽었어요</div>` : "", dayH = day !== prevDay ? `<div class="ch-day">${day}</div>` : ""; prev = c.author; prevDay = day;
+    if (sys) return `${dayH}${mark}<div class="ch-sys">${esc(c.body)} · ${d.toLocaleTimeString("ko-KR", { hour: "numeric", minute: "2-digit" })}</div>`;
     const un = mem.filter(n => n !== c.author && (R.reads[n] || 0) < c.id).length;
     return `${dayH}${mark}<div class="ch-m ${mine ? "me" : ""} ${cont ? "cont" : ""}">${mine ? "" : cont ? `<span class="ch-sp"></span>` : avatarHTML(c.author, 30)}<div>${!mine && !cont ? `<b>${esc(c.author)}</b>` : ""}<p>${esc(c.body)}</p></div><small>${un ? `<em class="ch-un">${un}</em>` : ""}${d.toLocaleTimeString("ko-KR", { hour: "numeric", minute: "2-digit" })}</small></div>`; }).join("")
     : `<div class="empty">첫 메시지를 남겨 보세요 · ${R.rm.kind === "org" ? "우리 조직" : "모임"} 사람들만 보여요</div>`;
