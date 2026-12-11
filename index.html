@@ -962,7 +962,7 @@ nav.tabs button{min-width:0}
 <script>
 {
 /* ================= 설정 ================= */
-const APP_VERSION = "1.2.3";
+const APP_VERSION = "1.2.4";
 const CFG = {
   SOURCE_URL: "https://dangjik.nextrade.co.kr/",
   AUTO_REFRESH_MIN: 5,   // 앱이 다시 보일 때 이 시간이 지났으면 재조회
@@ -2182,7 +2182,7 @@ function renderTeam() {
     return `<button class="rmc" data-room="${esc(rm.room)}"><span class="rmi">${roomIcon(rm)}</span><span class="rmb"><span class="rmt"><b>${esc(rm.title)}</b><small>${(rm.members || []).length}명</small>${np ? `<em class="rmnp">새 글 ${np}</em>` : ""}</span>
       <span class="rml">${rm.last ? `${rm.last.author === me ? "나" : esc(rm.last.author)}: ${esc(rm.last.body)}` : `<i>아직 대화가 없어요 · 눌러서 시작</i>`}</span>
       ${rm.kind === "org" ? (() => { const td = roomUpcoming(rm, 1).filter(x => x.duty); return td.length ? `<span class="rmn">오늘 ${td.map(x => `${x.duty === "dawn" ? "☀️" : "🌙"}${esc(x.name)}`).join(" · ")}</span>` : ""; })() : ""}
-      ${nx ? `<span class="rmn">📅 ${fmtMD(nx.ds)} ${esc(nx.e.teamOf ? nx.e.teamOf + " - " : "")}${esc(nx.e.title)}</span>` : ""}</span>
+      ${nx ? `<span class="rmn">📅 ${(d => `${d.getMonth() + 1}/${d.getDate()}(${DOW[d.getDay()]})`)(parse(nx.ds))}${nx.e.allDay ? "" : ` ${nx.e.start}${nx.e.end ? "–" + nx.e.end : ""}`} ${esc(nx.e.teamOf ? nx.e.teamOf + " - " : "")}${esc(nx.e.title)}</span>` : ""}</span>
       <span class="rmr"><small>${rm.last ? agoT(rm.last.at) : ""}</small>${un ? `<em class="unb">${un > 99 ? "99+" : un}</em>` : ""}</span></button>`; };
   const org = ROOMS.filter(x => x.kind === "org"), grp = ROOMS.filter(x => x.kind !== "org");
   el.innerHTML = (roomsErr === "sql" ? `<div class="tip warnbox" style="margin-bottom:10px">서버 업데이트가 필요해요 (nextime_v120.sql) · 모임 일정은 캘린더에서 계속 쓸 수 있어요</div>` : "")
