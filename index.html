@@ -954,7 +954,7 @@ nav.tabs button{min-width:0}
 <script>
 {
 /* ================= 설정 ================= */
-const APP_VERSION = "v107";
+const APP_VERSION = "v108";
 const CFG = {
   SOURCE_URL: "https://dangjik.nextrade.co.kr/",
   AUTO_REFRESH_MIN: 5,   // 앱이 다시 보일 때 이 시간이 지났으면 재조회
@@ -1542,11 +1542,11 @@ function renderTomorrow() {
 const SB = { url: "https://zcfcsqphppycoxkfiwsd.supabase.co", key: "sb_publishable_Zw7B6p4duYIgHJq3AE75-g_cfJarmLg" };
 async function rpc(fn, args) {
   const r = await fetch(`${SB.url}/rest/v1/rpc/${fn}`, { method: "POST", cache: "no-store", headers: { apikey: SB.key, "Content-Type": "application/json" }, body: JSON.stringify(args || {}) });
-  if (!r.ok) throw new Error("서버 응답 " + r.status); return r.json();
+  if (!r.ok) { let m = ""; try { m = (await r.json()).message || ""; } catch (e) {} throw new Error("서버 응답 " + r.status + (m ? " " + m : "")); } return r.json();
 }
 let SYNC = store.json("dangjik.sync", null);          // { name, pin, at }
 const syncOn = () => !!(SYNC && SYNC.name && SYNC.pin);
-const SERR = { wrong_pin: "비밀번호가 맞지 않아요", locked: "비밀번호를 여러 번 틀려서 10분 동안 잠겼어요", bad_input: "이름과 숫자 비밀번호(4–8자리)를 확인해 주세요", too_many: "일정이 너무 많아요" };
+const SERR = { invite_required: "처음 가입하려면 초대 코드가 필요해요", bad_code: "초대 코드가 맞지 않아요", wrong_pin: "비밀번호가 맞지 않아요", locked: "비밀번호를 여러 번 틀려서 10분 동안 잠겼어요", bad_input: "이름과 숫자 비밀번호(4–8자리)를 확인해 주세요", too_many: "일정이 너무 많아요" };
 function prefsObj() { return { me: S.me, meLock: store.get("dangjik.meLock") === "1", mode: S.mode, fixed: S.fixed, fx: S.fx, food: { fav: FME.fav, hide: FME.hide, rate: FME.rate, extra: FME.extra }, fprefs: { cats: [...FSTATE.cats], ccats: [...FSTATE.ccats], dist: FSTATE.dist, fav: FSTATE.fav } }; }
 function applyPrefs(p) {
   if (!p || typeof p !== "object") return;
@@ -1587,7 +1587,8 @@ async function syncNow(first) {
     SYNC.at = Date.now(); store.set("dangjik.sync", JSON.stringify(SYNC)); if (!meetAt) setTimeout(() => { loadMeets(); loadBoard(); needAv([SYNC.name]); }, 300);
     if (changed) renderAll();
     return res;
-  } catch (e) { S.syncErr = "연결이 안 돼요 · 다음에 다시 맞출게요"; return null; }
+  } catch (e) { if (/invite_required/.test(e.message)) { S.syncErr = SERR.invite_required; return { error: "invite_required" }; }
+    S.syncErr = "연결이 안 돼요 · 다음에 다시 맞출게요"; return null; }
   finally { syncBusy = false; }
 }
 /* 공유 별점·후기 */
@@ -3583,6 +3584,7 @@ function openMe() {
     : `<form id="syForm" autocomplete="on">
         <label class="f"><span>이름</span><input id="syName" name="username" autocomplete="username" maxlength="20" value="${esc(meName() || "")}" placeholder="이름"></label>
         <label class="f"><span>숫자 비밀번호 (4–8자리)</span><input id="syPin" name="password" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="current-password" placeholder="••••"></label>
+        <label class="f"><span>초대 코드 <small class="obs">처음 가입할 때만</small></span><input id="syCode" autocomplete="off" autocapitalize="off" maxlength="30" placeholder="이미 가입했으면 비워 두기"></label>
         <button class="btn" type="submit">동기화 켜기</button></form>
        ${S.syncErr ? `<div class="tip" style="margin-top:8px">${esc(S.syncErr)}</div>` : ""}
        <p class="k-note" style="margin-top:8px">처음이면 이 이름·비밀번호로 새로 만들고, 이미 있으면 그 일정을 불러와요. 아이콘을 지웠다 다시 깔아도 이름·비밀번호만 넣으면 돌아와요. 일정·설정·메뉴 기록은 NexTime 서버에 저장돼요.</p>`}
@@ -3615,6 +3617,7 @@ function openSyncStart(existing) {
     <form id="stForm" autocomplete="on">
       <label class="f"><span>이름</span><input id="stName" name="username" autocomplete="username" maxlength="20" value="${esc(meName() || "")}" placeholder="예: 김주호"></label>
       <label class="f"><span>숫자 비밀번호 (4–8자리)</span><input id="stPin" name="password" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="current-password" placeholder="••••"></label>
+      <label class="f"><span>초대 코드 <small class="obs">처음 가입할 때만 · 이미 가입했으면 비워 두세요</small></span><input id="stCode" autocomplete="off" autocapitalize="off" maxlength="30" placeholder="팀에서 받은 코드"></label>
       <div id="stMsg"></div>
       <button class="btn" type="submit" id="stGo">${existing ? "동기화 켜기" : "시작하기"}</button>
     </form>
@@ -3657,6 +3660,9 @@ document.addEventListener("submit", async (e) => {
     const name = $("#stName").value.trim(), pin = $("#stPin").value.trim(), msg = $("#stMsg");
     if (!name) return toast("이름을 넣어 주세요"); if (!/^[0-9]{4,8}$/.test(pin)) return toast("숫자 4–8자리로 넣어 주세요");
     $("#stGo").disabled = true; msg.innerHTML = `<div class="tip">서버와 맞추는 중…</div>`;
+    const code = ($("#stCode") || {}).value ? $("#stCode").value.trim() : "";
+    if (code) { let iv = null; try { iv = await rpc("nt_invite", { p_name: name, p_code: code }); } catch (x) {}
+      if (iv && iv.error) { $("#stGo").disabled = false; msg.innerHTML = `<div class="tip warnbox">${SERR[iv.error] || iv.error}</div>`; return; } }
     SYNC = { name, pin }; store.set("dangjik.sync", JSON.stringify(SYNC));
     const r = await syncNow(true); const go = $("#stGo"); if (go) go.disabled = false;
     if (r && !r.error) {
@@ -3666,6 +3672,7 @@ document.addEventListener("submit", async (e) => {
       return openStart();                                   // 새 사용자 → 근무 유형 고르기
     }
     SYNC = null; store.set("dangjik.sync", null);
+    if (r && r.error === "invite_required") { msg.innerHTML = `<div class="tip warnbox"><b>처음 보는 이름이에요.</b><br>처음 가입이면 <b>초대 코드</b>를 넣어 주세요. 이미 가입했다면 이름을 다시 확인해 주세요.</div>`; const c = $("#stCode"); if (c) c.focus(); return; }
     if (r && r.error === "wrong_pin") { msg.innerHTML = `<div class="tip warnbox"><b>이미 있는 이름이에요.</b><br>비밀번호를 다시 확인해 주세요.<div class="quick" style="margin-top:8px"><button type="button" id="stRetry">다시 입력</button><button type="button" id="stNew">모르겠어요 · 새로 시작</button></div></div>`; return; }
     if (r && r.error === "locked") { msg.innerHTML = `<div class="tip warnbox">비밀번호를 여러 번 틀려서 10분 동안 잠겼어요.<div class="quick" style="margin-top:8px"><button type="button" id="stNew">새로 시작</button></div></div>`; return; }
     msg.innerHTML = `<div class="tip warnbox">${esc(S.syncErr || "서버에 연결이 안 돼요")}<div class="quick" style="margin-top:8px"><button type="button" id="stNew">동기화 없이 시작</button></div></div>`;
@@ -3674,6 +3681,8 @@ document.addEventListener("submit", async (e) => {
   if (e.target.id !== "syForm") return; e.preventDefault();
   const name = $("#syName").value.trim(), pin = $("#syPin").value.trim();
   if (!name) return toast("이름을 넣어 주세요"); if (!/^[0-9]{4,8}$/.test(pin)) return toast("숫자 4–8자리로 넣어 주세요");
+  const code = ($("#syCode") || {}).value ? $("#syCode").value.trim() : "";
+  if (code) { let iv = null; try { iv = await rpc("nt_invite", { p_name: name, p_code: code }); } catch (x) {} if (iv && iv.error) return toast(SERR[iv.error] || iv.error); }
   SYNC = { name, pin }; store.set("dangjik.sync", JSON.stringify(SYNC)); toast("서버와 맞추는 중…");
   const r = await syncNow(true);
   if (!r || r.error) { const msg = S.syncErr || "연결이 안 돼요"; if (!r) { SYNC = null; store.set("dangjik.sync", null); } openMe(); const ni = $("#syName"), pi = $("#syPin"); if (ni) ni.value = name; if (pi) pi.focus(); return toast(msg); }
