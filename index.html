@@ -962,7 +962,7 @@ nav.tabs button{min-width:0}
 <script>
 {
 /* ================= 설정 ================= */
-const APP_VERSION = "1.2.0";
+const APP_VERSION = "1.2.1";
 const CFG = {
   SOURCE_URL: "https://dangjik.nextrade.co.kr/",
   AUTO_REFRESH_MIN: 5,   // 앱이 다시 보일 때 이 시간이 지났으면 재조회
@@ -2172,7 +2172,7 @@ function roomUpcoming(rm, days) {   // 앞으로 days일 동안 이 방 일정 [
   const out = [], t0 = today(), gid = roomGid(rm.room), mem = new Set(rm.members || []);
   for (let i = 0; i < days; i++) { const d = new Date(t0); d.setDate(t0.getDate() + i); const ds = ymd(d);
     TEV.filter(e => (gid ? e.groupId === gid : e.teamOf && mem.has(e.teamOf)) && occurs(e, ds)).forEach(e => out.push({ ds, e }));
-    if (!gid) { const r = dateMap[ds]; if (r) ["dawn", "night"].forEach(s2 => { if (r[s2] && mem.has(r[s2].name) && r[s2].name !== S.me) out.push({ ds, duty: s2, name: r[s2].name }); }); } }
+    if (!gid) { const r = dateMap[ds]; if (r) ["dawn", "night"].forEach(s2 => { if (r[s2] && r[s2].name && people && people[r[s2].name] === rm.title) out.push({ ds, duty: s2, name: r[s2].name }); }); } }   // 당번은 당직표 소속 기준 (앱을 안 써도, 나도 포함)
   return out; }
 function renderTeam() {
   const el = $("#teamList"); if (!el) return;
