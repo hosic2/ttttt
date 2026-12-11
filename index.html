@@ -934,7 +934,7 @@ nav.tabs button{min-width:0}
 .mt-wx{margin:6px 0 0 52px}.mwx{display:inline-block;font-size:12.5px;font-weight:700;color:var(--sub);padding:3px 9px;border-radius:10px;background:var(--card-2)}.mwx.warn{color:#2563eb;background:rgba(37,99,235,.1)}#chWx .mwx{margin-top:4px;font-size:12px}
 .layers{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:2px 0 10px}.lyr{padding:6px 11px;border-radius:999px;font-size:12.5px;font-weight:800;background:var(--card-2);color:var(--sub);opacity:.6}.lyr.on{opacity:1;background:var(--brand-soft);color:var(--brand)}.layers .link{margin-left:auto;font-size:12.5px}
 .grp{padding:10px 12px;border-radius:14px;background:var(--card-2);margin-bottom:8px}.grp-h{display:flex;align-items:center;gap:8px}.grp-h b{font-size:15px}.grp-h small{color:var(--sub);font-size:12px}.grp-n{color:var(--sub);font-size:12px}
-.ch.tm{opacity:.7;background:transparent!important;border:1px dashed var(--c,#94a3b8);color:var(--ink)!important}.ch.dawn.tm{border:1px dashed var(--dawn);color:var(--dawn)!important}.ch.night.tm{border:1px dashed var(--night);color:var(--night)!important}.ch.tm{font-size:10px}.ev-row.tm{opacity:.85}.ntask{position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:24px}.na-in{background:var(--card,#fff);color:var(--ink);border-radius:18px;padding:20px 18px 14px;width:100%;max-width:340px;box-shadow:0 12px 40px rgba(0,0,0,.3)}.na-t{display:block;font-size:17px;margin-bottom:10px}.na-m{margin:2px 0 14px;line-height:1.6;font-size:15px}.na-i{width:100%;box-sizing:border-box;font-size:16px;padding:12px;border-radius:12px;border:1px solid var(--line,#ddd);background:var(--bg,#fff);color:var(--ink)}.na-h{display:block;color:var(--sub);margin-top:6px}.na-b{display:flex;gap:8px;margin-top:14px}.na-b .btn{flex:1;margin:0}.btn.na-d{background:var(--sun,#ef4444);color:#fff}.orgline{display:block;width:100%;text-align:left;margin-top:8px;padding:9px 11px;border-radius:12px;background:var(--soft,rgba(127,127,127,.08));font-size:13px;line-height:1.5;color:var(--sub);border:0}.orgline b{color:var(--ink);margin-right:4px}.ch.gm{background:transparent!important;border:1px solid var(--c);color:var(--ink)!important}.tmn{font-style:normal;font-weight:800;color:var(--sub);font-size:12px}
+.ch.tm{opacity:.7;background:transparent!important;border:1px dashed var(--c,#94a3b8);color:var(--ink)!important}.ch.dawn.tm{border:1px dashed var(--dawn);color:var(--dawn)!important}.ch.night.tm{border:1px dashed var(--night);color:var(--night)!important}.ch.tm{font-size:10px}.ev-row.tm{opacity:.85}.link{position:relative}.link::after{content:"";position:absolute;inset:-9px -5px}.ntask{position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:24px}.na-in{background:var(--card,#fff);color:var(--ink);border-radius:18px;padding:20px 18px 14px;width:100%;max-width:340px;box-shadow:0 12px 40px rgba(0,0,0,.3)}.na-t{display:block;font-size:17px;margin-bottom:10px}.na-m{margin:2px 0 14px;line-height:1.6;font-size:15px}.na-i{width:100%;box-sizing:border-box;font-size:16px;padding:12px;border-radius:12px;border:1px solid var(--line,#ddd);background:var(--bg,#fff);color:var(--ink)}.na-h{display:block;color:var(--sub);margin-top:6px}.na-b{display:flex;gap:8px;margin-top:14px}.na-b .btn{flex:1;margin:0}.btn.na-d{background:var(--sun,#ef4444);color:#fff}.orgline{display:block;width:100%;text-align:left;margin-top:8px;padding:9px 11px;border-radius:12px;background:var(--soft,rgba(127,127,127,.08));font-size:13px;line-height:1.5;color:var(--sub);border:0}.orgline b{color:var(--ink);margin-right:4px}.ch.gm{background:transparent!important;border:1px solid var(--c);color:var(--ink)!important}.tmn{font-style:normal;font-weight:800;color:var(--sub);font-size:12px}
 .ch-tools{display:flex;gap:6px;margin:4px 0 6px}.ch-tools button{flex:1;padding:8px 0;border-radius:12px;background:var(--card-2);font-size:13px;font-weight:800;color:var(--sub)}.ch-tools button.on{background:var(--brand-soft);color:var(--brand)}
 .ch-panel{max-height:0;overflow:hidden;transition:max-height .25s}.ch-panel.open{max-height:42vh;overflow-y:auto;margin-bottom:8px;padding:8px;border-radius:14px;background:var(--card-2)}
 .vt{display:flex;align-items:center;gap:6px;margin:4px 0}.vt-b{flex:1;position:relative;display:flex;align-items:center;gap:6px;padding:9px 10px;border-radius:12px;background:var(--card);overflow:hidden;text-align:left;min-width:0}
@@ -958,7 +958,7 @@ nav.tabs button{min-width:0}
 <script>
 {
 /* ================= 설정 ================= */
-const APP_VERSION = "1.1.3";
+const APP_VERSION = "1.1.4";
 const CFG = {
   SOURCE_URL: "https://dangjik.nextrade.co.kr/",
   AUTO_REFRESH_MIN: 5,   // 앱이 다시 보일 때 이 시간이 지났으면 재조회
@@ -3390,7 +3390,8 @@ function importBackup(text) {
 }
 function openEvent(ev, preset) {
   if (ev && ev.shareId) return openSharedEv(ev);
-  const e = ev || { id: "", kind: "personal", title: "", date: S.sel || ymd(today()), endDate: "", allDay: true, start: "09:00", end: "10:00", color: EV_COLORS[0], memo: "", ...(preset || {}) };
+  const nh = Math.min(22, Math.max(7, new Date().getHours() + 1)), hh = (h) => String(h).padStart(2, "0") + ":00";   // 새 일정: 다음 정시부터 1시간
+  const e = ev || { id: "", kind: "personal", title: "", date: S.sel || ymd(today()), endDate: "", allDay: true, start: hh(nh), end: hh(nh + 1), color: EV_COLORS[0], memo: "", ...(preset || {}) };
   let place = e.place || null;
   let kind = isLeave(e) ? "leave" : e.kind === "extra" ? "extra" : "personal";
   const li0 = isLeave(e) ? leaveInfo(e) : { full: true };
@@ -3457,6 +3458,10 @@ function openEvent(ev, preset) {
   f.querySelectorAll("[data-kind]").forEach(b => b.addEventListener("click", () => { kind = b.dataset.kind; apply(); }));
   f.querySelectorAll("[data-half]").forEach(b => b.addEventListener("click", () => fillHalf(b.dataset.half)));
   ["fullLeave", "allDay"].forEach(n => f[n].addEventListener("change", apply));
+  let dur = 60; const mins = (v) => { const [a, b] = (v || "0:0").split(":").map(Number); return a * 60 + b; }, fmtm = (m) => { m = Math.min(m, 23 * 60 + 59); return String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0"); };
+  if (f.start && f.end) { const d0 = mins(f.end.value) - mins(f.start.value); if (d0 > 0) dur = d0;
+    f.start.addEventListener("change", () => { if (f.start.value) f.end.value = fmtm(mins(f.start.value) + dur); });   // 시작을 옮기면 끝도 같이
+    f.end.addEventListener("change", () => { const d1 = mins(f.end.value) - mins(f.start.value); if (d1 > 0) dur = d1; }); }
   ["workStart", "workEnd", "date", "xStart", "xEnd"].forEach(n => f[n].addEventListener("input", apply));
   f.querySelectorAll("[data-xp]").forEach(b => b.addEventListener("click", () => {
     const t = b.dataset.xp; let r = EXTRA_PRESET[t];
@@ -3612,12 +3617,14 @@ function renderAll() {
   $("#foot").innerHTML = `<b>NexTime ${APP_VERSION}</b> · 원본 게시 범위 ${esc(r)} · 날씨 ${esc((WX && WX.source) || "-")}(${CFG.PLACE})<br>${FIXED() ? "일정은 이 폰에만 저장돼요. 설정에서 백업해 두세요." : "조회 전용입니다. 당직 변경·교환은 내부 당직표 시스템에서 하세요."}`;
 }
 let TABS = ["home", "cal", "food", "board", "wx", "duty"];
+const TABY = {};   // 탭마다 보던 위치 기억 (같은 탭을 다시 누르면 맨 위로)
 function setTab(t) {
+  const same = t === S.tab; if (!same) TABY[S.tab] = SC().scrollTop;
   const from = TABS.indexOf(S.tab), to = TABS.indexOf(t), dir = Math.sign(to - from);
   TABS.forEach(k => { const el = $("#tab-" + k); el.classList.toggle("hidden", k !== t); el.style.transform = ""; el.style.opacity = ""; el.style.transition = ""; });
   S.tab = t; if (t === "food") { ensureFood(); loadScores(); setTimeout(() => radUI(), 30); renderMeets(); loadMeets(); } if (t === "board") { renderBoard(); loadBoard(); clearNoti("post-*"); } if (t === "cal" || t === "home") { loadShares(); loadGroups(); } renderCandBar(); badges();
   document.querySelectorAll("nav.tabs button").forEach(b => b.classList.toggle("on", b.dataset.tab === t));
-  SC().scrollTo({ top: 0 });
+  const y = same ? 0 : TABY[t] || 0; SC().scrollTo({ top: y }); if (y) requestAnimationFrame(() => SC().scrollTo({ top: y }));
   const el = $("#tab-" + t);
   if (dir && el.animate) el.animate([{ transform: `translateX(${dir * 48}px)`, opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 240, easing: "cubic-bezier(.2,.8,.2,1)" });
 }
