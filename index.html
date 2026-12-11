@@ -895,7 +895,7 @@ html,body{overscroll-behavior-y:none}
 .rlist.many{gap:3px}.rlist.many div{padding:5px 10px;font-size:13px}.rlist.many em{font-size:17px}
 .rov.land .rres:not(.hidden){max-height:calc(100% - 20px)}
 .race .lanes{justify-content:flex-start}.race .lanes>.lane:first-child{margin-top:auto}.race .lanes>.lane:last-child{margin-bottom:auto}
-.rbar b{white-space:nowrap;flex:none}.rbar .obs{min-width:0;flex:1;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rbar b{white-space:nowrap;flex:none}.rsnd{flex:none;border:0;background:rgba(127,127,127,.15);border-radius:999px;width:34px;height:34px;font-size:16px;padding:0}.rbar .obs{min-width:0;flex:1;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
 /* v83 같이 먹기 · 게시판 · 프로필 */
 .pav{display:inline-grid;place-items:center;border-radius:50%;object-fit:cover;color:#fff;font-weight:800;flex-shrink:0;border:2px solid var(--card);box-sizing:border-box;line-height:1}
@@ -969,7 +969,7 @@ nav.tabs button{min-width:0}
 <script>
 {
 /* ================= 설정 ================= */
-const APP_VERSION = "1.4.0";
+const APP_VERSION = "1.4.1";
 const CFG = {
   SOURCE_URL: "https://dangjik.nextrade.co.kr/",
   AUTO_REFRESH_MIN: 5,   // 앱이 다시 보일 때 이 시간이 지났으면 재조회
@@ -1747,6 +1747,49 @@ function openPay(opt) {
 }
 /* 동물 레이스: 늦게 들어올수록 많이 내기 */
 const ANIMALS = ["🐎", "🐇", "🐢", "🐕", "🐈", "🐖", "🐄", "🐓", "🦆", "🐧", "🦔", "🐿️", "🦘", "🐘", "🦒", "🐊"];
+/* 🎵 게임 배경음악: 직접 만든 칩튠 (Web Audio로 그때그때 합성 · 음원 파일 없음) · 🔊 버튼으로 끄고 켜기 · 무음 모드면 안 남 */
+const BGM = (() => {
+  let ac = null, out = null, timer = 0, song = null, step = 0, nextT = 0, owner = null, speed = 1, noiseBuf = null;
+  const isOn = () => store.get("dangjik.bgm") !== "0";
+  const ctx = () => { if (!ac) { const C = window.AudioContext || window.webkitAudioContext; if (!C) return null;
+      try { if (navigator.audioSession) navigator.audioSession.type = "ambient"; } catch (e) {}   // 다른 음악은 안 끊고, 무음 스위치는 따름
+      ac = new C(); out = ac.createGain(); out.gain.value = .45; out.connect(ac.destination);
+      noiseBuf = ac.createBuffer(1, ac.sampleRate * .2, ac.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+    if (ac.state === "suspended") ac.resume().catch(() => {}); return ac; };
+  const hz = (m) => 440 * Math.pow(2, (m - 69) / 12);
+  const tone = (m, t, dur, type, vol) => { const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.setValueAtTime(hz(m), t);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .008); g.gain.exponentialRampToValueAtTime(.0008, t + dur); o.connect(g); g.connect(out); o.start(t); o.stop(t + dur + .03); };
+  const hit = (t, kind) => { const s = ac.createBufferSource(), g = ac.createGain(), f = ac.createBiquadFilter(); s.buffer = noiseBuf;
+    f.type = kind === "hat" ? "highpass" : "lowpass"; f.frequency.value = kind === "hat" ? 7000 : 900; const v = kind === "hat" ? .12 : .4, d = kind === "hat" ? .04 : .12;
+    g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.001, t + d); s.connect(f); f.connect(g); g.connect(out); s.start(t); s.stop(t + d + .02);
+    if (kind === "kick") { const o = ac.createOscillator(), k = ac.createGain(); o.frequency.setValueAtTime(140, t); o.frequency.exponentialRampToValueAtTime(45, t + .12);
+      k.gain.setValueAtTime(.7, t); k.gain.exponentialRampToValueAtTime(.001, t + .15); o.connect(k); k.connect(out); o.start(t); o.stop(t + .17); } };
+  // 곡: 코드 진행(근음) + 멜로디 패턴(코드 안 음 번호) — 16분음표 16칸이 한 마디
+  const SONGS = {
+    race: { bpm: 150, chords: [[60, 64, 67], [55, 59, 62], [57, 60, 64], [53, 57, 60]],
+      mel: [0, -1, 1, 2, -1, 1, 0, 2, 3, -1, 2, 1, 0, -1, 2, -1], lead: "square", bass: [0, -1, 0, 12, -1, 0, 12, -1, 0, -1, 0, 12, -1, 0, 12, 7] },
+    marble: { bpm: 128, chords: [[62, 65, 69], [60, 64, 67], [58, 62, 65], [57, 61, 64]],
+      mel: [2, -1, 1, -1, 0, 1, 2, -1, 3, 2, -1, 1, 0, -1, 1, 2], lead: "triangle", bass: [0, -1, -1, 0, 7, -1, 0, -1, 0, -1, -1, 0, 7, -1, 12, -1] } };
+  const tick = () => {
+    if (!song || !ac || (owner && !owner.isConnected)) return stop();
+    const sp = 60 / (song.bpm * speed) / 4;
+    while (nextT < ac.currentTime + .18) {
+      const bar = Math.floor(step / 16) % song.chords.length, i = step % 16, ch = song.chords[bar], mi = song.mel[i], bi = song.bass[i];
+      if (mi >= 0) tone(ch[mi % 3] + (mi >= 3 ? 12 : 0) + 12, nextT, sp * 1.6, song.lead, .16);
+      if (bi >= 0) tone(ch[0] - 24 + bi, nextT, sp * 1.8, "triangle", .32);
+      if (i % 4 === 0) hit(nextT, "kick"); if (i % 2 === 1) hit(nextT, "hat"); if (i === 4 || i === 12) hit(nextT, "snare");
+      if (speed > 1 && i % 8 === 6) tone(ch[2] + 24, nextT, sp, "square", .08);   // 막판엔 반짝이 추가
+      nextT += sp; step++; } };
+  function start(name, el) { stop(); if (!isOn() || !ctx()) return; song = SONGS[name]; owner = el || null; step = 0; speed = 1; nextT = ac.currentTime + .05; tick(); timer = setInterval(tick, 40); }
+  function stop() { clearInterval(timer); timer = 0; song = null; }
+  function fast() { if (song && speed === 1) speed = 1.22; }
+  function fanfare() { if (!isOn() || !ctx()) return; const t = ac.currentTime + .05; [72, 76, 79, 84].forEach((m, k) => tone(m, t + k * .11, .3, "square", .2)); tone(84, t + .5, .9, "triangle", .25); tone(48, t + .5, .9, "triangle", .3); }
+  function toggle(name, el) { const on = !isOn(); store.set("dangjik.bgm", on ? "1" : "0"); if (on) start(name, el); else stop(); return on; }
+  document.addEventListener("visibilitychange", () => { if (document.hidden && ac) ac.suspend().catch(() => {}); else if (ac && song) ac.resume().catch(() => {}); });
+  return { start, stop, fast, fanfare, toggle, isOn };
+})();
+const bgmBtn = () => `<button class="rsnd" aria-label="배경음악">${BGM.isOn() ? "🔊" : "🔇"}</button>`;
+function bgmWire(ov, name) { const b = ov.querySelector(".rsnd"); if (!b) return; b.addEventListener("click", (e) => { e.stopPropagation(); const on = BGM.toggle(name, ov); b.textContent = on ? "🔊" : "🔇"; toast(on ? "🔊 배경음악 켬 · 무음 모드면 안 들려요" : "🔇 배경음악 끔"); }); }
 function startRace(opt) {
   opt = opt || {};
   const PL = opt.places || null;      // 🍽 가게 레이스: 1등 가게로 가요
@@ -1764,7 +1807,7 @@ function startRace(opt) {
   const obs = names.map(() => { const o = []; for (let x = 450; x < L - 300; x += rnd(240, 480)) { const k = Math.random();
     o.push(k < .32 ? { t: "hurdle", x } : k < .5 ? { t: "mud", x, w: rnd(90, 150) } : k < .62 ? { t: "boost", x, w: 90 } : { t: "item", x }); } return o; });
   const rs = names.map((nm, i) => ({ nm, a: PL ? EMO(PL[i]) : PAY.ani[nm] || free.pop() || pick(ANIMALS), x: 0, v: 4, tv: 4, ev: 0, evt: "", st: 0, jump: 0, fin: 0, i, used: new Set() }));
-  ov.innerHTML = `<div class="rbar"><button class="mx" aria-label="닫기">✕</button><b>🏁 ${PL ? "가게" : "동물"} 레이스 · ${TH.k}</b><span class="obs">${PL ? "1등 가게로 가요" : rule === "last" ? "꼴등이 다 내기" : rule === "first" ? "1등이 다 내기" : "등수별 비율"}${amt ? " · " + won(amt) : ""}</span><button class="rland" aria-label="가로로 보기">↻ 가로</button></div>
+  ov.innerHTML = `<div class="rbar"><button class="mx" aria-label="닫기">✕</button><b>🏁 ${PL ? "가게" : "동물"} 레이스 · ${TH.k}</b><span class="obs">${PL ? "1등 가게로 가요" : rule === "last" ? "꼴등이 다 내기" : rule === "first" ? "1등이 다 내기" : "등수별 비율"}${amt ? " · " + won(amt) : ""}</span>${bgmBtn()}<button class="rland" aria-label="가로로 보기">↻ 가로</button></div>
     <div class="rmini">${rs.map(r => `<b id="mm${r.i}">${r.a}</b>`).join("")}<i></i></div>
     <div class="rflash"></div><div class="rcount"></div>
     <div class="rstage" style="--bg:${TH.bg};--ln:${TH.ln};--ln2:${TH.ln2};--sky:${TH.sky};--lnc:${TH.k === "밤길" ? "#f1f1f1" : "#222"}">
@@ -1795,10 +1838,11 @@ function startRace(opt) {
   const say = (t) => { flash.textContent = t; flash.classList.remove("on"); void flash.offsetWidth; flash.classList.add("on"); };
   const order = []; let raf = 0, start = performance.now() + 2600, lead = null, lastSay = 0, done = false, cam = 0, lastF = performance.now();
   const shout = (now, t, pri) => { if (pri || now - lastSay > 1100) { say(t); lastSay = now; } };
-  const close = () => { cancelAnimationFrame(raf); removeEventListener("resize", fit); ov.remove(); unlockBody(); };
+  const close = () => { cancelAnimationFrame(raf); removeEventListener("resize", fit); BGM.stop(); ov.remove(); unlockBody(); };
+  bgmWire(ov, "race"); BGM.start("race", ov);
   ov.querySelector(".mx").addEventListener("click", close);
   const share = (rank) => !amt ? 0 : rule === "last" ? (rank === n ? amt : 0) : rule === "first" ? (rank === 1 ? amt : 0) : Math.round(amt * ratio[rank - 1] / 100 / 10) * 10;
-  const finishUp = () => { done = true; const ord = order.slice();
+  const finishUp = () => { done = true; const ord = order.slice(); BGM.stop(); BGM.fanfare();
     if (PL) { const w = PL[names.indexOf(ord[0].nm)]; res.classList.remove("hidden");
       res.innerHTML = `<div class="rw-k">🏁 1등! 오늘은 여기</div><div class="rw-n">${EMO(w)} ${esc(w.name)}</div><div class="rw-s">${esc(w.cat)} · 걸어서 ${walkMin(w.dist)}분</div>
         <div class="rlist ${n > 6 ? "many" : ""}">${ord.map((r, i) => `<div class="${i === 0 ? "pay" : ""}"><span>${i + 1}등</span><em>${r.a}</em><b>${esc(r.nm)}</b><i></i></div>`).join("")}</div>
@@ -1893,7 +1937,7 @@ function startRace(opt) {
         if (r.x >= L) { r.fin = order.length + 1; order.push(r); r.evt = ""; ov.querySelector("#lr" + r.i).textContent = r.fin === 1 ? "🥇" : r.fin === 2 ? "🥈" : r.fin === 3 ? "🥉" : r.fin + "등"; if (r.fin === 1) shout(now, `${r.a} ${r.nm} 1등!`, true); }
       }
       const ld = rs.filter(r => !r.fin).sort((a, b) => b.x - a.x)[0];
-      if (ld && !finalSaid && ld.x > L * .85) { finalSaid = true; shout(now, "🏁 마지막 직선!", true); stage.classList.add("final"); }
+      if (ld && !finalSaid && ld.x > L * .85) { finalSaid = true; shout(now, "🏁 마지막 직선!", true); stage.classList.add("final"); BGM.fast(); }
       // 사진 판독: 승부가 갈리는 두 마리가 결승 직전에 붙어 있으면 슬로모션
       const alive = rs.filter(r => !r.fin).sort((a, b) => b.x - a.x), key2 = rule === "last" ? alive.slice(-2) : alive.slice(0, 2);
       const close2 = key2.length === 2 && Math.abs(key2[0].x - key2[1].x) < 70 && Math.max(key2[0].x, key2[1].x) > L - 260 && (rule !== "last" || alive.length === 2);
@@ -2769,7 +2813,7 @@ function openRoulette(ids, opt) {
   const last = opt.last != null ? !!opt.last : store.get("dangjik.rlast") === "1";        // 꼴등 당첨 모드
   const NUM = (x) => opt.people ? 1 : Math.max(1, Math.min(5, CANDN[x.id] || 1));
   closeSheet(); const ov = document.createElement("div"); ov.className = "rov";
-  ov.innerHTML = `<div class="rbar"><button class="mx" aria-label="닫기">✕</button><b>🎱 마블 룰렛</b><span class="obs" id="rMap"></span></div>
+  ov.innerHTML = `<div class="rbar"><button class="mx" aria-label="닫기">✕</button><b>🎱 마블 룰렛</b><span class="obs" id="rMap"></span>${bgmBtn()}</div>
     <canvas class="rcv"></canvas><div class="rrank"></div><div class="rtrack"><i class="rt-f"></i></div><div class="rflash"></div><div class="rcount"></div><div class="rres hidden"></div>`;
   document.body.appendChild(ov); lockBody();
   const cv = ov.querySelector(".rcv"), g = cv.getContext("2d"), rank = ov.querySelector(".rrank"), res = ov.querySelector(".rres"), cnt = ov.querySelector(".rcount"), track = ov.querySelector(".rtrack"), flash = ov.querySelector(".rflash");
@@ -2952,7 +2996,7 @@ function openRoulette(ids, opt) {
     }
     const left = Math.ceil((start - now) / 800); cnt.textContent = now < start ? (left > 0 ? left : "") : now < start + 600 ? "GO!" : ""; cnt.classList.toggle("on", now < start + 600);
   };
-  const finishUp = (w) => { done = true;
+  const finishUp = (w) => { done = true; BGM.stop(); BGM.fanfare();
     res.classList.remove("hidden");
     if (opt.people) { res.innerHTML = `<div class="rw-k">${last ? "끝까지 남은 사람이 내기!" : "먼저 들어온 사람이 내기!"}</div><div class="rw-n">${EMO(w)} ${esc(w.name)}${opt.amt ? ` · ${won(opt.amt)}` : ""}</div>
       <div class="mc-a"><button class="btn" data-rwback="1">${opt.back ? "💬 채팅방으로" : "🎱 다시"}</button><button class="btn ghost" data-rwclose="1">닫기</button></div>`;
@@ -2967,7 +3011,7 @@ function openRoulette(ids, opt) {
     res.querySelector("[data-rwagain]").addEventListener("click", () => { close(); setTimeout(() => openRoulette(xs.map(x => x.id)), 80); }); };
   const loop = (now) => { if (!ov.isConnected) return;
     if (now >= start) {                                                     // 결승 직전 접전이면 슬로모션
-      const live = ms.filter(m => !m.fin).sort((a, b) => b.y - a.y); ts = !order.length && live.length > 1 && live[0].y > finish - 160 && live[0].y - live[1].y < 60 && live[0].p.id !== live[1].p.id ? .35 : 1;
+      const live = ms.filter(m => !m.fin).sort((a, b) => b.y - a.y); if (live[0] && live[0].y > finish * .8) BGM.fast(); ts = !order.length && live.length > 1 && live[0].y > finish - 160 && live[0].y - live[1].y < 60 && live[0].p.id !== live[1].p.id ? .35 : 1;
       if (!nextEv) nextEv = now + rnd(3500, 5500);
       if (now > nextEv && !order.length && ts === 1) { nextEv = now + rnd(3800, 6500); const ld = ms.filter(m => !m.fin).reduce((a, b) => a.y > b.y ? a : b, { y: 0 }); if (ld.y < finish * .9) bigEvent(now); }
       // 막힘 방지: 5초 동안 못 내려간 구슬은 툭 쳐 주고, 9초면 아래로 구조
@@ -2979,8 +3023,9 @@ function openRoulette(ids, opt) {
     loop._t = now;
     draw(now); const w = !done && winnerP(); if (w) finishUp(w);
     raf = requestAnimationFrame(loop); };
-  const close = () => { cancelAnimationFrame(raf); ov.remove(); unlockBody(); };
+  const close = () => { cancelAnimationFrame(raf); BGM.stop(); ov.remove(); unlockBody(); };
   ov.querySelector(".mx").addEventListener("click", close);
+  bgmWire(ov, "marble"); BGM.start("marble", ov);
   raf = requestAnimationFrame(loop);
 }
 
