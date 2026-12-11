@@ -969,7 +969,7 @@ nav.tabs button{min-width:0}
 <script>
 {
 /* ================= 설정 ================= */
-const APP_VERSION = "1.3.3";
+const APP_VERSION = "1.3.4";
 const CFG = {
   SOURCE_URL: "https://dangjik.nextrade.co.kr/",
   AUTO_REFRESH_MIN: 5,   // 앱이 다시 보일 때 이 시간이 지났으면 재조회
@@ -1628,6 +1628,7 @@ async function loadReviews(id) {
 
 /* ================= 지도: 카카오맵 (금투센터 ↔ 음식점, 길찾기) ================= */
 const LL = (p) => new kakao.maps.LatLng(p.lat, p.lng);
+const okLL = (x) => !!x && isFinite(x.lat) && isFinite(x.lng) && Math.abs(x.lat - HOME.lat) < .5 && Math.abs(x.lng - HOME.lng) < .5;   // 좌표가 비었거나 엉뚱하게 먼 곳(바다 등)은 지도 범위 계산에서 뺌
 const routeUrl = (x) => `https://map.kakao.com/link/to/${encodeURIComponent(x.name)},${x.lat},${x.lng}`;
 function addPin(map, p, html, cls, onTap) {
   const el = document.createElement("div"); el.className = "kpin " + (cls || ""); el.innerHTML = html;
@@ -1654,7 +1655,7 @@ function drawRoute(map, from, to, cb) {
 }
 const pinLabel = (x, full) => `<span>${EMO(x)}</span>${full ? `<b>${esc(x.name)}</b>` : ""}`;
 async function miniMap(el, x) {
-  try { await loadKakao(); if (!el.isConnected) return;
+  try { await loadKakao(); if (!el.isConnected) return; if (!okLL(x)) { el.innerHTML = `<div class="empty" style="padding:30px 0">이 가게는 위치 정보가 이상해요</div>`; return; }
     const map = new kakao.maps.Map(el, { center: LL(x), level: 3, draggable: false, scrollwheel: false, disableDoubleClickZoom: true });
     map.setZoomable && map.setZoomable(false);
     addPin(map, HOME, `<span>🏢</span><b>${HOME.name}</b>`, "home"); addPin(map, x, pinLabel(x, true), "dest");
@@ -1683,7 +1684,7 @@ function openMap(list, focusId, title, back) {
     const btn = e.currentTarget; if (watch != null) { navigator.geolocation.clearWatch(watch); watch = null; btn.classList.remove("on"); if (meOv) meOv.setMap(null); from = HOME; if (focus) route(focus); return; }
     btn.classList.add("on"); toast("내 위치를 찾는 중…");
     watch = navigator.geolocation.watchPosition((p) => {
-      const me = { lat: p.coords.latitude, lng: p.coords.longitude }; if (!map) return;
+      const me = { lat: p.coords.latitude, lng: p.coords.longitude }; if (!map || !isFinite(me.lat) || !isFinite(me.lng)) return;
       if (!meOv) { const el = document.createElement("div"); el.className = "kme"; meOv = new kakao.maps.CustomOverlay({ position: LL(me), content: el, zIndex: 9 }); }
       meOv.setPosition(LL(me)); meOv.setMap(map);
       const far = focus ? distM(me.lat, me.lng, focus.lat, focus.lng) : 0;
@@ -1691,9 +1692,12 @@ function openMap(list, focusId, title, back) {
         lastFix = me; if (focus && far < 5000) { from = me; route(focus); } else map.panTo(LL(me)); }
     }, () => { toast("위치 권한이 없어요 · 설정에서 허용해 주세요"); btn.classList.remove("on"); watch = null; }, { enableHighAccuracy: true, maximumAge: 5000, timeout: 15000 });
   });
+  const mapFix = () => { if (!map || !ov.isConnected) return; const c = map.getCenter && map.getCenter(); try { map.relayout && map.relayout(); if (c) map.setCenter(c); } catch (e) {} };
+  try { new ResizeObserver(mapFix).observe(ov.querySelector(".mapc")); } catch (e) {}
   loadKakao().then(() => {
-    map = new kakao.maps.Map(ov.querySelector(".mapc"), { center: LL(focus || HOME), level: focus ? 3 : 4 });
+    map = new kakao.maps.Map(ov.querySelector(".mapc"), { center: LL(focus || HOME), level: focus ? 3 : 4 }); mapFix();
     addPin(map, HOME, `<span>🏢</span><b>${HOME.name}</b>`, "home");
+    list = list.filter(okLL); if (focus && !okLL(focus)) focus = null;
     list.forEach(x => addPin(map, x, pinLabel(x, x.id === focusId || list.length <= 12), x.id === focusId ? "dest" : "pt", () => route(x)));
     if (focus) route(focus);
     else if (list.length) { const b = new kakao.maps.LatLngBounds(); b.extend(LL(HOME)); list.slice(0, 80).forEach(x => b.extend(LL(x))); map.setBounds(b, 70, 30, 40, 30); }
@@ -3154,17 +3158,25 @@ function radUI(live) {
   loadKakao().then(() => {
     const el = $("#radMapC"); if (!el) return;
     if (!RADM.map || !el.firstChild) { RADM.map = new kakao.maps.Map(el, { center: LL(HOME), level: 4, draggable: false, scrollwheel: false, disableDoubleClickZoom: true }); RADM.map.setZoomable && RADM.map.setZoomable(false);
+      try { RADM.ro && RADM.ro.disconnect(); RADM.ro = new ResizeObserver(() => radFit()); RADM.ro.observe(el); } catch (e) {}
       RADM.circle = new kakao.maps.Circle({ center: LL(HOME), radius: r, strokeWeight: 2, strokeColor: "#e4002b", strokeOpacity: .9, fillColor: "#e4002b", fillOpacity: .1 }); RADM.circle.setMap(RADM.map);
       addPin(RADM.map, HOME, `<span>🏢</span><b>${HOME.name}</b>`, "home"); RADM.key = ""; RADM.dots = []; }
     RADM.circle.setRadius(r);
     const key = [FOOD ? FOOD.at : 0, S.fkind, [...CS()].join(), FSTATE.fav, Object.keys(FME.hide).length, Object.keys(FME.extra).length].join("|");
     if (key !== RADM.key && FOOD) { RADM.key = key; RADM.dots.forEach(d => d.ov.setMap(null)); RADM.dots = [];
-      allItems(S.fkind).filter(x => !FME.hide[x.id] && (!CS().size || CS().has(x.cat)) && (!FSTATE.fav || FME.fav[x.id])).slice(0, 1200).forEach(x => {
+      allItems(S.fkind).filter(x => !FME.hide[x.id] && (!CS().size || CS().has(x.cat)) && (!FSTATE.fav || FME.fav[x.id])).filter(okLL).slice(0, 1200).forEach(x => {
         const el2 = document.createElement("div"); el2.className = "rdot"; const ov = new kakao.maps.CustomOverlay({ position: LL(x), content: el2, zIndex: 1 }); ov.setMap(RADM.map); RADM.dots.push({ x, el: el2, ov }); }); }
     RADM.dots.forEach(d => d.el.classList.toggle("out", d.x.dist > r));
-    if (RADM.circle.getBounds) RADM.map.setBounds(RADM.circle.getBounds(), 6, 6, 6, 6);         // 원이 지도에 딱 들어오게
+    radFit();
   }).catch(() => { const el = $("#radMapC"); if (el && !el.firstChild) el.innerHTML = `<div class="empty" style="padding:40px 0">지도를 불러오지 못했어요</div>`; });
 }
+// 지도가 크기 0일 때(탭 전환·앱 복귀 중) 맞추면 엉뚱한 바다로 날아가고 그대로 굳음 → 크기가 생긴 뒤 다시 재고(relayout) 금투센터 기준으로 맞춤
+let radFitT = 0;
+function radFit(tries) { clearTimeout(radFitT); const el = $("#radMapC"); if (!RADM.map || !el || !el.isConnected) return;
+  if (el.offsetWidth < 40 || el.offsetHeight < 40) { if ((tries || 0) < 20) radFitT = setTimeout(() => radFit((tries || 0) + 1), 250); return; }
+  try { RADM.map.relayout && RADM.map.relayout(); RADM.map.setCenter(LL(HOME)); if (RADM.circle && RADM.circle.getBounds) RADM.map.setBounds(RADM.circle.getBounds(), 6, 6, 6, 6); } catch (e) {} }
+document.addEventListener("visibilitychange", () => { if (!document.hidden && S.tab === "food") setTimeout(() => radFit(), 300); });
+addEventListener("orientationchange", () => setTimeout(() => radFit(), 400));
 const condTxt = (cs) => { cs = cs || FSTATE.cats; return `${FSTATE.dist >= 9999 ? "더현대·IFC까지" : FSTATE.dist + "m"}${cs.size ? " · " + [...cs][0] + (cs.size > 1 ? ` 외 ${cs.size - 1}` : "") : ""}${FSTATE.fav ? " · ❤️" : ""}`; };
 /* 메뉴 탭 */
 function renderFood() {
