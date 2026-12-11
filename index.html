@@ -890,6 +890,13 @@ html,body{overscroll-behavior-y:none}
 .rland{margin-left:4px;font-size:12.5px;font-weight:800;color:var(--brand);background:var(--brand-soft);border-radius:999px;padding:6px 11px;flex-shrink:0}
 .rov.land .rbar{padding:8px 14px 8px calc(14px + var(--safe-t))}.rov.land .lanes{padding:6px 10px 8px calc(10px + var(--safe-t))}.rov.land .rmini{margin:6px 14px 0 calc(14px + var(--safe-t))}
 .rov.land .rres{max-height:100%;overflow:auto}
+/* 레이스 결과·헤더가 작은 화면·많은 인원·가로 보기에서 깨지지 않게 */
+.rres:not(.hidden){display:flex;flex-direction:column;max-height:calc(100% - 28px - var(--safe-b) - var(--safe-t));overflow:hidden}.rres>*{flex:none}.rres .rlist{flex:1 1 auto;min-height:56px;max-height:none}
+.rlist.many{gap:3px}.rlist.many div{padding:5px 10px;font-size:13px}.rlist.many em{font-size:17px}
+.rov.land .rres:not(.hidden){max-height:calc(100% - 20px)}
+.race .lanes{justify-content:flex-start}.race .lanes>.lane:first-child{margin-top:auto}.race .lanes>.lane:last-child{margin-bottom:auto}
+.rbar b{white-space:nowrap;flex:none}.rbar .obs{min-width:0;flex:1;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
 /* v83 같이 먹기 · 게시판 · 프로필 */
 .pav{display:inline-grid;place-items:center;border-radius:50%;object-fit:cover;color:#fff;font-weight:800;flex-shrink:0;border:2px solid var(--card);box-sizing:border-box;line-height:1}
 .meet{border-top:1px solid var(--line);padding:12px 0}.meet:first-of-type{border-top:0;padding-top:4px}.meet.past{opacity:.55}
@@ -962,7 +969,7 @@ nav.tabs button{min-width:0}
 <script>
 {
 /* ================= 설정 ================= */
-const APP_VERSION = "1.3.1";
+const APP_VERSION = "1.3.2";
 const CFG = {
   SOURCE_URL: "https://dangjik.nextrade.co.kr/",
   AUTO_REFRESH_MIN: 5,   // 앱이 다시 보일 때 이 시간이 지났으면 재조회
@@ -1790,7 +1797,7 @@ function startRace(opt) {
   const finishUp = () => { done = true; const ord = order.slice();
     if (PL) { const w = PL[names.indexOf(ord[0].nm)]; res.classList.remove("hidden");
       res.innerHTML = `<div class="rw-k">🏁 1등! 오늘은 여기</div><div class="rw-n">${EMO(w)} ${esc(w.name)}</div><div class="rw-s">${esc(w.cat)} · 걸어서 ${walkMin(w.dist)}분</div>
-        <div class="rlist">${ord.map((r, i) => `<div class="${i === 0 ? "pay" : ""}"><span>${i + 1}등</span><em>${r.a}</em><b>${esc(r.nm)}</b><i></i></div>`).join("")}</div>
+        <div class="rlist ${n > 6 ? "many" : ""}">${ord.map((r, i) => `<div class="${i === 0 ? "pay" : ""}"><span>${i + 1}등</span><em>${r.a}</em><b>${esc(r.nm)}</b><i></i></div>`).join("")}</div>
         <div class="mc-a"><button class="btn" data-rwev="1">📅 일정에 넣기</button><button class="btn ghost" data-rwmap="1">🧭 길 안내</button></div>
         <div class="mc-a"><button class="btn ghost" data-rwmeet="1">👥 같이 먹을 사람</button><button class="btn ghost" data-ragain="1">🏁 다시</button></div>`;
       res.querySelector("[data-rwev]").addEventListener("click", () => { close(); setTimeout(() => placeEvent(w.id, new Date().getHours() < 15 ? "lunch" : "dinner"), 80); });
@@ -1807,8 +1814,9 @@ function startRace(opt) {
     res.classList.remove("hidden");
     const payer = rule === "last" ? ord[n - 1] : rule === "first" ? ord[0] : null;
     res.innerHTML = `<div class="rw-k">${payer ? "오늘 계산은" : "등수별 계산"}</div>${payer ? `<div class="rw-n">${payer.a} ${esc(payer.nm)}${amt ? ` · ${won(amt)}` : ""}</div>` : ""}
-      <div class="rlist">${ord.map((r, i) => `<div class="${r === payer || (!payer && amts[i]) ? "pay" : ""}"><span>${i + 1 === n ? "꼴등" : i + 1 + "등"}</span><em>${r.a}</em><b>${esc(r.nm)}</b><i>${amt ? won(amts[i]) : ""}</i></div>`).join("")}</div>
+      <div class="rlist ${n > 6 ? "many" : ""}">${ord.map((r, i) => `<div class="${r === payer || (!payer && amts[i]) ? "pay" : ""}"><span>${i + 1 === n ? "꼴등" : i + 1 + "등"}</span><em>${r.a}</em><b>${esc(r.nm)}</b><i>${amt ? won(amts[i]) : ""}</i></div>`).join("")}</div>
       <div class="mc-a"><button class="btn" data-ragain="1">🏁 새 코스로 다시</button><button class="btn ghost" data-rclose="1">닫기</button></div>`;
+    { const rl = res.querySelector(".rlist"); if (rl && rule === "last") requestAnimationFrame(() => { rl.scrollTop = rl.scrollHeight; }); }   // 꼴등(내는 사람)이 목록 밖에 숨지 않게
     if (opt.onDone) { const ra = res.querySelector("[data-ragain]"); ra.textContent = "💬 채팅방으로"; ra.addEventListener("click", () => { close(); opt.back && opt.back(); }); res.querySelector("[data-rclose]").addEventListener("click", close);
       opt.onDone(ord.map(r => r.nm), amts); return; }
     res.querySelector("[data-ragain]").addEventListener("click", () => { close(); setTimeout(startRace, 80); });
