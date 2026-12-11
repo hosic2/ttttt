@@ -360,12 +360,12 @@ button.drow.on{background:var(--card-2)}
         <button class="ib" id="prevM" aria-label="이전 달"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg></button>
         <button class="link" id="todayM">오늘</button>
         <span style="flex:1"></span>
-        <button class="link" data-teams="1" id="teamBtn">👥 팀</button>
         <button class="addbtn" data-newev="1" id="calAdd"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>일정</button>
         <button class="ib" id="nextM" aria-label="다음 달"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M9 5l7 7-7 7"/></svg></button>
       </div>
+      <div class="layers" id="calLayers"></div>
       <div class="grid" id="calGrid"></div>
-      <div class="legend"><span><i style="background:var(--dawn)"></i>새벽 06:30–15:30</span><span><i style="background:var(--night)"></i>야간 13:00–21:30</span><span><i style="background:#14b8a6"></i>내 일정</span><span><i style="background:#94a3b8"></i>팀원</span></div>
+      <div class="legend"><span><i style="background:var(--dawn)"></i>새벽 06:30–15:30</span><span><i style="background:var(--night)"></i>야간 13:00–21:30</span><span><i style="background:#14b8a6"></i>내 일정</span><span><i style="background:#94a3b8"></i>모임·조직 (점선)</span></div>
     </div>
     <div class="card" id="selCard"></div>
   </section>
@@ -932,8 +932,9 @@ nav.tabs button{min-width:0}
 /* v96 투표 · 정산 · 읽음 · 공지 */
 .sheet.chatmode{height:min(90dvh,780px);display:flex;flex-direction:column;overflow:hidden}.sheet.chatmode .ch-list{flex:1;height:auto;min-height:140px}.sheet.chatmode .ch-panel.open{max-height:34%}
 .mt-wx{margin:6px 0 0 52px}.mwx{display:inline-block;font-size:12.5px;font-weight:700;color:var(--sub);padding:3px 9px;border-radius:10px;background:var(--card-2)}.mwx.warn{color:#2563eb;background:rgba(37,99,235,.1)}#chWx .mwx{margin-top:4px;font-size:12px}
+.layers{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:2px 0 10px}.lyr{padding:6px 11px;border-radius:999px;font-size:12.5px;font-weight:800;background:var(--card-2);color:var(--sub);opacity:.6}.lyr.on{opacity:1;background:var(--brand-soft);color:var(--brand)}.layers .link{margin-left:auto;font-size:12.5px}
 .grp{padding:10px 12px;border-radius:14px;background:var(--card-2);margin-bottom:8px}.grp-h{display:flex;align-items:center;gap:8px}.grp-h b{font-size:15px}.grp-h small{color:var(--sub);font-size:12px}.grp-n{color:var(--sub);font-size:12px}
-.ch.tm{opacity:.7;background:transparent!important;border:1px dashed var(--c,#94a3b8);color:var(--ink)!important}.ch.dawn.tm,.ch.night.tm{border-color:var(--sub)}.ev-row.tm{opacity:.85}.tmn{font-style:normal;font-weight:800;color:var(--sub);font-size:12px}
+.ch.tm{opacity:.7;background:transparent!important;border:1px dashed var(--c,#94a3b8);color:var(--ink)!important}.ch.dawn.tm{border:1px dashed var(--dawn);color:var(--dawn)!important}.ch.night.tm{border:1px dashed var(--night);color:var(--night)!important}.ch.tm{font-size:10px}.ev-row.tm{opacity:.85}.ch.gm{background:transparent!important;border:1px solid var(--c);color:var(--ink)!important}.tmn{font-style:normal;font-weight:800;color:var(--sub);font-size:12px}
 .ch-tools{display:flex;gap:6px;margin:4px 0 6px}.ch-tools button{flex:1;padding:8px 0;border-radius:12px;background:var(--card-2);font-size:13px;font-weight:800;color:var(--sub)}.ch-tools button.on{background:var(--brand-soft);color:var(--brand)}
 .ch-panel{max-height:0;overflow:hidden;transition:max-height .25s}.ch-panel.open{max-height:42vh;overflow-y:auto;margin-bottom:8px;padding:8px;border-radius:14px;background:var(--card-2)}
 .vt{display:flex;align-items:center;gap:6px;margin:4px 0}.vt-b{flex:1;position:relative;display:flex;align-items:center;gap:6px;padding:9px 10px;border-radius:12px;background:var(--card);overflow:hidden;text-align:left;min-width:0}
@@ -957,7 +958,7 @@ nav.tabs button{min-width:0}
 <script>
 {
 /* ================= 설정 ================= */
-const APP_VERSION = "v110";
+const APP_VERSION = "v111";
 const CFG = {
   SOURCE_URL: "https://dangjik.nextrade.co.kr/",
   AUTO_REFRESH_MIN: 5,   // 앱이 다시 보일 때 이 시간이 지났으면 재조회
@@ -2072,43 +2073,59 @@ function meetWx(m) {
   const rain = pop != null && pop >= 30, cold = temp != null && temp <= 0;
   return `<span class="mwx ${rain ? "warn" : ""}">${WEMO[w.k] || "🌤️"} ${hm.slice(0, 2)}시 ${esc(w.t)} · ${T(temp)}${pop != null ? ` · 비 ${pop}%` : ""}${rain ? " · 우산 챙기기" : cold ? " · 따뜻하게" : ""}</span>`; }
 
-/* 👥 조직·모임: 같은 곳에 속하면 서로의 일정(당번·휴가·추가근무·개인 일정)이 내 캘린더에 · 소속원 누구나 초대 · 🔒 나만 보기 일정은 공유 안 함 */
+/* 📅 캘린더 4갈래: 🙋 개인(식사·모임 약속 포함) · 🌙 당직 · 👥 모임(직접 만들고 누구나 초대) · 🏢 조직(당직표 소속대로 자동)
+   🔒 나만 보기 일정은 모임·조직 어디에도 공유 안 함 */
 let GROUPS = store.json("dangjik.groups", []), TEV = store.json("dangjik.tev", []), grpBusy = false;
-const teamOn = () => store.get("dangjik.teamShow") !== "0";
-const teamNames = () => new Set(GROUPS.flatMap(g => g.members || []).filter(n => !syncOn() || n !== SYNC.name));
+const DUTYL = { dawn: "아침당번", night: "야간당번" };
+const LAYERS = () => Object.assign({ me: 1, duty: 1, grp: 1, org: 1 }, store.json("dangjik.layers", {}));
+const teamOn = () => true;
+const myDept = () => !FIXED() && S.me && people && people[S.me] || "";
+const grpNames = () => new Set(GROUPS.flatMap(g => g.members || []).filter(n => n !== (SYNC && SYNC.name) && n !== S.me));
+const orgNames = () => { const d = myDept(); return new Set(d ? Object.keys(people || {}).filter(n => people[n] === d && n !== S.me) : []); };
+const teamNames = () => LAYERS().org ? orgNames() : new Set();   // 당번은 조직만
 async function loadGroups() {
   if (!syncOn() || grpBusy) return; grpBusy = true;
-  const g = await sx("nt_group_list", null, true);
-  if (Array.isArray(g)) { GROUPS = g; store.set("dangjik.groups", JSON.stringify(GROUPS)); needAv([...teamNames()]); }
-  const f = GROUPS.length ? await sx("nt_group_feed", null, true) : [];
-  grpBusy = false;
-  if (Array.isArray(f)) { const mine = new Set(EV.filter(e => e.meetId).map(e => e.meetId));
-    const nx = f.filter(x => x.data && x.data.date && !(x.data.meetId && mine.has(x.data.meetId))).map(x => ({ ...x.data, id: `t:${x.owner}:${x.data.id}`, teamOf: x.owner }));
-    if (JSON.stringify(nx) !== JSON.stringify(TEV)) { TEV = nx; store.set("dangjik.tev", JSON.stringify(TEV)); try { renderCal(); } catch (e) {} } }
+  try {
+    const g = await sx("nt_group_list", null, true);
+    if (Array.isArray(g)) { GROUPS = g; store.set("dangjik.groups", JSON.stringify(GROUPS)); }
+    const d = myDept(); if (d !== store.get("dangjik.orgSent")) { const r = await sx("nt_org_set", { p_dept: d }, true); if (r) store.set("dangjik.orgSent", d); }
+    const f = GROUPS.length ? await sx("nt_group_feed", null, true) : [], o = d ? await sx("nt_org_feed", null, true) : [];
+    if (Array.isArray(f) && Array.isArray(o)) { const mine = new Set(EV.filter(e => e.meetId).map(e => e.meetId)), seen = new Set(), nx = [];
+      for (const x of o) { const k = x.owner + ":" + (x.data && x.data.id); if (!x.data || !x.data.date || seen.has(k) || (x.data.meetId && mine.has(x.data.meetId))) continue;
+        seen.add(k); nx.push({ ...x.data, id: `t:${x.owner}:${x.data.id}`, teamOf: x.owner, layer: "org" }); }
+      for (const x of f) { if (!x.data || !x.data.date) continue; nx.push({ ...x.data, id: `g:${x.group_id}:${x.data.id}`, evId: x.data.id, groupId: x.group_id, groupName: x.group, layer: "grp" }); }   // 모임 일정: 누가 올렸는지 없이 일정만
+      needAv([...new Set(nx.filter(x => x.teamOf).map(x => x.teamOf))]);
+      if (JSON.stringify(nx) !== JSON.stringify(TEV)) { TEV = nx; store.set("dangjik.tev", JSON.stringify(TEV)); try { renderCal(); } catch (e) {} } }
+  } finally { grpBusy = false; }
   publishGev(); }
 let gevT = 0;
 function publishGev(soon) { clearTimeout(gevT); gevT = setTimeout(async () => {
-  if (!syncOn() || !GROUPS.length) return; const lim = new Date(today()); lim.setDate(lim.getDate() - 7); const ls = ymd(lim);
+  if (!syncOn() || !myDept()) return; const lim = new Date(today()); lim.setDate(lim.getDate() - 7); const ls = ymd(lim);
   const xs = EV.filter(e => !e.private && !e.shareId && ((e.endDate || e.date) >= ls || e.repeat)).slice(0, 300)
     .map(e => ({ id: e.id, kind: e.kind, title: e.title, date: e.date, endDate: e.endDate || "", allDay: !!e.allDay, start: e.start || "", end: e.end || "", color: e.color, repeat: e.repeat || "",
       workStart: e.workStart || "", workEnd: e.workEnd || "", meetId: e.meetId || null, ...(e.place ? { place: { id: e.place.id, name: e.place.name, cat: e.place.cat, k: e.place.k } } : {}) }));
   const h = JSON.stringify(xs); if (h === store.get("dangjik.gevSent")) return;
   const r = await sx("nt_gev_put", { p_events: xs }, true); if (r) store.set("dangjik.gevSent", h); }, soon ? 300 : 2500); }
-const evOnT = (ds) => { const a = evOn(ds); if (!teamOn() || !TEV.length) return a;
-  return a.concat(TEV.filter(e => occurs(e, ds)).sort((x, y) => (x.allDay ? "" : x.start || "").localeCompare(y.allDay ? "" : y.start || ""))); };
+const evOnT = (ds) => { const L = LAYERS(), a = L.me ? evOn(ds) : [];
+  return a.concat(TEV.filter(e => L[e.layer || "grp"] && occurs(e, ds)).sort((x, y) => (x.allDay ? "" : x.start || "").localeCompare(y.allDay ? "" : y.start || ""))); };
+function renderLayers() {
+  const el = $("#calLayers"); if (!el) return; const L = LAYERS(), d = myDept();
+  el.innerHTML = [["me", "🙋 개인"], ["duty", "🌙 당직"], ["grp", "👥 모임"], ...(d ? [["org", `🏢 ${d}`]] : [])].map(([k, l]) => `<button class="lyr ${L[k] ? "on" : ""}" data-layer="${k}">${esc(l)}</button>`).join("")
+    + `<button class="link" data-teams="1">모임 관리</button>`; }
 function openTeamEv(id) {
   const e = TEV.find(x => x.id === id); if (!e) return;
-  sheet(`<div class="grab"></div><div class="po-h" style="display:flex;align-items:center;gap:10px">${avatarHTML(e.teamOf, 40)}<div><b style="font-size:17px">${esc(e.teamOf)}</b><br><small style="color:var(--sub)">팀원 일정 · 보기 전용</small></div></div>
-    <h3 style="margin-top:12px">${esc(e.title)}</h3>
+  sheet(`<div class="grab"></div><div class="po-h" style="display:flex;align-items:center;gap:10px">${avatarHTML(e.teamOf, 40)}<div><b style="font-size:17px">${esc(e.teamOf)}</b><br><small style="color:var(--sub)">${e.layer === "org" ? "🏢 " + esc(myDept()) : "👥 모임"} 일정 · 보기 전용</small></div></div>
+    <h3 style="margin-top:12px">${esc(e.teamOf)} - ${esc(e.title)}</h3>
     <p style="line-height:1.7">📅 ${fmtMD(e.date)}${e.endDate ? " – " + fmtMD(e.endDate) : ""} ${isLeave(e) ? "· " + leaveDesc(e) : e.allDay ? "· 종일" : `· ${e.start}${e.end ? "–" + e.end : ""}`}${e.repeat ? " · 반복" : ""}
     ${e.place ? `<br>${EMO(e.place)} ${esc(e.place.name)}` : ""}</p><button class="btn ghost" data-close>닫기</button>`); }
 function openTeams() {
-  if (!syncOn()) return sheet(`<div class="grab"></div><h3>👥 조직·모임</h3><p>동기화를 켜면 조직·모임을 만들고, 같은 곳 사람들의 일정을 내 캘린더에서 같이 볼 수 있어요.</p><button class="btn" data-opensync="1">동기화 켜기</button><button class="btn ghost" data-close>닫기</button>`);
-  sheet(`<div class="grab"></div><h3>👥 조직·모임</h3><p>같은 곳에 속한 사람끼리 <b>당번·휴가·추가 근무·일정</b>이 서로의 캘린더에 보여요. 일정을 만들 때 <b>🔒 나만 보기</b>를 켜면 공유되지 않아요.</p>
-    <label class="chk" style="margin:6px 0 10px"><input type="checkbox" id="teamShowChk" ${teamOn() ? "checked" : ""}>내 캘린더에 팀원 일정 보이기</label>
+  if (!syncOn()) return sheet(`<div class="grab"></div><h3>👥 모임</h3><p>동기화를 켜면 모임을 만들고, 같은 모임 사람들의 일정을 내 캘린더에서 같이 볼 수 있어요.</p><button class="btn" data-opensync="1">동기화 켜기</button><button class="btn ghost" data-close>닫기</button>`);
+  const d = myDept();
+  sheet(`<div class="grab"></div><h3>👥 모임</h3><p>직접 만들고 소속원 누구나 초대할 수 있어요. 일정을 만들 때 <b>어디에 → 👥 모임</b>을 고르면 그 모임 사람 모두의 캘린더에 같이 보여요.</p>
+    <div class="tipbox" style="font-size:13px;margin-bottom:10px">🏢 <b>조직</b>은 따로 만들 필요 없어요 · ${d ? `당직표 소속 <b>${esc(d)}</b> 사람들과 서로의 <b>당번·일정</b>이 자동으로 공유돼요 (${orgNames().size}명) · 🔒 나만 보기 일정은 빼고` : "당직표에 이름이 있는 분만 소속 조직과 자동으로 공유돼요"}</div>
     <div id="grpList">${GROUPS.length ? GROUPS.map(g => `<div class="grp"><div class="grp-h"><b>${esc(g.name)}</b><small>${(g.members || []).length}명</small><span style="flex:1"></span><button class="link" data-ginv="${g.id}">＋ 초대</button><button class="link" data-gren="${g.id}">이름</button><button class="link danger" data-gleave="${g.id}">나가기</button></div>
       <div class="avs" style="margin:6px 0 2px">${(g.members || []).slice(0, 12).map(n => avatarHTML(n, 26)).join("")}</div><small class="grp-n">${esc((g.members || []).join(", "))}</small></div>`).join("") : `<div class="empty" style="padding:6px 0">아직 없어요 · 팀이나 친한 사람끼리 만들어 보세요</div>`}</div>
-    <button class="btn" data-gnew="1" style="margin-top:10px">＋ 조직·모임 만들기</button><button class="btn ghost" data-close>닫기</button>`); }
+    <button class="btn" data-gnew="1" style="margin-top:10px">＋ 모임 만들기</button><button class="btn ghost" data-close>닫기</button>`); }
 /* 💬 모집별 채팅 (참여한 사람만) · 🔔 푸시 알림 */
 const defRoom = (ds, k) => { const d = parse(ds); return `${d.getMonth() + 1}/${d.getDate()}(${DOW[d.getDay()]}) ${k}`; };
 const roomName = (m) => m.title || defRoom(m.day, MK[m.hm] ? m.hm : meetKind(m.hm));
@@ -2409,7 +2426,7 @@ function badges() {
   if (fb && S.tab === "food" && MEETS.some(chatUnread)) fb.classList.remove("ndot");
   if (S.tab === "food" && MEETS.length) store.set("dangjik.meetSeen", MEETS.reduce((a, m) => m.created_at > a ? m.created_at : a, mSeen)); }
 document.addEventListener("click", async (e) => {
-  const t = e.target.closest("[data-mtnew],[data-mtform],[data-mtjoin],[data-mtdel],[data-mtcal],[data-mtplace],[data-opensync],[data-bdref],[data-bddel],[data-bdc],[data-cmgo],[data-cmdel],[data-bdmore],[data-pmore],[data-callc],[data-teams],[data-gnew],[data-ginv],[data-gren],[data-gleave],[data-shleave],[data-shplace],[data-pedit],[data-cedit],[data-pecancel],[data-pesave],[data-cesave],[data-mtchat],[data-chname],[data-members],[data-chpanel],[data-vote],[data-vfix],[data-vadd],[data-vspin],[data-vrace],[data-padd],[data-pmark],[data-pdel],[data-plike],[data-ppin],[data-pushon],[data-pushoff],[data-pushtest],[data-pushhelp],#bdGo,#avPick,#avDel,[data-meetfrom]"); if (!t) return;
+  const t = e.target.closest("[data-mtnew],[data-mtform],[data-mtjoin],[data-mtdel],[data-mtcal],[data-mtplace],[data-opensync],[data-bdref],[data-bddel],[data-bdc],[data-cmgo],[data-cmdel],[data-bdmore],[data-pmore],[data-callc],[data-teams],[data-layer],[data-gnew],[data-ginv],[data-gren],[data-gleave],[data-shleave],[data-shplace],[data-pedit],[data-cedit],[data-pecancel],[data-pesave],[data-cesave],[data-mtchat],[data-chname],[data-members],[data-chpanel],[data-vote],[data-vfix],[data-vadd],[data-vspin],[data-vrace],[data-padd],[data-pmark],[data-pdel],[data-plike],[data-ppin],[data-pushon],[data-pushoff],[data-pushtest],[data-pushhelp],#bdGo,#avPick,#avDel,[data-meetfrom]"); if (!t) return;
   if (t.dataset.opensync) return openMe();
   if (t.dataset.mtchat) return openChat(+t.dataset.mtchat);
   if (t.dataset.members) return openMembers(+t.dataset.members);
@@ -2458,13 +2475,14 @@ document.addEventListener("click", async (e) => {
   if (t.dataset.shplace) { closeSheet(); return setTimeout(() => openPlace(t.dataset.shplace), 120); }
   if (t.dataset.shleave) { if (!confirm("이 일정에서 빠질까요? 내 캘린더에서도 지워져요.")) return; const id = +t.dataset.shleave; const r = await sx("nt_share_leave", { p_id: id }); if (!r) return;
     const off = store.json("dangjik.shareOff", {}); off[id] = 1; store.set("dangjik.shareOff", JSON.stringify(off)); EV = EV.filter(e => e.shareId !== id); saveEvents(); closeSheet(); renderAll(); return toast("일정에서 빠졌어요"); }
+  if (t.dataset.layer) { const L = LAYERS(); L[t.dataset.layer] = L[t.dataset.layer] ? 0 : 1; store.set("dangjik.layers", JSON.stringify(L)); return renderCal(); }
   if (t.dataset.teams) return openTeams();
-  if (t.dataset.gnew) { const n = prompt("조직·모임 이름 (예: 인프라실, 점심팟)"); if (!n || !n.trim()) return; const r = await sx("nt_group_create", { p_gname: n.trim() }); if (!r) return; await loadGroups(); openTeams();
+  if (t.dataset.gnew) { const n = prompt("모임 이름 (예: 점심팟, 운동 모임)"); if (!n || !n.trim()) return; const r = await sx("nt_group_create", { p_gname: n.trim() }); if (!r) return; await loadGroups(); openTeams();
     return pickPeople([SYNC.name], async (ns) => { const a = await sx("nt_group_invite", { p_id: r.id, p_names: ns }); if (a && a.added && a.added.length) { pushSend("group", r.id); toast(`${a.added.join(", ")} 님을 초대했어요`); } await loadGroups(); openTeams(); }); }
   if (t.dataset.ginv) { const g = GROUPS.find(x => x.id == t.dataset.ginv); if (!g) return; return pickPeople(g.members || [], async (ns) => { const a = await sx("nt_group_invite", { p_id: g.id, p_names: ns });
     if (a && a.added && a.added.length) { pushSend("group", g.id); toast(`${a.added.join(", ")} 님을 초대했어요`); } await loadGroups(); openTeams(); }); }
   if (t.dataset.gren) { const g = GROUPS.find(x => x.id == t.dataset.gren); if (!g) return; const n = prompt("새 이름", g.name); if (!n || !n.trim()) return; const r = await sx("nt_group_rename", { p_id: g.id, p_gname: n.trim() }); if (r) { await loadGroups(); openTeams(); } return; }
-  if (t.dataset.gleave) { const g = GROUPS.find(x => x.id == t.dataset.gleave); if (!g || !confirm(`'${g.name}'에서 나갈까요? 서로의 일정이 더는 안 보여요.`)) return; const r = await sx("nt_group_leave", { p_id: g.id }); if (r) { await loadGroups(); openTeams(); renderCal(); toast("나갔어요"); } return; }
+  if (t.dataset.gleave) { const g = GROUPS.find(x => x.id == t.dataset.gleave); if (!g || !confirm(`'${g.name}' 모임에서 나갈까요? 서로의 일정이 더는 안 보여요.`)) return; const r = await sx("nt_group_leave", { p_id: g.id }); if (r) { await loadGroups(); openTeams(); renderCal(); toast("나갔어요"); } return; }
   if (t.dataset.pmore) { const id = +t.dataset.pmore; openB.has(id) ? openB.delete(id) : openB.add(id); return renderBoard(); }
   if (t.dataset.callc) { allC.add(+t.dataset.callc); return renderBoard(); }
   if (t.dataset.bdc) { const id = +t.dataset.bdc; openC.has(id) ? openC.delete(id) : openC.add(id); renderBoard(); if (openC.has(id)) setTimeout(() => { const i = document.querySelector(`[data-cmin="${id}"]`); i && i.focus(); }, 50); return; }
@@ -3251,17 +3269,17 @@ function renderCal() {
     const ds = ymd(d), dw = d.getDay(), r = dateMap[ds], hol = holMap[ds], out = d.getMonth() !== m;
     let inner = `<span class="n">${d.getDate()}</span>`, lines = 0;
     if (hol && !out) { inner += `<span class="hn">${esc(hol)}</span>`; lines++; }
-    if (r) ["dawn","night"].forEach(s => { const c = r[s], mine = !FIXED() && S.me && c.name === S.me;
+    if (r && LAYERS().duty) ["dawn","night"].forEach(s => { const c = r[s], mine = !FIXED() && S.me && c.name === S.me;
       if ((FIXED() || S.calMode === "mine") ? mine : true) { inner += `<span class="ch ${s} ${mine ? "me" : (S.me && S.calMode === "all" ? "dim" : "")}">${S.calMode === "mine" ? SHIFT[s].label : esc(c.name || "공석")}</span>`; lines++; } });
-    if (r && teamOn() && !FIXED() && S.calMode === "mine") { const tn = teamNames(); ["dawn", "night"].forEach(s2 => { const c = r[s2]; if (c && tn.has(c.name)) { inner += `<span class="ch ${s2} dim tm">${esc(c.name)}</span>`; lines++; } }); }
+    if (r && LAYERS().duty && !FIXED() && S.calMode === "mine") { const tn = teamNames(); ["dawn", "night"].forEach(s2 => { const c = r[s2]; if (c && tn.has(c.name)) { inner += `<span class="ch ${s2} dim tm" title="${esc(c.name)} - ${DUTYL[s2]}">${esc(c.name)}</span>`; lines++; } }); }
     const evs = evOnT(ds), room = Math.max(0, 3 - lines);
-    evs.slice(0, room).forEach(e => inner += `<span class="ch ev ${isLeave(e) ? "leave" : ""} ${e.teamOf ? "tm" : ""}" style="--c:${e.color}" data-editev="${e.id}" data-evdate="${ds}" role="button">${e.teamOf ? esc(e.teamOf.slice(-2)) + "·" : ""}${e.place ? "🍽" : ""}${esc(e.title)}</span>`);
+    evs.slice(0, room).forEach(e => inner += `<span class="ch ev ${isLeave(e) ? "leave" : ""} ${e.teamOf ? "tm" : e.groupId ? "gm" : ""}" style="--c:${e.color}" data-editev="${e.id}" data-evdate="${ds}" role="button">${e.teamOf ? esc(e.teamOf) + " - " : e.groupId ? "👥" : ""}${e.place ? "🍽" : ""}${esc(e.title)}</span>`);
     if (evs.length > room) inner += `<span class="more">+${evs.length - room}</span>`;
     const cls = ["cell", dw===0?"sun":"", dw===6?"sat":"", hol?"hol":"", ds===ts?"today":"", ds===S.sel?"sel":"", out?"out":""].join(" ");
     h += `<button class="${cls}" data-date="${ds}">${inner}</button>`;
   }
   $("#calGrid").innerHTML = h;
-  renderSel();
+  renderLayers(); renderSel();
 }
 function renderSel() {
   const card = $("#selCard"); if (!card) return;
@@ -3269,10 +3287,10 @@ function renderSel() {
   const allM = !FIXED() && S.calMode === "all";
   const mineHere = r && S.me && !FIXED() ? ["dawn", "night"].filter(s2 => r[s2] && r[s2].name === S.me) : [];
   card.innerHTML = `<div class="selh"><div class="d"><b>${fmtMD(ds)}</b><span>${hol ? esc(hol) + " · " : ""}${wd ? `${esc(wxT(wd))} ${T(wd.min)} / ${T(wd.max)}${wd.pop != null ? ` · 강수 ${wd.pop}%` : ""}` : "날씨 예보 범위 밖"}</span></div></div>
-    ${allM ? (r ? `<div class="tiles">${tile(r,"dawn")}${tile(r,"night")}</div>` : "") : mineHere.map(s2 => `<div class="tiles" style="grid-template-columns:1fr">${tile(r, s2)}</div>`).join("")}
-    ${evs.map(e => `<button class="ev-row ${e.teamOf ? "tm" : ""}" data-editev="${e.id}" style="--c:${e.color}"><span class="bar"></span><span><span class="t">${e.teamOf ? `<em class="tmn">${esc(e.teamOf)}</em> ` : ""}${e.place ? "🍽 " : ""}${esc(e.title)}</span>${evPlace(e)}<br><span class="s">${isLeave(e) ? leaveDesc(e) : isExtra(e) ? `추가 근무 · ${e.start}–${e.end}${e.end <= e.start ? "(+1)" : ""}` : e.allDay ? "종일" : `${e.start} – ${e.end || ""}`}${e.repeat ? " · " + REPEAT[e.repeat] : ""}${e.memo ? " · " + esc(e.memo) : ""}</span></span></button>`).join("")}
-    ${!allM && r && teamOn() && !FIXED() ? ["dawn", "night"].filter(s2 => r[s2] && teamNames().has(r[s2].name)).map(s2 => `<div class="ev-row tm" style="--c:var(--${s2})"><span class="bar"></span><span><span class="t"><em class="tmn">${esc(r[s2].name)}</em> ${SHIFT[s2].label}</span><br><span class="s">${SHIFT[s2].start}–${SHIFT[s2].end}</span></span></div>`).join("") : ""}
-    ${!(allM ? r : mineHere.length) && !evs.length && !(!allM && r && teamOn() && !FIXED() && ["dawn", "night"].some(s2 => r[s2] && teamNames().has(r[s2].name))) ? `<div class="empty" style="padding:6px 0">일정이 없어요</div>` : ""}`;
+    ${!LAYERS().duty ? "" : allM ? (r ? `<div class="tiles">${tile(r,"dawn")}${tile(r,"night")}</div>` : "") : mineHere.map(s2 => `<div class="tiles" style="grid-template-columns:1fr">${tile(r, s2)}</div>`).join("")}
+    ${evs.map(e => `<button class="ev-row ${e.teamOf ? "tm" : e.groupId ? "gm" : ""}" data-editev="${e.id}" style="--c:${e.color}"><span class="bar"></span><span><span class="t">${e.teamOf ? `<em class="tmn">${esc(e.teamOf)}</em> - ` : ""}${e.place ? "🍽 " : ""}${esc(e.title)}${e.groupId ? ` <em class="tmn">👥 ${esc(e.groupName)}</em>` : ""}</span>${evPlace(e)}<br><span class="s">${isLeave(e) ? leaveDesc(e) : isExtra(e) ? `추가 근무 · ${e.start}–${e.end}${e.end <= e.start ? "(+1)" : ""}` : e.allDay ? "종일" : `${e.start} – ${e.end || ""}`}${e.repeat ? " · " + REPEAT[e.repeat] : ""}${e.memo ? " · " + esc(e.memo) : ""}</span></span></button>`).join("")}
+    ${!allM && r && LAYERS().duty && !FIXED() ? ["dawn", "night"].filter(s2 => r[s2] && teamNames().has(r[s2].name)).map(s2 => `<div class="ev-row tm" style="--c:var(--${s2})"><span class="bar"></span><span><span class="t"><em class="tmn">${esc(r[s2].name)}</em> - ${DUTYL[s2]}</span><br><span class="s">${SHIFT[s2].start}–${SHIFT[s2].end}</span></span></div>`).join("") : ""}
+    ${!(allM ? r : mineHere.length) && !evs.length && !(!allM && r && LAYERS().duty && !FIXED() && ["dawn", "night"].some(s2 => r[s2] && teamNames().has(r[s2].name))) ? `<div class="empty" style="padding:6px 0">일정이 없어요</div>` : ""}`;
 }
 function shiftMonth(o, delta) { let m = o.m + delta, y = o.y; if (m < 0) { m = 11; y--; } if (m > 11) { m = 0; y++; } o.y = y; o.m = m; }
 
@@ -3321,6 +3339,7 @@ function openEvent(ev, preset) {
   sheet(`<div class="grab"></div><h3>${ev ? "일정 수정" : "새 일정"}</h3><p>이 폰에 저장되고 당직과 함께 캘린더에 표시돼요. 홈 화면 아이콘을 지우면 일정도 지워지니, 우측 상단 이름 → <b>내 일정 백업</b>을 이용하세요.</p>
     <form id="evForm">
       <div class="f"><span>종류</span><div class="seg kseg">${Object.entries(EV_KIND).map(([k, l]) => `<button type="button" data-kind="${k}">${l}</button>`).join("")}</div></div>
+      ${syncOn() && GROUPS.length ? `<label class="f"><span>어디에</span><select name="evTarget" class="sel"><option value="">🙋 내 캘린더</option>${GROUPS.map(g => `<option value="${g.id}" ${e.groupId == g.id ? "selected" : ""}>👥 ${esc(g.name)} (모임 모두에게)</option>`).join("")}</select></label>` : ""}
       <label class="f"><span>제목</span><input name="title" required maxlength="60" value="${esc(e.title)}" placeholder="예: 병원, 회식"></label>
       <div class="f k-personal"><span>🍽 음식점 (선택)</span>
         <div class="plbox"><div id="plSel"></div><input id="plQ" type="search" placeholder="음식점 검색 (예: 국밥, 가게 이름)" autocomplete="off"><div id="plRes" class="plres"></div></div>
@@ -3342,7 +3361,7 @@ function openEvent(ev, preset) {
       <label class="f k-personal"><span>반복</span><select name="repeat" class="sel">${[["", "반복 안 함"], ["weekly", "매주"], ["monthly", "매월"], ["yearly", "매년"]].map(([v, l]) => `<option value="${v}" ${(e.repeat || "") === v ? "selected" : ""}>${l}</option>`).join("")}</select></label>
       ${ev && ev.repeat ? `<p class="k-note">반복 일정은 전체가 함께 수정·삭제돼요.</p>` : ""}
       <label class="chk k-personal"><input type="checkbox" name="allDay" ${e.allDay ? "checked" : ""}>종일</label>
-      ${syncOn() ? `<label class="chk"><input type="checkbox" name="priv" ${e.private ? "checked" : ""}>🔒 나만 보기 (조직·모임에 공유 안 함)</label>` : ""}
+      ${syncOn() ? `<label class="chk"><input type="checkbox" name="priv" ${e.private ? "checked" : ""}>🔒 나만 보기 (조직에 공유 안 함)</label>` : ""}
       <div class="f2 k-personal" id="timeBox">
         <label class="f"><span>시작</span><input type="time" name="start" value="${e.start}"></label>
         <label class="f"><span>종료</span><input type="time" name="end" value="${e.end}"></label>
@@ -3429,11 +3448,19 @@ function openEvent(ev, preset) {
     if (e.meetId) { rec.meetId = e.meetId; rec.custom = true; }      // 모임 일정을 내가 고치면 이후 자동 덮어쓰기 안 함
     if (kind === "personal" && (share.length || (e.share || []).length)) { rec.share = share; shareOut(rec, e.share || []); }
     if (!rec.title || !rec.date) return;
+    const tg = f.evTarget ? f.evTarget.value : "";
+    if (tg || e.groupId) {                                       // 👥 모임 캘린더로
+      if (e.groupId && String(e.groupId) !== tg) sx("nt_group_ev_del", { p_group: e.groupId, p_ev_id: e.evId }, true);
+      if (tg) { const gid = +tg, evId = e.groupId == gid ? e.evId : rec.id; delete rec.share; delete rec.meetId; delete rec.custom;
+        sx("nt_group_ev_put", { p_group: gid, p_ev_id: evId, p_data: { ...rec, id: evId } }).then(r => { if (r) { toast(`👥 ${(GROUPS.find(g => g.id === gid) || {}).name || "모임"} 캘린더에 올렸어요`); loadGroups(); } });
+        if (!e.groupId) { EV = EV.filter(z => z.id !== e.id); saveEvents(); }
+        S.sel = rec.date; const d0 = parse(rec.date); S.cal = { y: d0.getFullYear(), m: d0.getMonth() }; closeSheet(); renderAll(); return; }
+      rec.id = "e" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
     EV = EV.filter(z => z.id !== rec.id).concat(rec); saveEvents();
     S.sel = rec.date; const d = parse(rec.date); S.cal = { y: d.getFullYear(), m: d.getMonth() };
     closeSheet(); renderAll(); toast(ev ? "수정했어요" : leave ? `${full ? "휴가" : leaveInfo(rec).label}를 추가했어요` : "일정을 추가했어요");
   });
-  const del = $("#delEv"); if (del) del.addEventListener("click", () => { if ((e.share || []).length) sx("nt_share_del", { p_ev_id: e.id }, true); if (e.meetId) { const off = store.json("dangjik.meetCalOff", {}); off[e.meetId] = 1; store.set("dangjik.meetCalOff", JSON.stringify(off)); } EV = EV.filter(z => z.id !== e.id); saveEvents(); closeSheet(); renderAll(); toast(e.meetId ? "삭제했어요 · 이 모임은 다시 자동으로 넣지 않아요" : "삭제했어요"); });
+  const del = $("#delEv"); if (del) del.addEventListener("click", async () => { if (e.groupId) { if (!confirm("모임 캘린더에서 지울까요? 모임 모두에게서 지워져요.")) return; const r = await sx("nt_group_ev_del", { p_group: e.groupId, p_ev_id: e.evId }); if (r) { closeSheet(); toast("지웠어요"); loadGroups(); } return; } if ((e.share || []).length) sx("nt_share_del", { p_ev_id: e.id }, true); if (e.meetId) { const off = store.json("dangjik.meetCalOff", {}); off[e.meetId] = 1; store.set("dangjik.meetCalOff", JSON.stringify(off)); } EV = EV.filter(z => z.id !== e.id); saveEvents(); closeSheet(); renderAll(); toast(e.meetId ? "삭제했어요 · 이 모임은 다시 자동으로 넣지 않아요" : "삭제했어요"); });
 }
 
 /* ================= 내 당직 / 내보내기 ================= */
@@ -3832,6 +3859,7 @@ document.addEventListener("click", (e) => {
   if (t.dataset.gocal) { S.sel = t.dataset.gocal; const d = parse(S.sel); S.cal = { y: d.getFullYear(), m: d.getMonth() }; setTab("cal"); return renderCal(); }
   if (t.dataset.wxday) return wxGoDay(t.dataset.wxday, t.classList.contains("drow"));
   if (t.dataset.newev) return openEvent(null);
+  if (t.dataset.editev && t.dataset.editev.startsWith("g:")) { if (t.dataset.evdate) { S.sel = t.dataset.evdate; renderCal(); } const ge = TEV.find(x => x.id === t.dataset.editev); return ge && openEvent(ge); }
   if (t.dataset.editev && t.dataset.editev.startsWith("t:")) { if (t.dataset.evdate) { S.sel = t.dataset.evdate; renderCal(); } return openTeamEv(t.dataset.editev); }
   if (t.dataset.editev) { if (t.dataset.evdate) { S.sel = t.dataset.evdate; renderCal(); } return openEvent(EV.find(x => x.id === t.dataset.editev)); }
   switch (t.id) {
