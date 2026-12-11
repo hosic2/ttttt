@@ -952,7 +952,7 @@ nav.tabs button{min-width:0}
 <script>
 {
 /* ================= 설정 ================= */
-const APP_VERSION = "v102";
+const APP_VERSION = "v103";
 const CFG = {
   SOURCE_URL: "https://dangjik.nextrade.co.kr/",
   AUTO_REFRESH_MIN: 5,   // 앱이 다시 보일 때 이 시간이 지났으면 재조회
@@ -2201,6 +2201,16 @@ async function pushOn() {
     if (/timeout/.test(msg) && step === "권한·구독") return pushHelp("알림 허용 창이 뜨지 않았어요");
     if (/timeout/.test(msg) && step === "서비스워커") return pushSheet("앱 준비가 덜 됐어요", "앱을 완전히 닫았다가 다시 열고 한 번 더 눌러 주세요.");
     pushSheet("알림 켜기에 실패했어요", `막힌 단계: <b>${step}</b><br><small>${esc(msg)}</small><br><br>이 화면을 캡처해서 알려 주세요.<br><br>${helpHTML()}`); } }
+/* 가입(동기화) 직후·한 번만: 알림 받을지 물어보기 · 버튼을 눌러야 허용 창이 뜨므로 창으로 물어봄 */
+function askPush() {
+  if (!syncOn() || pushState() !== "off" || store.get("dangjik.pushAsked")) return false;
+  if (!$("#sheet").classList.contains("hidden") || document.querySelector(".rov,.ppick,.mapov")) return false;
+  store.set("dangjik.pushAsked", "1");
+  sheet(`<div class="grab"></div><div style="text-align:center;font-size:44px;margin:4px 0 2px">🔔</div><h3 style="text-align:center">알림 받을까요?</h3>
+    <p style="text-align:center;line-height:1.6;color:var(--sub)">같이 먹기 채팅 · 내 모임 참여 · 약속 30분 전<br>내 글 댓글을 바로 알려 드려요</p>
+    <button class="btn" data-pushon="1">알림 받기</button><button class="btn ghost" data-close>나중에 (설정에서 켤 수 있어요)</button>`);
+  return true; }
+setInterval(() => { if (!document.hidden) askPush(); }, 3000);
 async function pushOff() {
   try { const reg = await navigator.serviceWorker.ready, sub = await reg.pushManager.getSubscription();
     if (sub) { await sx("nt_push_sub", { p_endpoint: sub.endpoint, p_p256dh: "", p_auth: "", p_on: false }, true); await sub.unsubscribe(); } } catch (e) {}
