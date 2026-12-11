@@ -934,7 +934,7 @@ nav.tabs button{min-width:0}
 .mt-wx{margin:6px 0 0 52px}.mwx{display:inline-block;font-size:12.5px;font-weight:700;color:var(--sub);padding:3px 9px;border-radius:10px;background:var(--card-2)}.mwx.warn{color:#2563eb;background:rgba(37,99,235,.1)}#chWx .mwx{margin-top:4px;font-size:12px}
 .layers{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:2px 0 10px}.lyr{padding:6px 11px;border-radius:999px;font-size:12.5px;font-weight:800;background:var(--card-2);color:var(--sub);opacity:.6}.lyr.on{opacity:1;background:var(--brand-soft);color:var(--brand)}.layers .link{margin-left:auto;font-size:12.5px}
 .grp{padding:10px 12px;border-radius:14px;background:var(--card-2);margin-bottom:8px}.grp-h{display:flex;align-items:center;gap:8px}.grp-h b{font-size:15px}.grp-h small{color:var(--sub);font-size:12px}.grp-n{color:var(--sub);font-size:12px}
-.ch.tm{opacity:.7;background:transparent!important;border:1px dashed var(--c,#94a3b8);color:var(--ink)!important}.ch.dawn.tm{border:1px dashed var(--dawn);color:var(--dawn)!important}.ch.night.tm{border:1px dashed var(--night);color:var(--night)!important}.ch.tm{font-size:10px}.ev-row.tm{opacity:.85}.orgline{display:block;width:100%;text-align:left;margin-top:8px;padding:9px 11px;border-radius:12px;background:var(--soft,rgba(127,127,127,.08));font-size:13px;line-height:1.5;color:var(--sub);border:0}.orgline b{color:var(--ink);margin-right:4px}.ch.gm{background:transparent!important;border:1px solid var(--c);color:var(--ink)!important}.tmn{font-style:normal;font-weight:800;color:var(--sub);font-size:12px}
+.ch.tm{opacity:.7;background:transparent!important;border:1px dashed var(--c,#94a3b8);color:var(--ink)!important}.ch.dawn.tm{border:1px dashed var(--dawn);color:var(--dawn)!important}.ch.night.tm{border:1px dashed var(--night);color:var(--night)!important}.ch.tm{font-size:10px}.ev-row.tm{opacity:.85}.ntask{position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:24px}.na-in{background:var(--card,#fff);color:var(--ink);border-radius:18px;padding:20px 18px 14px;width:100%;max-width:340px;box-shadow:0 12px 40px rgba(0,0,0,.3)}.na-t{display:block;font-size:17px;margin-bottom:10px}.na-m{margin:2px 0 14px;line-height:1.6;font-size:15px}.na-i{width:100%;box-sizing:border-box;font-size:16px;padding:12px;border-radius:12px;border:1px solid var(--line,#ddd);background:var(--bg,#fff);color:var(--ink)}.na-h{display:block;color:var(--sub);margin-top:6px}.na-b{display:flex;gap:8px;margin-top:14px}.na-b .btn{flex:1;margin:0}.btn.na-d{background:var(--sun,#ef4444);color:#fff}.orgline{display:block;width:100%;text-align:left;margin-top:8px;padding:9px 11px;border-radius:12px;background:var(--soft,rgba(127,127,127,.08));font-size:13px;line-height:1.5;color:var(--sub);border:0}.orgline b{color:var(--ink);margin-right:4px}.ch.gm{background:transparent!important;border:1px solid var(--c);color:var(--ink)!important}.tmn{font-style:normal;font-weight:800;color:var(--sub);font-size:12px}
 .ch-tools{display:flex;gap:6px;margin:4px 0 6px}.ch-tools button{flex:1;padding:8px 0;border-radius:12px;background:var(--card-2);font-size:13px;font-weight:800;color:var(--sub)}.ch-tools button.on{background:var(--brand-soft);color:var(--brand)}
 .ch-panel{max-height:0;overflow:hidden;transition:max-height .25s}.ch-panel.open{max-height:42vh;overflow-y:auto;margin-bottom:8px;padding:8px;border-radius:14px;background:var(--card-2)}
 .vt{display:flex;align-items:center;gap:6px;margin:4px 0}.vt-b{flex:1;position:relative;display:flex;align-items:center;gap:6px;padding:9px 10px;border-radius:12px;background:var(--card);overflow:hidden;text-align:left;min-width:0}
@@ -958,7 +958,7 @@ nav.tabs button{min-width:0}
 <script>
 {
 /* ================= 설정 ================= */
-const APP_VERSION = "v112";
+const APP_VERSION = "1.1.3";
 const CFG = {
   SOURCE_URL: "https://dangjik.nextrade.co.kr/",
   AUTO_REFRESH_MIN: 5,   // 앱이 다시 보일 때 이 시간이 지났으면 재조회
@@ -1576,7 +1576,7 @@ async function syncNow(first) {
     let pAt = +store.get("dangjik.prefsAt") || 0;
     const sendPrefs = !first && ps !== sent; if (sendPrefs) { pAt = Date.now(); store.set("dangjik.prefsAt", String(pAt)); }
     const res = await rpc("nt_sync", { p_name: SYNC.name, p_pin: SYNC.pin, p_events: push, p_prefs: sendPrefs ? JSON.parse(ps) : null, p_prefs_at: new Date(pAt || 1).toISOString(), p_since: null });
-    if (res.error) { S.syncErr = SERR[res.error] || res.error; if (res.error === "wrong_pin" || res.error === "bad_input") { SYNC = null; store.set("dangjik.sync", null); } return res; }
+    if (res.error) { S.syncErr = SERR[res.error] || SXERR[res.error] || "동기화하지 못했어요 · 잠시 뒤 다시 해 주세요"; if (res.error === "wrong_pin" || res.error === "bad_input") { SYNC = null; store.set("dangjik.sync", null); } return res; }
     S.syncErr = "";
     let changed = false; const byId = new Map(EV.map(e => [e.id, e]));
     (res.events || []).forEach(r => { const ru = Date.parse(r.updated_at), loc = byId.get(r.id), lu = loc ? (loc.updatedAt || 1) : 0;
@@ -1604,7 +1604,7 @@ async function loadScores(force) {
 async function shareReview(id, del) {
   if (!syncOn()) return; const x = placeById(id), r = FME.rate[id] || {};
   try { const res = await rpc("nt_review_put", { p_name: SYNC.name, p_pin: SYNC.pin, p_place: id, p_place_name: x ? x.name : "", p_stars: del || !r.s ? null : r.s, p_body: r.t || "" });
-    if (res && res.error) return toast(SERR[res.error] || res.error); scoresAt = 0; loadScores(); loadReviews(id); } catch (e) { toast("후기를 올리지 못했어요 · 연결 확인"); }
+    if (res && res.error) return toast(SERR[res.error] || SXERR[res.error] || "올리지 못했어요 · 잠시 뒤 다시 해 주세요"); scoresAt = 0; loadScores(); loadReviews(id); } catch (e) { toast("후기를 올리지 못했어요 · 연결 확인"); }
 }
 async function loadReviews(id) {
   const box = $("#pRevs"); if (!box) return;
@@ -1921,13 +1921,39 @@ function startRace(opt) {
 }
 
 /* ================= 👥 같이 먹을 사람 · 💬 게시판 · 🙂 프로필 사진 (Supabase) ================= */
-const SXERR = { wrong_pin: "비밀번호가 맞지 않아요 · 설정에서 동기화를 다시 켜 주세요", locked: "비밀번호를 여러 번 틀려 10분 잠겼어요", no_user: "동기화 계정을 찾지 못했어요", full: "인원이 다 찼어요", gone: "이미 지워진 글이에요",
+const SXERR = { not_in: "이 모임의 멤버가 아니에요", not_yours: "내가 만든 것만 바꾸거나 지울 수 있어요", too_many: "더는 만들 수 없어요 (최대 개수에 닿았어요)", bad_input: "입력한 내용을 다시 확인해 주세요 (너무 길거나 비었어요)", empty: "내용을 입력해 주세요", bad_code: "초대 코드가 맞지 않아요", wrong_pin: "비밀번호가 맞지 않아요 · 설정에서 동기화를 다시 켜 주세요", locked: "비밀번호를 여러 번 틀려 10분 잠겼어요", no_user: "동기화 계정을 찾지 못했어요", full: "인원이 다 찼어요", gone: "이미 지워진 글이에요",
   host: "모집한 사람은 취소 대신 삭제해 주세요", not_host: "방 이름은 방장만 바꿀 수 있어요", not_yours: "내가 쓴 것만 고칠 수 있어요", not_in: "참여한 사람만 할 수 있어요", too_many: "모집은 한 사람당 10개까지예요", bad_day: "이 날짜는 아직 못 올려요 · 서버 업데이트(SQL)가 필요해요", slow: "잠깐 쉬었다 올려 주세요", empty: "내용을 넣어 주세요", bad_img: "사진을 다시 골라 주세요" };
 async function sx(fn, args, quiet) {      // quiet: 백그라운드 새로고침은 오류 알림 안 띄움
   if (!syncOn()) { quiet || toast("동기화를 켜면 쓸 수 있어요"); return null; }
   try { const r = await rpc(fn, Object.assign({ p_name: SYNC.name, p_pin: SYNC.pin }, args || {}));
-    if (r && r.error) { quiet || toast(SXERR[r.error] || r.error); return null; } return r; }
+    if (r && r.error) { quiet || toast(SXERR[r.error] || `처리하지 못했어요 · 잠시 뒤 다시 해 주세요 (${r.error})`); return null; } return r; }
   catch (e) { quiet || toast(/404/.test(e.message) ? "서버 설정이 아직이에요 (SQL 실행 필요)" : "연결이 안 돼요"); return null; } }
+/* 확인·입력 창 (브라우저 기본 창 대신 · 시트 위에 뜸) */
+function uiAsk({ title, msg, input, val, ph, ok = "확인", danger }) { return new Promise(res => {
+  const box = document.createElement("div"); box.className = "ntask";
+  box.innerHTML = `<div class="na-in">${title ? `<b class="na-t">${esc(title)}</b>` : ""}${msg ? `<p class="na-m">${esc(msg)}</p>` : ""}${input ? `<input class="na-i" maxlength="40" value="${esc(val || "")}" placeholder="${esc(ph || "")}">${ph && val ? `<small class="na-h">${esc(ph)}</small>` : ""}` : ""}
+    <div class="na-b"><button type="button" class="btn ghost" data-askno="1">취소</button><button type="button" class="btn ${danger ? "na-d" : ""}" data-askok="1">${esc(ok)}</button></div></div>`;
+  const fin = (v) => { box.remove(); res(v); };
+  box.addEventListener("click", e => { e.stopPropagation(); if (e.target === box || e.target.closest("[data-askno]")) fin(input ? null : false); else if (e.target.closest("[data-askok]")) fin(input ? box.querySelector("input").value : true); });
+  if (input) box.querySelector("input").addEventListener("keydown", e => { if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); fin(e.target.value); } });
+  document.body.appendChild(box); if (input) setTimeout(() => { const i = box.querySelector("input"); i.focus(); i.select(); }, 60); }); }
+const uiConfirm = (msg, ok, danger) => uiAsk({ msg, ok, danger });
+const uiPrompt = (title, val, ph) => uiAsk({ title, input: true, val, ph, ok: "저장" });
+/* 뒤로 가기(갤럭시 버튼·제스처): 앱이 꺼지지 않고 맨 위 창부터 닫힘 */
+const LAYER_SEL = ".mapov,.rov,.ppick,.ntask";
+const sheetOpen = () => !$("#sheet").classList.contains("hidden");
+const anyLayer = () => !!document.querySelector(LAYER_SEL) || sheetOpen();
+let popSkip = 0, layerT = 0;
+function layerSync() { clearTimeout(layerT); layerT = setTimeout(() => { const st = history.state && history.state.nt;
+  if (anyLayer() && !st) history.pushState({ nt: 1 }, "");
+  else if (!anyLayer() && st) { popSkip++; history.back(); } }, 80); }
+addEventListener("popstate", () => { if (popSkip) { popSkip--; return; }
+  const ls = [...document.querySelectorAll(LAYER_SEL)], top = ls[ls.length - 1];
+  if (top) { const x = top.querySelector("[data-askno],.mx,[data-ppclose]"); if (x) x.click(); else { top.remove(); unlockBody(); } }
+  else if (sheetOpen()) closeSheet();
+  layerSync(); });
+new MutationObserver(layerSync).observe(document.body, { childList: true });
+setTimeout(() => { const sh = $("#sheet"); if (sh) new MutationObserver(layerSync).observe(sh, { attributes: true, attributeFilter: ["class"] }); }, 0);
 /* 프로필 사진 */
 let AV = store.json("dangjik.avatars", {});
 const avCol = (n) => { let h = 0; for (const c of n || "") h = (h * 31 + c.charCodeAt(0)) % 360; return `hsl(${h} 65% 55%)`; };
@@ -2400,7 +2426,7 @@ function openMembers(id) {
   box.addEventListener("click", async (e) => {
     if (e.target.closest("[data-ppclose]") || e.target === box) return box.remove();
     const k = e.target.closest("[data-kick]");
-    if (k) { if (!confirm(`${k.dataset.kick} 님을 내보낼까요?`)) return; const r = await sx("nt_meet_kick", { p_id: m.id, p_target: k.dataset.kick }); if (!r) return;
+    if (k) { if (!await uiConfirm(`${k.dataset.kick} 님을 내보낼까요?`, "내보내기", 1)) return; const r = await sx("nt_meet_kick", { p_id: m.id, p_target: k.dataset.kick }); if (!r) return;
       m.joins = m.joins.filter(n => n !== k.dataset.kick); toast("내보냈어요"); draw(); loadMeets(true); return; }
     if (e.target.closest("[data-addmem]")) pickPeople(m.joins, async (ns) => { const r = await sx("nt_meet_add", { p_id: m.id, p_names: ns }); if (!r) return;
       if (r.added && r.added.length) { m.joins = m.joins.concat(r.added); pushSend("invite", m.id); toast(`${r.added.join(", ")} 님을 추가했어요`); } else toast(m.cap ? "인원이 다 찼어요" : "이미 들어와 있어요");
@@ -2454,7 +2480,7 @@ document.addEventListener("click", async (e) => {
   if (t.dataset.vote && CHAT) { const v = CHAT.votes.find(x => x.place_id === t.dataset.vote), mine = v && v.voters.includes(SYNC.name);
     const r = await sx("nt_vote_pick", { p_meet: CHAT.id, p_place_id: mine ? null : t.dataset.vote }); if (r) pullChat(); return; }
   if (t.dataset.vadd && CHAT) return pickPlaceBox(async (x) => { if (!x) return; const r = await sx("nt_vote_add", { p_meet: CHAT.id, p_place_id: x.id, p_place_name: x.name, p_place_cat: x.cat, p_emo: EMO(x) }); if (r) { toast("후보에 넣었어요"); pullChat(); } });
-  if (t.dataset.vfix && CHAT) { const v = CHAT.votes.find(x => x.place_id === t.dataset.vfix); if (!v || !confirm(`${v.place_name}(으)로 확정할까요?`)) return;
+  if (t.dataset.vfix && CHAT) { const v = CHAT.votes.find(x => x.place_id === t.dataset.vfix); if (!v || !await uiConfirm(`${v.place_name}(으)로 확정할까요?`, "확정")) return;
     const r = await sx("nt_meet_place", { p_meet: CHAT.id, p_place_id: v.place_id, p_place_name: v.place_name, p_place_cat: v.place_cat, p_emo: v.emo }); if (r) { toast("가게를 확정했어요"); await loadMeets(true); pullChat(); } return; }
   if (t.dataset.vspin && CHAT) { const ids = CHAT.votes.map(v => v.place_id).filter(id => placeById(id)); if (ids.length < 2) return toast("내 목록에 있는 후보가 2곳 이상이어야 해요");
     CHAT.votes.forEach(v => { CANDN[v.place_id] = Math.max(1, Math.min(5, v.voters.length + 1)); }); store.set("dangjik.candn", JSON.stringify(CANDN)); CHAT = null; closeSheet(); return setTimeout(() => openRoulette(ids), 150); }
@@ -2463,11 +2489,11 @@ document.addEventListener("click", async (e) => {
     return setTimeout(() => startRace({ places: xs, meet: mid, host: !!m && m.host === SYNC.name }), 150); }
   if (t.dataset.padd && CHAT) return openPayForm();
   if (t.dataset.pmark && CHAT) { const r = await sx("nt_pay_mark", { p_pay: +t.dataset.pmark, p_who: t.dataset.pwho, p_paid: t.dataset.pv === "1" }); if (r) pullChat(); return; }
-  if (t.dataset.pdel && CHAT) { if (!confirm("이 정산을 지울까요?")) return; const r = await sx("nt_pay_del", { p_pay: +t.dataset.pdel }); if (r) { CHAT.pays = CHAT.pays.filter(p => p.id != t.dataset.pdel); drawPanel(); } return; }
+  if (t.dataset.pdel && CHAT) { if (!await uiConfirm("이 정산을 지울까요?", "삭제", 1)) return; const r = await sx("nt_pay_del", { p_pay: +t.dataset.pdel }); if (r) { CHAT.pays = CHAT.pays.filter(p => p.id != t.dataset.pdel); drawPanel(); } return; }
   if (t.dataset.plike) { const p = BOARD.find(x => x.id == t.dataset.plike); if (!p) return; const on = !p.liked; p.liked = on; p.likes = (+p.likes || 0) + (on ? 1 : -1); renderBoard();
     const r = await sx("nt_post_like", { p_id: p.id, p_on: on }); if (!r) { p.liked = !on; p.likes += on ? -1 : 1; renderBoard(); } return; }
   if (t.dataset.ppin) { const p = BOARD.find(x => x.id == t.dataset.ppin); if (!p) return; const r = await sx("nt_post_pin", { p_id: p.id, p_on: !p.pinned }); if (r) { toast(p.pinned ? "고정을 풀었어요" : "📌 공지로 맨 위에 고정했어요"); loadBoard(true); } return; }
-  if (t.dataset.chname) { const m = MEETS.find(x => x.id == t.dataset.chname); if (!m) return; if (m.host !== SYNC.name) return toast("방 이름은 방장만 바꿀 수 있어요"); const v = prompt("채팅방 이름 (모두의 알림 제목으로 보여요)", roomName(m)); if (v == null) return;
+  if (t.dataset.chname) { const m = MEETS.find(x => x.id == t.dataset.chname); if (!m) return; if (m.host !== SYNC.name) return toast("방 이름은 방장만 바꿀 수 있어요"); const v = await uiPrompt("채팅방 이름", roomName(m), "모두의 알림 제목으로 보여요"); if (v == null) return;
     const r = await sx("nt_meet_title", { p_id: m.id, p_title: v.trim() }); if (!r) return; m.title = v.trim() || null; const h = $("#chTitle"); if (h) h.textContent = roomName(m); toast("방 이름을 바꿨어요"); return loadMeets(true); }
   if (t.dataset.pushon) return pushOn();
   if (t.dataset.pushoff) return pushOff();
@@ -2480,11 +2506,11 @@ document.addEventListener("click", async (e) => {
   if (t.dataset.mtcal) { const m = MEETS.find(m => m.id == t.dataset.mtcal); return m && meetToCal(m); }
   if (t.dataset.mtjoin) { t.disabled = true; const j = t.dataset.v === "1", r = await sx("nt_meet_join", { p_id: +t.dataset.mtjoin, p_join: j }); t.disabled = false;
     if (r) { if (j) { pushSend("join", +t.dataset.mtjoin); const off = store.json("dangjik.meetCalOff", {}); if (off[t.dataset.mtjoin]) { delete off[t.dataset.mtjoin]; store.set("dangjik.meetCalOff", JSON.stringify(off)); } } toast(j ? "참여했어요 · 📅 내 캘린더에도 넣었어요" : "참여를 취소했어요 · 캘린더에서도 뺐어요"); try { navigator.vibrate && navigator.vibrate(20); } catch (x) {} } return loadMeets(true); }
-  if (t.dataset.mtdel) { if (!confirm("이 모집을 삭제할까요? 참여한 사람 목록도 같이 지워져요.")) return; const r = await sx("nt_meet_del", { p_id: +t.dataset.mtdel }); if (r) toast("모집을 삭제했어요"); return loadMeets(true); }
+  if (t.dataset.mtdel) { if (!await uiConfirm("이 모집을 삭제할까요? 참여한 사람 목록도 같이 지워져요.", "삭제", 1)) return; const r = await sx("nt_meet_del", { p_id: +t.dataset.mtdel }); if (r) toast("모집을 삭제했어요"); return loadMeets(true); }
   if (t.dataset.bdref) return loadBoard(true);
   if (t.dataset.bdmore) return loadBoard(false, true);
   if (t.id === "bdGo") { const v = $("#bdIn").value.trim(); if (!v) return toast("내용을 넣어 주세요"); t.disabled = true; const r = await sx("nt_post_put", { p_body: v }); t.disabled = false; if (r) { $("#bdIn").value = ""; toast("올렸어요"); } return loadBoard(true); }
-  if (t.dataset.bddel) { if (!confirm("이 글을 삭제할까요? 댓글도 같이 지워져요.")) return; const r = await sx("nt_post_del", { p_id: +t.dataset.bddel }); if (r) toast("삭제했어요"); return loadBoard(true); }
+  if (t.dataset.bddel) { if (!await uiConfirm("이 글을 삭제할까요? 댓글도 같이 지워져요.", "삭제", 1)) return; const r = await sx("nt_post_del", { p_id: +t.dataset.bddel }); if (r) toast("삭제했어요"); return loadBoard(true); }
   if (t.dataset.pedit) { editP = +t.dataset.pedit; editC = 0; renderBoard(); const i = $("#peIn"); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } return; }
   if (t.dataset.cedit) { editC = +t.dataset.cedit; editP = 0; renderBoard(); const i = $("#ceIn"); if (i) i.focus(); return; }
   if (t.dataset.pecancel) { editP = editC = 0; return renderBoard(); }
@@ -2493,16 +2519,16 @@ document.addEventListener("click", async (e) => {
   if (t.dataset.cesave) { const v = $("#ceIn").value.trim(); if (!v) return toast("내용을 넣어 주세요"); t.disabled = true; const r = await sx("nt_comment_edit", { p_id: +t.dataset.cesave, p_body: v }); t.disabled = false;
     if (!r) return; editC = 0; toast("수정했어요"); return loadBoard(true); }
   if (t.dataset.shplace) { closeSheet(); return setTimeout(() => openPlace(t.dataset.shplace), 120); }
-  if (t.dataset.shleave) { if (!confirm("이 일정에서 빠질까요? 내 캘린더에서도 지워져요.")) return; const id = +t.dataset.shleave; const r = await sx("nt_share_leave", { p_id: id }); if (!r) return;
+  if (t.dataset.shleave) { if (!await uiConfirm("이 일정에서 빠질까요? 내 캘린더에서도 지워져요.", "빠지기", 1)) return; const id = +t.dataset.shleave; const r = await sx("nt_share_leave", { p_id: id }); if (!r) return;
     const off = store.json("dangjik.shareOff", {}); off[id] = 1; store.set("dangjik.shareOff", JSON.stringify(off)); EV = EV.filter(e => e.shareId !== id); saveEvents(); closeSheet(); renderAll(); return toast("일정에서 빠졌어요"); }
   if (t.dataset.layer) { const L = LAYERS(); L[t.dataset.layer] = L[t.dataset.layer] ? 0 : 1; store.set("dangjik.layers", JSON.stringify(L)); return renderCal(); }
   if (t.dataset.teams) return openTeams();
-  if (t.dataset.gnew) { const n = prompt("모임 이름 (예: 점심팟, 운동 모임)"); if (!n || !n.trim()) return; const r = await sx("nt_group_create", { p_gname: n.trim() }); if (!r) return; await loadGroups(); openTeams();
+  if (t.dataset.gnew) { const n = await uiPrompt("새 모임 이름", "", "예: 점심팟, 운동 모임"); if (!n || !n.trim()) return; const r = await sx("nt_group_create", { p_gname: n.trim() }); if (!r) return; await loadGroups(); openTeams();
     return pickPeople([SYNC.name], async (ns) => { const a = await sx("nt_group_invite", { p_id: r.id, p_names: ns }); if (a && a.added && a.added.length) { pushSend("group", r.id); toast(`${a.added.join(", ")} 님을 초대했어요`); } await loadGroups(); openTeams(); }); }
   if (t.dataset.ginv) { const g = GROUPS.find(x => x.id == t.dataset.ginv); if (!g) return; return pickPeople(g.members || [], async (ns) => { const a = await sx("nt_group_invite", { p_id: g.id, p_names: ns });
     if (a && a.added && a.added.length) { pushSend("group", g.id); toast(`${a.added.join(", ")} 님을 초대했어요`); } await loadGroups(); openTeams(); }); }
-  if (t.dataset.gren) { const g = GROUPS.find(x => x.id == t.dataset.gren); if (!g) return; const n = prompt("새 이름", g.name); if (!n || !n.trim()) return; const r = await sx("nt_group_rename", { p_id: g.id, p_gname: n.trim() }); if (r) { await loadGroups(); openTeams(); } return; }
-  if (t.dataset.gleave) { const g = GROUPS.find(x => x.id == t.dataset.gleave); if (!g || !confirm(`'${g.name}' 모임에서 나갈까요? 서로의 일정이 더는 안 보여요.`)) return; const r = await sx("nt_group_leave", { p_id: g.id }); if (r) { await loadGroups(); openTeams(); renderCal(); toast("나갔어요"); } return; }
+  if (t.dataset.gren) { const g = GROUPS.find(x => x.id == t.dataset.gren); if (!g) return; const n = await uiPrompt("모임 이름 바꾸기", g.name); if (!n || !n.trim()) return; const r = await sx("nt_group_rename", { p_id: g.id, p_gname: n.trim() }); if (r) { await loadGroups(); openTeams(); } return; }
+  if (t.dataset.gleave) { const g = GROUPS.find(x => x.id == t.dataset.gleave); if (!g || !await uiConfirm(`'${g.name}' 모임에서 나갈까요? 모임 일정이 더는 안 보여요.`, "나가기", 1)) return; const r = await sx("nt_group_leave", { p_id: g.id }); if (r) { await loadGroups(); openTeams(); renderCal(); toast("나갔어요"); } return; }
   if (t.dataset.pmore) { const id = +t.dataset.pmore; openB.has(id) ? openB.delete(id) : openB.add(id); return renderBoard(); }
   if (t.dataset.callc) { allC.add(+t.dataset.callc); return renderBoard(); }
   if (t.dataset.bdc) { const id = +t.dataset.bdc; openC.has(id) ? openC.delete(id) : openC.add(id); renderBoard(); if (openC.has(id)) setTimeout(() => { const i = document.querySelector(`[data-cmin="${id}"]`); i && i.focus(); }, 50); return; }
@@ -3492,7 +3518,7 @@ function openEvent(ev, preset) {
     S.sel = rec.date; const d = parse(rec.date); S.cal = { y: d.getFullYear(), m: d.getMonth() };
     closeSheet(); renderAll(); toast(ev ? "수정했어요" : leave ? `${full ? "휴가" : leaveInfo(rec).label}를 추가했어요` : "일정을 추가했어요");
   });
-  const del = $("#delEv"); if (del) del.addEventListener("click", async () => { if (e.groupId) { if (!confirm("모임 캘린더에서 지울까요? 모임 모두에게서 지워져요.")) return; const r = await sx("nt_group_ev_del", { p_group: e.groupId, p_ev_id: e.evId }); if (r) { closeSheet(); toast("지웠어요"); loadGroups(); } return; } if ((e.share || []).length) sx("nt_share_del", { p_ev_id: e.id }, true); if (e.meetId) { const off = store.json("dangjik.meetCalOff", {}); off[e.meetId] = 1; store.set("dangjik.meetCalOff", JSON.stringify(off)); } EV = EV.filter(z => z.id !== e.id); saveEvents(); closeSheet(); renderAll(); toast(e.meetId ? "삭제했어요 · 이 모임은 다시 자동으로 넣지 않아요" : "삭제했어요"); });
+  const del = $("#delEv"); if (del) del.addEventListener("click", async () => { if (e.groupId) { if (!await uiConfirm("모임 캘린더에서 지울까요? 모임 모두에게서 지워져요.", "삭제", 1)) return; const r = await sx("nt_group_ev_del", { p_group: e.groupId, p_ev_id: e.evId }); if (r) { closeSheet(); toast("지웠어요"); loadGroups(); } return; } if ((e.share || []).length) sx("nt_share_del", { p_ev_id: e.id }, true); if (e.meetId) { const off = store.json("dangjik.meetCalOff", {}); off[e.meetId] = 1; store.set("dangjik.meetCalOff", JSON.stringify(off)); } EV = EV.filter(z => z.id !== e.id); saveEvents(); closeSheet(); renderAll(); toast(e.meetId ? "삭제했어요 · 이 모임은 다시 자동으로 넣지 않아요" : "삭제했어요"); });
 }
 
 /* ================= 내 당직 / 내보내기 ================= */
@@ -3665,7 +3691,7 @@ const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platfo
 let deferredInstall = null;
 function openMe() {
   const hm = (t) => { const d = new Date(t); return `${d.getMonth()+1}/${d.getDate()} ${pad(d.getHours())}:${pad(d.getMinutes())}`; };
-  sheet(`<div class="grab"></div><h3>설정</h3><p>NexTime ${APP_VERSION}</p>
+  sheet(`<div class="grab"></div><h3>설정</h3>
     <div class="sec">근무 유형</div>
     <div class="seg kseg">${[["duty","당직표 대상자"],["fixed","고정 근무"]].map(([k,l]) => `<button data-wmode="${k}" class="${S.mode === k ? "on" : ""}">${l}</button>`).join("")}</div>
     ${FIXED() ? `<div class="lockbox" style="margin-top:10px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span><b>${esc(S.fixed.name)}</b> 님 · ${S.fixed.start}–${S.fixed.end}</span><button data-open="fixed">변경</button></div>` : ""}
@@ -3718,7 +3744,6 @@ function openPerson(n) {
       return `<div class="row"><div class="dt"><b>${d.getDate()}</b><span>${d.getMonth()+1}월 ${DOW[d.getDay()]}</span></div>
         <div class="bd"><div class="t"><span class="pill ${x.slot}">${sh.label}</span>${sh.start}–${sh.end}${x.locked ? '<span class="lock">확정</span>' : ""}</div><div class="s">${ddTxt(diffDays(x.date, ts))}</div></div></div>`; }).join("") || `<div class="empty">예정된 당직이 없어요</div>`}
     ${n !== S.me ? `<button class="btn ghost" data-name="${esc(n)}">${esc(n)} 기준으로 보기</button>` : ""}
-    <div class="tip" style="margin-top:14px;text-align:center">앱 버전 <b>${APP_VERSION}</b></div>
     <button class="btn ghost" data-close>닫기</button>`);
 }
 /* 처음 시작: 당직표 대상자인지, 고정 근무자인지 */
@@ -3774,7 +3799,7 @@ document.addEventListener("submit", async (e) => {
     $("#stGo").disabled = true; msg.innerHTML = `<div class="tip">서버와 맞추는 중…</div>`;
     const code = ($("#stCode") || {}).value ? $("#stCode").value.trim() : "";
     if (code) { let iv = null; try { iv = await rpc("nt_invite", { p_name: name, p_code: code }); } catch (x) {}
-      if (iv && iv.error) { $("#stGo").disabled = false; msg.innerHTML = `<div class="tip warnbox">${SERR[iv.error] || iv.error}</div>`; return; } }
+      if (iv && iv.error) { $("#stGo").disabled = false; msg.innerHTML = `<div class="tip warnbox">${SERR[iv.error] || "초대 코드를 확인하지 못했어요"}</div>`; return; } }
     SYNC = { name, pin }; store.set("dangjik.sync", JSON.stringify(SYNC));
     const r = await syncNow(true); const go = $("#stGo"); if (go) go.disabled = false;
     if (r && !r.error) {
@@ -3794,7 +3819,7 @@ document.addEventListener("submit", async (e) => {
   const name = $("#syName").value.trim(), pin = $("#syPin").value.trim();
   if (!name) return toast("이름을 넣어 주세요"); if (!/^[0-9]{4,8}$/.test(pin)) return toast("숫자 4–8자리로 넣어 주세요");
   const code = ($("#syCode") || {}).value ? $("#syCode").value.trim() : "";
-  if (code) { let iv = null; try { iv = await rpc("nt_invite", { p_name: name, p_code: code }); } catch (x) {} if (iv && iv.error) return toast(SERR[iv.error] || iv.error); }
+  if (code) { let iv = null; try { iv = await rpc("nt_invite", { p_name: name, p_code: code }); } catch (x) {} if (iv && iv.error) return toast(SERR[iv.error] || "초대 코드를 확인하지 못했어요"); }
   SYNC = { name, pin }; store.set("dangjik.sync", JSON.stringify(SYNC)); toast("서버와 맞추는 중…");
   const r = await syncNow(true);
   if (!r || r.error) { const msg = S.syncErr || "연결이 안 돼요"; if (!r) { SYNC = null; store.set("dangjik.sync", null); } openMe(); const ni = $("#syName"), pi = $("#syPin"); if (ni) ni.value = name; if (pi) pi.focus(); return toast(msg); }
