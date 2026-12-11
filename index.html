@@ -893,7 +893,7 @@ html,body{overscroll-behavior-y:none}
 /* 레이스 결과·헤더가 작은 화면·많은 인원·가로 보기에서 깨지지 않게 */
 .rres:not(.hidden){display:flex;flex-direction:column;max-height:calc(100% - 28px - var(--safe-b) - var(--safe-t));overflow:hidden}.rres>*{flex:none}.rres .rlist{flex:1 1 auto;min-height:56px;max-height:none}
 .rlist.many{gap:3px}.rlist.many div{padding:5px 10px;font-size:13px}.rlist.many em{font-size:17px}
-.rov.land .rres:not(.hidden){max-height:calc(100% - 20px)}
+.rov.land .rres:not(.hidden){max-height:calc(100% - 20px);bottom:10px;padding:12px 14px}.rov.land .rres .mc-a .btn{padding-top:8px;padding-bottom:8px}
 .race .lanes{justify-content:flex-start}.race .lanes>.lane:first-child{margin-top:auto}.race .lanes>.lane:last-child{margin-bottom:auto}
 .rbar b{white-space:nowrap;flex:none}.rsnd{flex:none;border:0;background:rgba(127,127,127,.15);border-radius:999px;width:34px;height:34px;font-size:16px;padding:0}.rbar .obs{min-width:0;flex:1;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
@@ -969,7 +969,7 @@ nav.tabs button{min-width:0}
 <script>
 {
 /* ================= 설정 ================= */
-const APP_VERSION = "1.4.2";
+const APP_VERSION = "1.4.3";
 const CFG = {
   SOURCE_URL: "https://dangjik.nextrade.co.kr/",
   AUTO_REFRESH_MIN: 5,   // 앱이 다시 보일 때 이 시간이 지났으면 재조회
@@ -1934,7 +1934,9 @@ function startRace(opt) {
               if (Math.random() < .82) r.jump = now; else { r.st = now + 850; r.evt = "💥"; r.x = o.x - 30; shout(now, `${r.a} ${r.nm} 허들에 걸림!`); shakeR = 7; buzz(30); cut(r, now); } } }
           r.v += (tv - r.v) * .14; } }
         r.x = Math.min(L, r.x + r.v * dt * slow);
-        if (r.x >= L) { r.fin = order.length + 1; order.push(r); r.evt = ""; ov.querySelector("#lr" + r.i).textContent = r.fin === 1 ? "🥇" : r.fin === 2 ? "🥈" : r.fin === 3 ? "🥉" : r.fin + "등"; if (r.fin === 1) shout(now, `${r.a} ${r.nm} 1등!`, true); }
+        if (r.x >= L) { r.fin = order.length + 1; order.push(r); r.evt = ""; ov.querySelector("#lr" + r.i).textContent = r.fin === 1 ? "🥇" : r.fin === 2 ? "🥈" : r.fin === 3 ? "🥉" : r.fin + "등"; if (r.fin === 1) shout(now, `${r.a} ${r.nm} 1등!`, true);
+          if (r.fin === 1 && !done && (PL || rule === "first")) { done = true;            // 1등만 정하면 되는 판은 1등 들어오는 순간 끝 (나머지는 지금 위치 순)
+            rs.filter(o => !o.fin).sort((a, b) => b.x - a.x).forEach(o => { o.fin = order.length + 1; order.push(o); ov.querySelector("#lr" + o.i).textContent = o.fin + "등"; }); setTimeout(finishUp, 900); } }
       }
       const ld = rs.filter(r => !r.fin).sort((a, b) => b.x - a.x)[0];
       if (ld && !finalSaid && ld.x > L * .85) { finalSaid = true; shout(now, "🏁 마지막 직선!", true); stage.classList.add("final"); BGM.fast(); }
@@ -1953,7 +1955,7 @@ function startRace(opt) {
     // 중계 카메라: 승부가 걸린 무리(꼴등 내기면 뒤쪽, 아니면 앞쪽)를 크게, 사건이 나면 그쪽으로 잠깐 컷
     const vw = lt0.clientWidth, runs = rs.filter(r => !r.fin).sort((a, b) => b.x - a.x);
     let grp = runs.length ? runs : rs.slice();
-    if (grp.length > 2) { const want = rule === "last" ? grp.slice(-Math.min(3, grp.length)) : grp.slice(0, Math.min(3, grp.length)); if (Math.max(...grp.map(r => r.x)) - Math.min(...grp.map(r => r.x)) > (vw - 70) / .5) grp = want; }
+    if (grp.length > 2) grp = rule === "last" && !PL ? grp.slice(-Math.min(3, grp.length)) : grp.slice(0, Math.min(3, grp.length));   // 1등 뽑기면 선두 무리, 꼴등 뽑기면 꼴찌 무리만 크게
     if (focus && now < focusT) grp = [focus]; else focus = null;
     const xsR = grp.map(r => r.x), lo = Math.min(...xsR), hi = Math.max(...xsR);
     const zt = Math.max(.5, Math.min(focus ? 1.15 : 1, (vw - 80) / (hi - lo + 100))); zm += (zt - zm) * .07;
@@ -2935,11 +2937,12 @@ function openRoulette(ids, opt) {
     else { turbo = tail; tail.tt = 90; say(`🚀 꼴찌 ${tail.p.name} 터보!`, "#ea580c"); fx(tail.x, tail.y, "#f97316", 20, 4); } };
   const winnerP = () => { if (!last) return order[0] && order[0].p; const left = new Set(ms.filter(m => !m.fin).map(m => m.p.id)); if (left.size === 1 && order.length) return ms.find(m => !m.fin).p; if (!left.size && order.length) return order[order.length - 1].p; return null; };
   const draw = (now) => {
-    const live = ms.filter(m => !m.fin), lead = live.length ? Math.max(...live.map(m => m.y)) : finish;
+    const live = ms.filter(m => !m.fin), ys = live.map(m => m.y).sort((a, b) => a - b);
+    const lead = !live.length ? finish : last ? (ys.length > 1 ? (ys[0] + ys[1]) / 2 : ys[0]) + VHh * .15 : ys[ys.length - 1];   // 끝까지 남은 사람 뽑기면 꼴찌 구슬들을 따라감
     cam += (Math.max(0, Math.min(H - VHh, lead - VHh * .55)) - cam) * .08;
     g.clearRect(0, 0, W, VHh); g.save();
     zoomR += ((ts < 1 ? 1.45 : 1) - zoomR) * .08;                                           // 접전이면 선두 쪽으로 확대
-    if (zoomR > 1.01 && live.length) { const lm = live.reduce((a, b) => a.y > b.y ? a : b); g.translate(W / 2, VHh * .55); g.scale(zoomR, zoomR); g.translate(-lm.x, -(lm.y - cam) - VHh * .05); g.translate(-0, -0); }
+    if (zoomR > 1.01 && live.length) { const lm = live.reduce((a, b) => last ? (a.y < b.y ? a : b) : (a.y > b.y ? a : b)); g.translate(W / 2, VHh * .55); g.scale(zoomR, zoomR); g.translate(-lm.x, -(lm.y - cam) - VHh * .05); g.translate(-0, -0); }
     g.translate(shake ? rnd(-shake, shake) : 0, -cam + (shake ? rnd(-shake, shake) : 0)); shake *= .88; if (shake < .2) shake = 0;
     const bg = g.createLinearGradient(0, cam, 0, cam + VHh); bg.addColorStop(0, TH[0]); bg.addColorStop(1, TH[1]); g.fillStyle = bg; g.fillRect(-10, cam - 10, W + 20, VHh + 20);
     const vis = (yy) => yy > cam - 60 && yy < cam + VHh + 60;
@@ -3011,7 +3014,8 @@ function openRoulette(ids, opt) {
     res.querySelector("[data-rwagain]").addEventListener("click", () => { close(); setTimeout(() => openRoulette(xs.map(x => x.id)), 80); }); };
   const loop = (now) => { if (!ov.isConnected) return;
     if (now >= start) {                                                     // 결승 직전 접전이면 슬로모션
-      const live = ms.filter(m => !m.fin).sort((a, b) => b.y - a.y); if (live[0] && live[0].y > finish * .8) BGM.fast(); ts = !order.length && live.length > 1 && live[0].y > finish - 160 && live[0].y - live[1].y < 60 && live[0].p.id !== live[1].p.id ? .35 : 1;
+      const live = ms.filter(m => !m.fin).sort((a, b) => b.y - a.y); if (live[0] && live[0].y > finish * .8) BGM.fast(); ts = last ? (live.length === 2 && live[1].y > finish - 200 && live[0].y - live[1].y < 60 && live[0].p.id !== live[1].p.id ? .35 : 1)   /* 꼴찌 둘이 붙어서 들어오면 슬로모션 */
+        : !order.length && live.length > 1 && live[0].y > finish - 160 && live[0].y - live[1].y < 60 && live[0].p.id !== live[1].p.id ? .35 : 1;
       if (!nextEv) nextEv = now + rnd(3500, 5500);
       if (now > nextEv && !order.length && ts === 1) { nextEv = now + rnd(3800, 6500); const ld = ms.filter(m => !m.fin).reduce((a, b) => a.y > b.y ? a : b, { y: 0 }); if (ld.y < finish * .9) bigEvent(now); }
       // 막힘 방지: 5초 동안 못 내려간 구슬은 툭 쳐 주고, 9초면 아래로 구조
