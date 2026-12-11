@@ -3622,6 +3622,7 @@ function setTab(t) {
   const same = t === S.tab; if (!same) TABY[S.tab] = SC().scrollTop;
   const from = TABS.indexOf(S.tab), to = TABS.indexOf(t), dir = Math.sign(to - from);
   TABS.forEach(k => { const el = $("#tab-" + k); el.classList.toggle("hidden", k !== t); el.style.transform = ""; el.style.opacity = ""; el.style.transition = ""; });
+  const ft = $("#foot"); if (ft) ft.classList.toggle("hidden", t !== "home");   // 버전 표시는 홈에서만
   S.tab = t; if (t === "food") { ensureFood(); loadScores(); setTimeout(() => radUI(), 30); renderMeets(); loadMeets(); } if (t === "board") { renderBoard(); loadBoard(); clearNoti("post-*"); } if (t === "cal" || t === "home") { loadShares(); loadGroups(); } renderCandBar(); badges();
   document.querySelectorAll("nav.tabs button").forEach(b => b.classList.toggle("on", b.dataset.tab === t));
   const y = same ? 0 : TABY[t] || 0; SC().scrollTo({ top: y }); if (y) requestAnimationFrame(() => SC().scrollTo({ top: y }));
