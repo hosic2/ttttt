@@ -930,6 +930,7 @@ nav.tabs button{min-width:0}
 .ch-h>div{flex:1;min-width:0}.ch-act{display:flex;gap:6px;flex-shrink:0}
 /* v96 투표 · 정산 · 읽음 · 공지 */
 .sheet.chatmode{height:min(90dvh,780px);display:flex;flex-direction:column;overflow:hidden}.sheet.chatmode .ch-list{flex:1;height:auto;min-height:140px}.sheet.chatmode .ch-panel.open{max-height:34%}
+.mt-wx{margin:6px 0 0 52px}.mwx{display:inline-block;font-size:12.5px;font-weight:700;color:var(--sub);padding:3px 9px;border-radius:10px;background:var(--card-2)}.mwx.warn{color:#2563eb;background:rgba(37,99,235,.1)}#chWx .mwx{margin-top:4px;font-size:12px}
 .ch-tools{display:flex;gap:6px;margin:4px 0 6px}.ch-tools button{flex:1;padding:8px 0;border-radius:12px;background:var(--card-2);font-size:13px;font-weight:800;color:var(--sub)}.ch-tools button.on{background:var(--brand-soft);color:var(--brand)}
 .ch-panel{max-height:0;overflow:hidden;transition:max-height .25s}.ch-panel.open{max-height:42vh;overflow-y:auto;margin-bottom:8px;padding:8px;border-radius:14px;background:var(--card-2)}
 .vt{display:flex;align-items:center;gap:6px;margin:4px 0}.vt-b{flex:1;position:relative;display:flex;align-items:center;gap:6px;padding:9px 10px;border-radius:12px;background:var(--card);overflow:hidden;text-align:left;min-width:0}
@@ -953,7 +954,7 @@ nav.tabs button{min-width:0}
 <script>
 {
 /* ================= 설정 ================= */
-const APP_VERSION = "v106";
+const APP_VERSION = "v107";
 const CFG = {
   SOURCE_URL: "https://dangjik.nextrade.co.kr/",
   AUTO_REFRESH_MIN: 5,   // 앱이 다시 보일 때 이 시간이 지났으면 재조회
@@ -1953,7 +1954,7 @@ function meetRow(m) {
   const me = syncOn() && SYNC.name, inn = m.joins.includes(me), host = m.host === me, full = m.cap && m.joins.length >= m.cap, past = meetPast(m);
   return `<div class="meet ${inn ? "in" : ""} ${past ? "past" : ""}">
     <button class="mt-p" data-mtplace="${esc(m.place_id)}"><span class="mt-e">${esc(m.emo || "🍽️")}</span><span><b>${esc(m.place_name)}</b><small>${meetDayLbl(m.day)} ${meetLbl(m)} · ${m.place_id === "tbd" ? "가게는 모여서 정해요" : esc(m.place_cat || "")}</small></span></button>
-    ${m.title && inn ? `<div class="mt-room">💬 ${esc(m.title)}</div>` : ""}${m.memo ? `<div class="mt-memo">“${esc(m.memo)}”</div>` : ""}
+    ${m.title && inn ? `<div class="mt-room">💬 ${esc(m.title)}</div>` : ""}${!past && meetWx(m) ? `<div class="mt-wx">${meetWx(m)}</div>` : ""}${m.memo ? `<div class="mt-memo">“${esc(m.memo)}”</div>` : ""}
     <div class="mt-who"><span class="avs">${m.joins.slice(0, 7).map(n => avatarHTML(n, 26)).join("")}</span><span class="mt-n">${m.joins.map(n => n === m.host ? `<b>${esc(n)}</b>` : esc(n)).join(", ")} <em>${m.joins.length}${m.cap ? "/" + m.cap : ""}명</em></span></div>
     ${past && !inn ? "" : `<div class="mt-a">${past ? "" : host ? `<button class="btn ghost" data-mtdel="${m.id}">모집 삭제</button>` : inn ? `<button class="btn ghost" data-mtjoin="${m.id}" data-v="0">참여 취소</button>` : `<button class="btn" data-mtjoin="${m.id}" data-v="1" ${full ? "disabled" : ""}>${full ? "마감" : "🙋 나도 갈래"}</button>`}
       ${inn ? `<button class="btn ${chatUnread(m) ? "" : "ghost"}" data-mtchat="${m.id}">💬 채팅${unreadN(m) ? ` <span class="unb">${unreadN(m) > 99 ? "99+" : unreadN(m)}</span>` : m.chat_n ? " " + m.chat_n : ""}</button>` : ""}</div>`}</div>`; }
@@ -2057,6 +2058,15 @@ function openSharedEv(e) {
       <div class="avs" style="margin-top:8px">${[e.sharedBy, ...(e.members || [])].map(n => avatarHTML(n, 26)).join("")}</div><small style="color:var(--sub)">${esc([e.sharedBy, ...(e.members || [])].join(", "))}</small></div>
     ${e.place && placeById(e.place.id) ? `<button class="btn ghost" data-shplace="${e.place.id}" style="margin-top:10px">🍽 가게 보기</button>` : ""}
     <button class="btn danger" data-shleave="${e.shareId}" style="margin-top:10px">이 일정에서 빠지기</button><button class="btn ghost" data-close>닫기</button>`); }
+
+/* 약속 날씨 한 줄: 그 끼니 시간(점심 12시 · 저녁 18시 · 술 19시) 예보 · 예보 범위(7일) 안에서만 */
+const WEMO = { clear: "☀️", partly: "⛅", cloud: "☁️", fog: "🌫️", drizzle: "🌦️", rain: "☔", snow: "❄️", storm: "⛈️" };
+function meetWx(m) {
+  const k = meetKind(m.hm), hm = MK[m.hm] ? { "점심": "12:00", "저녁": "18:00", "술": "19:00" }[k] : m.hm, h = wxHour(m.day, hm), d = wxDay(m.day);
+  if (!h && !d) return "";
+  const code = h ? h.code : d.code, w = wmo(code), pop = h ? h.pop : d.pop, temp = h ? h.temp : d.max;
+  const rain = pop != null && pop >= 30, cold = temp != null && temp <= 0;
+  return `<span class="mwx ${rain ? "warn" : ""}">${WEMO[w.k] || "🌤️"} ${hm.slice(0, 2)}시 ${esc(w.t)} · ${T(temp)}${pop != null ? ` · 비 ${pop}%` : ""}${rain ? " · 우산 챙기기" : cold ? " · 따뜻하게" : ""}</span>`; }
 /* 💬 모집별 채팅 (참여한 사람만) · 🔔 푸시 알림 */
 const defRoom = (ds, k) => { const d = parse(ds); return `${d.getMonth() + 1}/${d.getDate()}(${DOW[d.getDay()]}) ${k}`; };
 const roomName = (m) => m.title || defRoom(m.day, MK[m.hm] ? m.hm : meetKind(m.hm));
@@ -2070,7 +2080,7 @@ function openChat(id) {
   if (!m.joins.includes(SYNC.name)) return toast("참여한 사람만 채팅할 수 있어요");
   CHAT = { id: m.id, msgs: [], last: 0, t: 0, reads: {}, votes: [], pays: [], panel: m.place_id === "tbd" ? "vote" : "", mark: null, v2: true, sentRead: 0 };
   clearNoti("meet-" + m.id);
-  sheet(`<div class="grab"></div><div class="ch-h"><span class="mt-e">${esc(m.emo || "🍽️")}</span><div><b id="chTitle">${esc(roomName(m))}</b><small id="chSub">${m.place_id === "tbd" ? "가게 미정" : esc(m.place_name)} · ${meetDayLbl(m.day)} ${meetLbl(m)} · ${m.joins.length}명</small></div><span class="ch-act"><button class="link" data-members="${m.id}">👥 ${m.joins.length}</button>${m.host === SYNC.name ? `<button class="link" data-chname="${m.id}">✏️</button>` : ""}</span></div>
+  sheet(`<div class="grab"></div><div class="ch-h"><span class="mt-e">${esc(m.emo || "🍽️")}</span><div><b id="chTitle">${esc(roomName(m))}</b><small id="chSub">${m.place_id === "tbd" ? "가게 미정" : esc(m.place_name)} · ${meetDayLbl(m.day)} ${meetLbl(m)} · ${m.joins.length}명</small><div id="chWx">${meetWx(m)}</div></div><span class="ch-act"><button class="link" data-members="${m.id}">👥 ${m.joins.length}</button>${m.host === SYNC.name ? `<button class="link" data-chname="${m.id}">✏️</button>` : ""}</span></div>
     <div class="ch-tools"><button data-chpanel="vote" id="chTV">🗳 가게 투표</button><button data-chpanel="pay" id="chTP">💸 정산</button></div>
     <div class="ch-panel" id="chPanel"></div>
     <div class="ch-list" id="chList"><div class="empty">불러오는 중…</div></div>
@@ -2121,7 +2131,7 @@ function drawChat() {
   if (el.dataset.first !== "1") { const mk = el.querySelector(".ch-mark"); if (mk) el.scrollTop = mk.offsetTop - 40; else el.scrollTop = el.scrollHeight; el.dataset.first = "1"; }
   else if (near) el.scrollTop = el.scrollHeight; }
 function refreshChatHead() { if (!CHAT) return; const m = MEETS.find(x => x.id == CHAT.id); if (!m) return; const t = $("#chTitle"), sb = $("#chSub"), e = document.querySelector(".ch-h .mt-e");
-  if (t) t.textContent = roomName(m); if (sb) sb.textContent = `${m.place_id === "tbd" ? "가게 미정" : m.place_name} · ${meetDayLbl(m.day)} ${MK[m.hm] ? MK[m.hm].e + " " + m.hm : m.hm} · ${m.joins.length}명`; if (e) e.textContent = m.emo || "🍽️"; drawPanel(); }
+  if (t) t.textContent = roomName(m); if (sb) sb.textContent = `${m.place_id === "tbd" ? "가게 미정" : m.place_name} · ${meetDayLbl(m.day)} ${MK[m.hm] ? MK[m.hm].e + " " + m.hm : m.hm} · ${m.joins.length}명`; if (e) e.textContent = m.emo || "🍽️"; const cw = $("#chWx"); if (cw) cw.innerHTML = meetWx(m); drawPanel(); }
 /* 투표 · 정산 패널 */
 function drawPanel() {
   const pn = $("#chPanel"); if (!pn || !CHAT) return; const m = MEETS.find(x => x.id == CHAT.id); if (!m) return; const me = SYNC.name, host = m.host === me;
