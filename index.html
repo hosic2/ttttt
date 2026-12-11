@@ -192,7 +192,7 @@ main{max-width:760px;margin:0 auto;padding:4px 16px calc(110px + var(--safe-b))}
 .hscroll::-webkit-scrollbar{display:none}
 .hchart{display:block}
 .hchart .ht{font-size:12px;font-weight:800;fill:var(--ink)}
-.hchart .hp{font-size:9.5px;font-weight:700;fill:#3b8fe8}
+.hchart .hp{font-size:9.5px;font-weight:700;fill:#3b8fe8}.hchart .hp.z{fill:var(--sub);opacity:.55}
 .hchart .hh{font-size:11px;font-weight:600;fill:var(--sub)}
 .hchart .hh.h0{fill:var(--ink);font-weight:800}
 .hchart .hday{font-size:11.5px;font-weight:800;fill:var(--ink)}
@@ -947,12 +947,13 @@ nav.tabs button{min-width:0}
 .ch-m small{display:flex;flex-direction:column;align-items:flex-end}.ch-m:not(.me) small{align-items:flex-start}.ch-un{font-style:normal;color:#eab308;font-weight:900;font-size:11px}
 .unb{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:#fff;color:var(--brand);font-size:12px;font-weight:900;margin-left:2px}
 .post.pinned{box-shadow:inset 0 0 0 1.5px var(--brand)}.pin-tag{font-size:12px;font-weight:900;color:var(--brand);margin-bottom:6px}
-.po-f{display:flex;gap:14px;align-items:center}.po-like{font-size:13px;font-weight:800;color:var(--sub);padding:4px 0}.po-like.on{color:var(--brand)}
+.po-f{display:flex;gap:14px;align-items:center}.po-ed textarea,.po-ed input{width:100%;box-sizing:border-box;border:1.5px solid var(--brand);border-radius:12px;padding:9px 11px;font:inherit;font-size:15px;background:var(--card-2);color:var(--ink);margin:8px 0 6px}.po-eda{display:flex;gap:8px;justify-content:flex-end}.po-eda .btn{width:auto;padding:8px 16px;margin:0}.edtag{color:var(--sub);font-size:11px}
+.po-like{font-size:13px;font-weight:800;color:var(--sub);padding:4px 0}.po-like.on{color:var(--brand)}
 </style>
 <script>
 {
 /* ================= 설정 ================= */
-const APP_VERSION = "v103";
+const APP_VERSION = "v105";
 const CFG = {
   SOURCE_URL: "https://dangjik.nextrade.co.kr/",
   AUTO_REFRESH_MIN: 5,   // 앱이 다시 보일 때 이 시간이 지났으면 재조회
@@ -1349,7 +1350,7 @@ function renderHero() {
     return workLine(nx, "다음 근무"); };
   const wxBlock = (date, hm, isDay) => { const wd = wxDay(date), wh = wxHour(date, hm);
     if (!wd && !wh) return ""; const o = wh || wd, k = wmo(o.code ?? wd.code).k;
-    return `<div class="wx" data-tab="wx" role="button">${wxIcon(k, isDay)}<b>${wh ? T(wh.temp) : T(wd.max)}</b>${hm} 기준 · ${esc(wxT(wh && wh.t ? wh : wd || wh))}${wd && wd.pop ? ` ${wd.pop}%` : ""}</div>`; };
+    return `<div class="wx" data-tab="wx" role="button">${wxIcon(k, isDay)}<b>${wh ? T(wh.temp) : T(wd.max)}</b>${hm} 기준 · ${esc(wxT(wh && wh.t ? wh : wd || wh))}${wd && wd.pop != null ? ` ${wd.pop}%` : ""}</div>`; };
   const kindOf = (date) => { const wd = wxDay(date); return wd ? wmo(wd.code).k : "clear"; };
 
   const toM = (hm) => { const [h, mi] = hm.split(":").map(Number); return h * 60 + mi; };
@@ -1526,7 +1527,7 @@ function renderTomorrow() {
   const clash = tw.clash;
   let folded = false; try { folded = sessionStorage.getItem("dangjik.tmrFold") === ds; } catch {}
   const wh = wxHour(ds, sh.start), wd = wxDay(ds);
-  const wxs = wh || wd ? `${wxIcon(wmo((wh || wd).code ?? wd.code).k, x.slot === "dawn" ? 1 : 0)}<span>${sh.start} ${wh ? T(wh.temp) : T(wd.max)} · ${esc(wxT(wh && wh.t ? wh : wd || wh))}${wd && wd.pop ? ` ${wd.pop}%` : ""}</span>` : "";
+  const wxs = wh || wd ? `${wxIcon(wmo((wh || wd).code ?? wd.code).k, x.slot === "dawn" ? 1 : 0)}<span>${sh.start} ${wh ? T(wh.temp) : T(wd.max)} · ${esc(wxT(wh && wh.t ? wh : wd || wh))}${wd && wd.pop != null ? ` ${wd.pop}%` : ""}</span>` : "";
   card.className = `tmr ${x.slot} ${folded ? "folded" : ""}`;
   card.innerHTML = folded
     ? `<button class="tmr-mini" id="tmrToggle"><span class="dot"></span>내일 ${name} · ${sh.start}–${sh.end}<span class="chev">펼치기</span></button>`
@@ -1785,7 +1786,13 @@ function startRace(opt) {
       res.querySelector("[data-rwev]").addEventListener("click", () => { close(); setTimeout(() => placeEvent(w.id, new Date().getHours() < 15 ? "lunch" : "dinner"), 80); });
       res.querySelector("[data-rwmap]").addEventListener("click", () => { close(); setTimeout(() => openMap([w], w.id, w.name), 80); });
       res.querySelector("[data-rwmeet]").addEventListener("click", () => { close(); setTimeout(() => openMeetForm(w.id), 80); });
-      res.querySelector("[data-ragain]").addEventListener("click", () => { close(); setTimeout(() => startRace(opt), 80); }); return; }
+      res.querySelector("[data-ragain]").addEventListener("click", () => { close(); setTimeout(() => startRace(opt), 80); });
+      if (opt.meet) { const box = document.createElement("div"); box.className = "mc-a";
+        box.innerHTML = `${opt.host ? `<button class="btn" data-rwfix="1">📍 ${esc(w.name)}로 확정</button>` : ""}<button class="btn ghost" data-rwchat="1">💬 채팅방으로</button>`; res.appendChild(box);
+        const back = () => { close(); setTimeout(() => openChat(opt.meet), 120); };
+        box.querySelector("[data-rwchat]").addEventListener("click", back);
+        const fx = box.querySelector("[data-rwfix]"); if (fx) fx.addEventListener("click", async () => { const r = await sx("nt_meet_place", { p_meet: opt.meet, p_place_id: w.id, p_place_name: w.name, p_place_cat: w.cat, p_emo: EMO(w) }); if (r) { toast("가게를 확정했어요"); await loadMeets(true); back(); } }); }
+      return; }
     let amts = ord.map((_, i) => share(i + 1)); if (amt && rule === "ratio") amts[n - 1] += amt - amts.reduce((a, b) => a + b, 0);
     res.classList.remove("hidden");
     const payer = rule === "last" ? ord[n - 1] : rule === "first" ? ord[0] : null;
@@ -1909,7 +1916,7 @@ function startRace(opt) {
 
 /* ================= 👥 같이 먹을 사람 · 💬 게시판 · 🙂 프로필 사진 (Supabase) ================= */
 const SXERR = { wrong_pin: "비밀번호가 맞지 않아요 · 설정에서 동기화를 다시 켜 주세요", locked: "비밀번호를 여러 번 틀려 10분 잠겼어요", no_user: "동기화 계정을 찾지 못했어요", full: "인원이 다 찼어요", gone: "이미 지워진 글이에요",
-  host: "모집한 사람은 취소 대신 삭제해 주세요", not_host: "방 이름은 방장만 바꿀 수 있어요", not_in: "참여한 사람만 할 수 있어요", too_many: "모집은 한 사람당 10개까지예요", bad_day: "이 날짜는 아직 못 올려요 · 서버 업데이트(SQL)가 필요해요", slow: "잠깐 쉬었다 올려 주세요", empty: "내용을 넣어 주세요", bad_img: "사진을 다시 골라 주세요" };
+  host: "모집한 사람은 취소 대신 삭제해 주세요", not_host: "방 이름은 방장만 바꿀 수 있어요", not_yours: "내가 쓴 것만 고칠 수 있어요", not_in: "참여한 사람만 할 수 있어요", too_many: "모집은 한 사람당 10개까지예요", bad_day: "이 날짜는 아직 못 올려요 · 서버 업데이트(SQL)가 필요해요", slow: "잠깐 쉬었다 올려 주세요", empty: "내용을 넣어 주세요", bad_img: "사진을 다시 골라 주세요" };
 async function sx(fn, args, quiet) {      // quiet: 백그라운드 새로고침은 오류 알림 안 띄움
   if (!syncOn()) { quiet || toast("동기화를 켜면 쓸 수 있어요"); return null; }
   try { const r = await rpc(fn, Object.assign({ p_name: SYNC.name, p_pin: SYNC.pin }, args || {}));
@@ -2101,7 +2108,7 @@ function drawPanel() {
     pn.innerHTML = `${m.place_id !== "tbd" ? `<div class="k-note" style="margin:0 0 6px">📍 확정: <b>${esc(m.place_name)}</b>${host ? " · 다른 후보로 바꿀 수도 있어요" : ""}</div>` : ""}
       ${CHAT.votes.map(v => { const n = v.voters.length, pc = tot ? Math.round(n / tot * 100) : 0; return `<div class="vt ${mine === v.place_id ? "on" : ""}"><button class="vt-b" data-vote="${esc(v.place_id)}"><span class="vt-bar" style="width:${pc}%"></span><span class="vt-t">${esc(v.emo || "🍽️")} <b>${esc(v.place_name)}</b><small>${esc(v.place_cat || "")}</small></span><span class="vt-n">${n}표</span></button>
         <span class="avs">${v.voters.slice(0, 5).map(x => avatarHTML(x, 20)).join("")}</span>${host ? `<button class="link" data-vfix="${esc(v.place_id)}">확정</button>` : ""}</div>`; }).join("") || `<div class="empty" style="padding:4px 0">아직 후보가 없어요</div>`}
-      <div class="ch-pa"><button class="btn ghost" data-vadd="1" ${CHAT.votes.length >= 6 ? "disabled" : ""}>＋ 후보 추가</button>${CHAT.votes.length >= 2 ? `<button class="btn ghost" data-vspin="1">🎱 룰렛으로</button>` : ""}</div>`;
+      <div class="ch-pa"><button class="btn ghost" data-vadd="1" ${CHAT.votes.length >= 6 ? "disabled" : ""}>＋ 후보 추가</button>${CHAT.votes.length >= 2 ? `<button class="btn ghost" data-vspin="1">🎱 룰렛</button><button class="btn ghost" data-vrace="1">🏁 레이스</button>` : ""}</div>`;
   } else if (CHAT.panel === "pay") {
     pn.innerHTML = `${CHAT.pays.slice().reverse().map(p => `<div class="py"><div class="py-h"><b>${esc(p.title || "정산")}</b><span>${won(p.total)} · ${esc(p.payer)} 님이 냄</span>${p.payer === me ? `<button class="link" data-pdel="${p.id}">삭제</button>` : ""}</div>
       ${p.items.map(i => { const can = !i.paid ? (me === p.payer || me === i.name) : (me === p.payer || me === i.name); return `<div class="py-r ${i.paid ? "ok" : ""}">${avatarHTML(i.name, 22)}<span>${esc(i.name)}</span><b>${won(i.amount)}</b>${i.name === p.payer ? `<em>낸 사람</em>` : can ? `<button class="py-c ${i.paid ? "on" : ""}" data-pmark="${p.id}" data-pwho="${esc(i.name)}" data-pv="${i.paid ? 0 : 1}">${i.paid ? "✓ 보냄" : "보냈어요"}</button>` : `<em>${i.paid ? "✓ 보냄" : "대기"}</em>`}</div>`; }).join("")}</div>`).join("") || `<div class="empty" style="padding:4px 0">아직 정산이 없어요</div>`}
@@ -2286,15 +2293,16 @@ function openMembers(id) {
       draw(); loadMeets(true); }); });
   draw(); document.body.appendChild(box); }
 /* 게시판 */
-let flashPost = 0, BOARD = store.json("dangjik.board", []), boardBusy = false, boardAt = 0, openC = new Set(), openB = new Set(), allC = new Set(), boardMore = true;
+let editP = 0, editC = 0, flashPost = 0, BOARD = store.json("dangjik.board", []), boardBusy = false, boardAt = 0, openC = new Set(), openB = new Set(), allC = new Set(), boardMore = true;
 const agoT = (iso) => { const s = (Date.now() - new Date(iso)) / 1000; return s < 60 ? "방금" : s < 3600 ? Math.floor(s / 60) + "분 전" : s < 86400 ? Math.floor(s / 3600) + "시간 전" : s < 7 * 86400 ? Math.floor(s / 86400) + "일 전" : new Date(iso).toLocaleDateString("ko-KR", { month: "numeric", day: "numeric" }); };
 async function loadBoard(force, more) {
   if (!syncOn() || boardBusy || (!force && !more && Date.now() - boardAt < 15000)) return; boardBusy = true;
   const r = await sx("nt_board", { p_before: more && BOARD.length ? Math.min(...BOARD.filter(x => !x.pinned).map(x => x.id).concat([Infinity])) : null }, !force && !more); boardBusy = false; if (!r) return; boardAt = Date.now();
   BOARD = more ? BOARD.concat(r.filter(x => !BOARD.some(y => y.id === x.id))) : r; boardMore = r.filter(x => !x.pinned).length >= 30; store.set("dangjik.board", JSON.stringify(BOARD.slice(0, 30)));
-  needAv([...new Set(BOARD.flatMap(p => [p.author, ...p.comments.map(c => c.author)]))]); renderBoard(); badges(); }
+  needAv([...new Set(BOARD.flatMap(p => [p.author, ...p.comments.map(c => c.author)]))]); if (!editP && !editC) renderBoard(); badges(); }   // 고치는 중엔 화면 안 덮어씀
 function renderBoard() {
   const el = $("#boardList"), top = $("#boardTop"); if (!el) return;
+  if ((editP && !BOARD.some(p => p.id === editP)) || (editC && !BOARD.some(p => p.comments.some(c => c.id === editC)))) editP = editC = 0;
   if (!syncOn()) { delete top.dataset.ok; top.innerHTML = `<div class="h"><b>💬 게시판</b></div><p class="k-note" style="margin:0 0 10px">동기화를 켠 사람끼리 글과 댓글을 나눌 수 있어요.</p><button class="btn ghost" data-opensync="1">동기화 켜기</button>`; el.innerHTML = ""; return; }
   if (!top.dataset.ok) { top.dataset.ok = 1; top.innerHTML = `<div class="h"><b>💬 게시판</b><button class="link" data-bdref="1">새로고침</button></div>
     <div class="bd-new">${avatarHTML(SYNC.name, 36)}<textarea id="bdIn" maxlength="2000" rows="2" placeholder="무슨 일이에요? (모두에게 보여요)"></textarea></div><div class="bd-go"><button class="btn" id="bdGo">올리기</button></div>`; }
@@ -2302,10 +2310,10 @@ function renderBoard() {
   const me = SYNC.name;
   const LIST = BOARD.filter(p => p.pinned).concat(BOARD.filter(p => !p.pinned));
   el.innerHTML = LIST.length ? LIST.map(p => `<div class="card post ${p.id === flashPost ? "pflashed" : ""} ${p.pinned ? "pinned" : ""}">${p.pinned ? `<div class="pin-tag">📌 공지</div>` : ""}
-      <div class="po-h">${avatarHTML(p.author, 36)}<span><b>${esc(p.author)}</b><small>${agoT(p.created_at)}</small></span>${p.author === me ? `<button class="link" data-ppin="${p.id}">${p.pinned ? "고정 해제" : "📌"}</button><button class="link" data-bddel="${p.id}">삭제</button>` : ""}</div>
-      <div class="po-b ${openB.has(p.id) ? "" : "clamp"}" data-pbody="${p.id}">${esc(p.body)}</div>${p.body.length > 180 || p.body.split("\n").length > 6 ? `<button class="po-more" data-pmore="${p.id}">${openB.has(p.id) ? "접기" : "더 보기"}</button>` : ""}
+      <div class="po-h">${avatarHTML(p.author, 36)}<span><b>${esc(p.author)}</b><small>${agoT(p.created_at)}${p.edited_at ? " · 수정됨" : ""}</small></span>${p.author === me ? `<button class="link" data-ppin="${p.id}">${p.pinned ? "고정 해제" : "📌"}</button><button class="link" data-pedit="${p.id}">수정</button><button class="link" data-bddel="${p.id}">삭제</button>` : ""}</div>
+      ${editP === p.id ? `<div class="po-ed"><textarea id="peIn" maxlength="2000" rows="4">${esc(p.body)}</textarea><div class="po-eda"><button class="btn ghost" data-pecancel="1">취소</button><button class="btn" data-pesave="${p.id}">저장</button></div></div>` : `<div class="po-b ${openB.has(p.id) ? "" : "clamp"}" data-pbody="${p.id}">${esc(p.body)}</div>`}${p.body.length > 180 || p.body.split("\n").length > 6 ? `<button class="po-more" data-pmore="${p.id}">${openB.has(p.id) ? "접기" : "더 보기"}</button>` : ""}
       <div class="po-f"><button class="po-like ${p.liked ? "on" : ""}" data-plike="${p.id}">👍 ${+p.likes || ""}</button><button class="po-c" data-bdc="${p.id}">💬 댓글 ${p.comments.length || ""}${p.comments.length ? (openC.has(p.id) ? " · 접기" : " · 펼치기") : ""}</button></div>
-      ${openC.has(p.id) ? `<div class="bc-list">${p.comments.length > 5 && !allC.has(p.id) ? `<button class="po-more" data-callc="${p.id}">이전 댓글 ${p.comments.length - 3}개 보기</button>` : ""}${(p.comments.length > 5 && !allC.has(p.id) ? p.comments.slice(-3) : p.comments).map(c => `<div class="bc">${avatarHTML(c.author, 26)}<div class="bc-b"><div class="bc-h"><b>${esc(c.author)}</b><small>${agoT(c.created_at)}</small>${c.author === me ? `<button class="link" data-cmdel="${c.id}">삭제</button>` : ""}</div><p class="clamp4" data-cfold="1">${esc(c.body)}</p></div></div>`).join("")}
+      ${openC.has(p.id) ? `<div class="bc-list">${p.comments.length > 5 && !allC.has(p.id) ? `<button class="po-more" data-callc="${p.id}">이전 댓글 ${p.comments.length - 3}개 보기</button>` : ""}${(p.comments.length > 5 && !allC.has(p.id) ? p.comments.slice(-3) : p.comments).map(c => `<div class="bc">${avatarHTML(c.author, 26)}<div class="bc-b"><div class="bc-h"><b>${esc(c.author)}</b><small>${agoT(c.created_at)}</small>${c.author === me ? `<button class="link" data-cedit="${c.id}">수정</button><button class="link" data-cmdel="${c.id}">삭제</button>` : ""}</div>${editC === c.id ? `<div class="po-ed"><input id="ceIn" maxlength="500" value="${esc(c.body)}"><div class="po-eda"><button class="btn ghost" data-pecancel="1">취소</button><button class="btn" data-cesave="${c.id}">저장</button></div></div>` : `<p class="clamp4" data-cfold="1">${esc(c.body)}${c.edited_at ? ' <small class="edtag">(수정됨)</small>' : ""}</p>`}</div></div>`).join("")}
         <div class="bc-new">${avatarHTML(me, 26)}<input maxlength="500" placeholder="댓글 달기" data-cmin="${p.id}"><button class="btn" data-cmgo="${p.id}">등록</button></div></div>` : ""}
     </div>`).join("") + (boardMore && BOARD.length >= 30 ? `<button class="btn ghost" data-bdmore="1">이전 글 더 보기</button>` : "")
     : `<div class="card"><div class="empty">아직 글이 없어요 · 첫 글을 남겨 보세요</div></div>`; }
@@ -2319,7 +2327,7 @@ function badges() {
   if (fb && S.tab === "food" && MEETS.some(chatUnread)) fb.classList.remove("ndot");
   if (S.tab === "food" && MEETS.length) store.set("dangjik.meetSeen", MEETS.reduce((a, m) => m.created_at > a ? m.created_at : a, mSeen)); }
 document.addEventListener("click", async (e) => {
-  const t = e.target.closest("[data-mtnew],[data-mtform],[data-mtjoin],[data-mtdel],[data-mtcal],[data-mtplace],[data-opensync],[data-bdref],[data-bddel],[data-bdc],[data-cmgo],[data-cmdel],[data-bdmore],[data-pmore],[data-callc],[data-mtchat],[data-chname],[data-members],[data-chpanel],[data-vote],[data-vfix],[data-vadd],[data-vspin],[data-padd],[data-pmark],[data-pdel],[data-plike],[data-ppin],[data-pushon],[data-pushoff],[data-pushtest],[data-pushhelp],#bdGo,#avPick,#avDel,[data-meetfrom]"); if (!t) return;
+  const t = e.target.closest("[data-mtnew],[data-mtform],[data-mtjoin],[data-mtdel],[data-mtcal],[data-mtplace],[data-opensync],[data-bdref],[data-bddel],[data-bdc],[data-cmgo],[data-cmdel],[data-bdmore],[data-pmore],[data-callc],[data-pedit],[data-cedit],[data-pecancel],[data-pesave],[data-cesave],[data-mtchat],[data-chname],[data-members],[data-chpanel],[data-vote],[data-vfix],[data-vadd],[data-vspin],[data-vrace],[data-padd],[data-pmark],[data-pdel],[data-plike],[data-ppin],[data-pushon],[data-pushoff],[data-pushtest],[data-pushhelp],#bdGo,#avPick,#avDel,[data-meetfrom]"); if (!t) return;
   if (t.dataset.opensync) return openMe();
   if (t.dataset.mtchat) return openChat(+t.dataset.mtchat);
   if (t.dataset.members) return openMembers(+t.dataset.members);
@@ -2331,6 +2339,9 @@ document.addEventListener("click", async (e) => {
     const r = await sx("nt_meet_place", { p_meet: CHAT.id, p_place_id: v.place_id, p_place_name: v.place_name, p_place_cat: v.place_cat, p_emo: v.emo }); if (r) { toast("가게를 확정했어요"); await loadMeets(true); pullChat(); } return; }
   if (t.dataset.vspin && CHAT) { const ids = CHAT.votes.map(v => v.place_id).filter(id => placeById(id)); if (ids.length < 2) return toast("내 목록에 있는 후보가 2곳 이상이어야 해요");
     CHAT.votes.forEach(v => { CANDN[v.place_id] = Math.max(1, Math.min(5, v.voters.length + 1)); }); store.set("dangjik.candn", JSON.stringify(CANDN)); CHAT = null; closeSheet(); return setTimeout(() => openRoulette(ids), 150); }
+  if (t.dataset.vrace && CHAT) { const xs = CHAT.votes.map(v => placeById(v.place_id)).filter(Boolean); if (xs.length < 2) return toast("내 목록에 있는 후보가 2곳 이상이어야 해요");
+    const m = MEETS.find(x => x.id == CHAT.id), mid = CHAT.id; CHAT = null; closeSheet();
+    return setTimeout(() => startRace({ places: xs, meet: mid, host: !!m && m.host === SYNC.name }), 150); }
   if (t.dataset.padd && CHAT) return openPayForm();
   if (t.dataset.pmark && CHAT) { const r = await sx("nt_pay_mark", { p_pay: +t.dataset.pmark, p_who: t.dataset.pwho, p_paid: t.dataset.pv === "1" }); if (r) pullChat(); return; }
   if (t.dataset.pdel && CHAT) { if (!confirm("이 정산을 지울까요?")) return; const r = await sx("nt_pay_del", { p_pay: +t.dataset.pdel }); if (r) { CHAT.pays = CHAT.pays.filter(p => p.id != t.dataset.pdel); drawPanel(); } return; }
@@ -2355,6 +2366,13 @@ document.addEventListener("click", async (e) => {
   if (t.dataset.bdmore) return loadBoard(false, true);
   if (t.id === "bdGo") { const v = $("#bdIn").value.trim(); if (!v) return toast("내용을 넣어 주세요"); t.disabled = true; const r = await sx("nt_post_put", { p_body: v }); t.disabled = false; if (r) { $("#bdIn").value = ""; toast("올렸어요"); } return loadBoard(true); }
   if (t.dataset.bddel) { if (!confirm("이 글을 삭제할까요? 댓글도 같이 지워져요.")) return; const r = await sx("nt_post_del", { p_id: +t.dataset.bddel }); if (r) toast("삭제했어요"); return loadBoard(true); }
+  if (t.dataset.pedit) { editP = +t.dataset.pedit; editC = 0; renderBoard(); const i = $("#peIn"); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } return; }
+  if (t.dataset.cedit) { editC = +t.dataset.cedit; editP = 0; renderBoard(); const i = $("#ceIn"); if (i) i.focus(); return; }
+  if (t.dataset.pecancel) { editP = editC = 0; return renderBoard(); }
+  if (t.dataset.pesave) { const v = $("#peIn").value.trim(); if (!v) return toast("내용을 넣어 주세요"); t.disabled = true; const r = await sx("nt_post_edit", { p_id: +t.dataset.pesave, p_body: v }); t.disabled = false;
+    if (!r) return; const p = BOARD.find(x => x.id == t.dataset.pesave); if (p) { p.body = v; p.edited_at = new Date().toISOString(); } editP = 0; renderBoard(); toast("수정했어요"); return loadBoard(true); }
+  if (t.dataset.cesave) { const v = $("#ceIn").value.trim(); if (!v) return toast("내용을 넣어 주세요"); t.disabled = true; const r = await sx("nt_comment_edit", { p_id: +t.dataset.cesave, p_body: v }); t.disabled = false;
+    if (!r) return; editC = 0; toast("수정했어요"); return loadBoard(true); }
   if (t.dataset.pmore) { const id = +t.dataset.pmore; openB.has(id) ? openB.delete(id) : openB.add(id); return renderBoard(); }
   if (t.dataset.callc) { allC.add(+t.dataset.callc); return renderBoard(); }
   if (t.dataset.bdc) { const id = +t.dataset.bdc; openC.has(id) ? openC.delete(id) : openC.add(id); renderBoard(); if (openC.has(id)) setTimeout(() => { const i = document.querySelector(`[data-cmin="${id}"]`); i && i.focus(); }, 50); return; }
@@ -3018,7 +3036,7 @@ function renderWeather() {
         return `<circle cx="${x}" cy="${yy}" r="${i === 0 ? 4.5 : 2.5}" fill="${i === 0 ? "var(--ink)" : "var(--dawn)"}"/>
           <text x="${x}" y="${yy - 9}" text-anchor="middle" class="ht">${Math.round(h.temp)}°</text>
           <rect x="${x - 9}" y="${H - 18 - pop * .32}" width="18" height="${pop * .32}" rx="3" fill="#4aa3ff" opacity="${pop ? .75 : 0}"/>
-          ${pop >= 10 ? `<text x="${x}" y="${H - 22 - pop * .32}" text-anchor="middle" class="hp">${pop}%</text>` : ""}
+          <text x="${x}" y="${H - 22 - pop * .32}" text-anchor="middle" class="hp${pop ? "" : " z"}">${pop}%</text>
           <text x="${x}" y="${H - 4}" text-anchor="middle" class="hh ${hr === 0 ? "h0" : ""}">${i === 0 ? "지금" : hr === 0 ? "0시" : hr + "시"}</text>`; }).join("")}
     </svg>`;
   }
@@ -3026,7 +3044,7 @@ function renderWeather() {
   const gmn = Math.min(...days.map(x => x.min)), gmx = Math.max(...days.map(x => x.max)), gr = Math.max(1, gmx - gmn);
   const daily = days.map((x, i) => { const dd = parse(x.d);
     return `<button class="drow ${x.d === S.wxDay ? "on" : ""}" data-wxday="${x.d}"><span class="dn">${i === 0 ? "오늘" : DOW[dd.getDay()]}<small>${dd.getMonth()+1}/${dd.getDate()}</small></span>
-      <span class="di">${wxIcon(wmo(x.code).k)}</span><span class="dp">${x.pop ? x.pop + "%" : ""}</span>
+      <span class="di">${wxIcon(wmo(x.code).k)}</span><span class="dp">${x.pop != null ? x.pop + "%" : ""}</span>
       <span class="dmn">${T(x.min)}</span><span class="drg"><i style="left:${(x.min - gmn) / gr * 100}%;right:${(gmx - x.max) / gr * 100}%"></i></span><span class="dmx">${T(x.max)}</span></button>`; }).join("");
   const chips = days.map((x, i) => { const dd = parse(x.d); return `<button class="wchip ${x.d === S.wxDay ? "on" : ""}" data-wxday="${x.d}">${i === 0 ? "오늘" : i === 1 ? "내일" : DOW[dd.getDay()]}<small>${dd.getMonth()+1}/${dd.getDate()}</small></button>`; }).join("");
   const oldHs = $("#hscroll"), keep = oldHs ? oldHs.scrollLeft : null;
@@ -3157,7 +3175,7 @@ function renderSel() {
   const ds = S.sel || ymd(today()), r = dateMap[ds], hol = holMap[ds], wd = wxDay(ds), evs = evOn(ds);
   const allM = !FIXED() && S.calMode === "all";
   const mineHere = r && S.me && !FIXED() ? ["dawn", "night"].filter(s2 => r[s2] && r[s2].name === S.me) : [];
-  card.innerHTML = `<div class="selh"><div class="d"><b>${fmtMD(ds)}</b><span>${hol ? esc(hol) + " · " : ""}${wd ? `${esc(wxT(wd))} ${T(wd.min)} / ${T(wd.max)}${wd.pop ? ` · 강수 ${wd.pop}%` : ""}` : "날씨 예보 범위 밖"}</span></div></div>
+  card.innerHTML = `<div class="selh"><div class="d"><b>${fmtMD(ds)}</b><span>${hol ? esc(hol) + " · " : ""}${wd ? `${esc(wxT(wd))} ${T(wd.min)} / ${T(wd.max)}${wd.pop != null ? ` · 강수 ${wd.pop}%` : ""}` : "날씨 예보 범위 밖"}</span></div></div>
     ${allM ? (r ? `<div class="tiles">${tile(r,"dawn")}${tile(r,"night")}</div>` : "") : mineHere.map(s2 => `<div class="tiles" style="grid-template-columns:1fr">${tile(r, s2)}</div>`).join("")}
     ${evs.map(e => `<button class="ev-row" data-editev="${e.id}" style="--c:${e.color}"><span class="bar"></span><span><span class="t">${e.place ? "🍽 " : ""}${esc(e.title)}</span>${evPlace(e)}<br><span class="s">${isLeave(e) ? leaveDesc(e) : isExtra(e) ? `추가 근무 · ${e.start}–${e.end}${e.end <= e.start ? "(+1)" : ""}` : e.allDay ? "종일" : `${e.start} – ${e.end || ""}`}${e.repeat ? " · " + REPEAT[e.repeat] : ""}${e.memo ? " · " + esc(e.memo) : ""}</span></span></button>`).join("")}
     ${!(allM ? r : mineHere.length) && !evs.length ? `<div class="empty" style="padding:6px 0">일정이 없어요</div>` : ""}`;
