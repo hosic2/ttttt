@@ -765,7 +765,7 @@ nav.tabs,.sheet-bg,.sheet{touch-action:pan-x pan-y}
 .mapc{flex:1;position:relative}
 .mapcard{position:absolute;left:12px;right:12px;bottom:calc(14px + var(--safe-b));z-index:3;background:var(--card);border-radius:20px;padding:14px 16px;box-shadow:0 10px 30px rgba(0,0,0,.25)}
 .mc-t b{font-size:17px;font-weight:900}.mc-t small{display:block;color:var(--sub);font-weight:600;font-size:12.5px;margin-top:2px}
-.mc-a{display:flex;gap:8px}.mc-a .btn{flex:1;text-align:center;text-decoration:none;padding:12px;font-size:15px}
+.mc-a{display:flex;gap:8px}.mc-a .btn{flex:1;width:auto;min-width:0;margin:0;text-align:center;text-decoration:none;padding:12px;font-size:15px;white-space:nowrap}.mc-a .btn.sm{flex:0 0 auto}
 .maplink{color:var(--brand)!important}
 /* v50 동기화 · 후기 */
 .ravg{font-size:14px;font-weight:700;margin-bottom:6px}.ravg b{color:#f5a623;font-size:18px}
@@ -954,7 +954,7 @@ nav.tabs button{min-width:0}
 <script>
 {
 /* ================= 설정 ================= */
-const APP_VERSION = "v108";
+const APP_VERSION = "v109";
 const CFG = {
   SOURCE_URL: "https://dangjik.nextrade.co.kr/",
   AUTO_REFRESH_MIN: 5,   // 앱이 다시 보일 때 이 시간이 지났으면 재조회
@@ -2931,8 +2931,8 @@ function openPlace(id) {
     <div class="pmap" id="pMap" data-mapone="${id}" role="button" aria-label="지도 크게 보기"></div>
     <div class="mrow" id="pWalk" style="margin:-4px 0 8px">금투센터에서 걸어서 약 ${walkMin(x.dist)}분</div>
     ${x.addr ? `<div class="tip">${esc(x.addr)}</div>` : ""}
-    <div class="plact"><button class="btn" data-mapone="${id}">🧭 길 안내 (앱 안에서)</button><a class="btn ghost" href="${routeUrl(x)}" target="_blank" rel="noopener">카카오맵</a></div>
-    <div class="plact"><button class="btn ghost ${FME.fav[id] ? "on" : ""}" data-pfav="${id}">${FME.fav[id] ? "❤️ 저장됨" : "🤍 저장"}</button><a class="btn ghost" href="${esc(x.url)}" target="_blank" rel="noopener">카카오맵</a>${x.phone ? `<a class="btn ghost" href="tel:${esc(x.phone)}">전화</a>` : ""}</div>
+    <div class="plact"><button class="btn" data-mapone="${id}">🧭 길 안내 (앱 안에서)</button><a class="btn ghost" href="${routeUrl(x)}" target="_blank" rel="noopener">카카오맵 길찾기</a></div>
+    <div class="plact"><button class="btn ghost ${FME.fav[id] ? "on" : ""}" data-pfav="${id}">${FME.fav[id] ? "❤️ 저장됨" : "🤍 저장"}</button><a class="btn ghost" href="${esc(x.url)}" target="_blank" rel="noopener">가게 정보</a>${x.phone ? `<a class="btn ghost" href="tel:${esc(x.phone)}">전화</a>` : ""}</div>
     <button class="btn ghost ${CANDS.includes(id) ? "on" : ""}" data-cand="${id}" style="margin-top:8px">${CANDS.includes(id) ? "🎯 룰렛 후보에 담김 · 빼기" : "🎯 룰렛 후보에 담기"}</button>
     <button class="btn ghost" data-meetfrom="${id}" style="margin-top:8px">👥 같이 먹을 사람 모집</button>
     <div class="sec">일정에 넣기</div>
