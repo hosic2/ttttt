@@ -962,7 +962,7 @@ nav.tabs button{min-width:0}
 <script>
 {
 /* ================= 설정 ================= */
-const APP_VERSION = "1.2.4";
+const APP_VERSION = "1.2.5";
 const CFG = {
   SOURCE_URL: "https://dangjik.nextrade.co.kr/",
   AUTO_REFRESH_MIN: 5,   // 앱이 다시 보일 때 이 시간이 지났으면 재조회
@@ -3814,18 +3814,22 @@ function closeSheet(animated) {
 }
 /* 손잡이/제목을 잡고 끌어내리기, 본문이 맨 위일 땐 본문으로도 끌어내리기 */
 {
-  let y0 = 0, t0 = 0, dy = 0, drag = false, armed = false, fromHead = false;
+  let y0 = 0, t0 = 0, dy = 0, drag = false, armed = false, fromHead = false, inner = null;
   const body = () => $("#sheetBody");
+  // 시트 안의 목록(채팅·일정·게시판 등)을 올리는 중이면 시트를 끌어내리지 않음 — 목록이 맨 위일 때만 닫기 동작
+  const innerOf = (el) => { for (let x = el; x && x !== body() && x !== document.body; x = x.parentElement) { const oy = getComputedStyle(x).overflowY; if ((oy === "auto" || oy === "scroll") && x.scrollHeight > x.clientHeight + 1) return x; } return null; };
+  const atTop = () => body().scrollTop <= 0 && (!inner || inner.scrollTop <= 0);
   const start = (y, target) => {
     if ($("#sheet").classList.contains("hidden")) return;
     fromHead = !!target.closest(".grab, .sheet > h3, .sheet > p:first-of-type");
     if (!fromHead && /INPUT|TEXTAREA|SELECT/.test(target.tagName)) return;
-    y0 = y; t0 = performance.now(); dy = 0; drag = false; armed = fromHead || body().scrollTop <= 0;
+    inner = fromHead ? null : innerOf(target);
+    y0 = y; t0 = performance.now(); dy = 0; drag = false; armed = fromHead || atTop();
   };
   const move = (y, ev) => {
     if (!armed) return;
     const d = y - y0;
-    if (!drag) { if (d > 6 && (fromHead || body().scrollTop <= 0)) drag = true; else if (d < -6 && !fromHead) { armed = false; return; } else return; }
+    if (!drag) { if (d > 6 && (fromHead || atTop())) drag = true; else if (d < -6 && !fromHead) { armed = false; return; } else return; }
     dy = Math.max(0, d); if (ev && ev.cancelable) ev.preventDefault();
     sheetPose(dy, false);
   };
