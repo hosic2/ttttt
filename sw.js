@@ -1,6 +1,6 @@
 // 당직표 서비스워커 v34
-// 페이지(index.html)는 항상 네트워크에서 캐시 없이 최신본을 받고, 실패할 때만 저장본으로 오프라인 표시
-const CACHE = "dangjik-v180";
+// 페이지는 저장본으로 바로 열고 뒤에서 최신본으로 갱신 · 새 버전은 서비스워커 교체 때 자동 새로 고침
+const CACHE = "dangjik-v181";
 const SHELL = ["./", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png", "icons/apple-touch-icon.png", "icons/logo.svg"];
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL.map(u => new Request(u, { cache: "reload" })))).then(() => self.skipWaiting()));
@@ -12,9 +12,10 @@ self.addEventListener("fetch", e => {
   const req = e.request;
   if (req.method !== "GET" || new URL(req.url).origin !== location.origin) return;
   if (req.mode === "navigate" || req.destination === "document") {
-    e.respondWith(fetch(req.url, { cache: "no-store", credentials: "same-origin" })
-      .then(res => { if (res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put("./", copy)); } return res; })
-      .catch(() => caches.match("./")));
+    // 빠른 시작: 저장본을 바로 보여 주고, 뒤에서 최신본을 받아 저장 (새 버전 배포 시엔 서비스워커가 바뀌며 자동으로 새로 고침)
+    const net = fetch(req.url, { cache: "no-store", credentials: "same-origin" })
+      .then(res => { if (res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put("./", copy)); } return res; });
+    e.respondWith(caches.match("./").then(hit => { if (hit) { e.waitUntil(net.catch(() => {})); return hit; } return net.catch(() => caches.match("./")); }));
     return;
   }
   e.respondWith(caches.match(req).then(hit => hit || fetch(req)));

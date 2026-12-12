@@ -984,7 +984,7 @@ nav.tabs button{min-width:0}
 <script>
 {
 /* ================= 설정 ================= */
-const APP_VERSION = "1.8.0";
+const APP_VERSION = "1.8.1";
 const CFG = {
   SOURCE_URL: "https://dangjik.nextrade.co.kr/",
   AUTO_REFRESH_MIN: 5,   // 앱이 다시 보일 때 이 시간이 지났으면 재조회
@@ -2783,7 +2783,8 @@ function askTour() {
       <button class="btn" id="tourNx">${i < TOUR.length - 1 ? "다음" : "시작하기"}</button>${i < TOUR.length - 1 ? `<button class="btn ghost" data-close>건너뛰기</button>` : ""}`);
     $("#tourNx").addEventListener("click", () => { if (++i < TOUR.length) draw(); else closeSheet(); }); };
   draw(); return true; }
-setInterval(() => { if (!document.hidden) askTour() || askWhatsNew() || askOrg() || askPush(); }, 3000);
+const askChain = () => { if (!document.hidden) askTour() || askWhatsNew() || askOrg() || askPush(); };
+setTimeout(askChain, 600); setInterval(askChain, 3000);   // 첫 확인은 열자마자
 async function pushOff() {
   try { const reg = await navigator.serviceWorker.ready, sub = await reg.pushManager.getSubscription();
     if (sub) { await sx("nt_push_sub", { p_endpoint: sub.endpoint, p_p256dh: "", p_auth: "", p_on: false }, true); await sub.unsubscribe(); } } catch (e) {}
@@ -5038,7 +5039,10 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden && sy
 /* 새 버전 자동 적용: 열 때·다시 볼 때 업데이트 확인 → 새 버전이 활성화되면 한 번 새로고침 */
 if ("serviceWorker" in navigator && location.protocol === "https:") {
   const hadController = !!navigator.serviceWorker.controller; let reloaded = false;
-  navigator.serviceWorker.addEventListener("controllerchange", () => { if (hadController && !reloaded) { reloaded = true; location.reload(); } });
+  navigator.serviceWorker.addEventListener("controllerchange", () => { if (!hadController || reloaded) return; reloaded = true;
+    // 새 버전: 쓰는 중이면(창이 열려 있거나 입력 중) 끝날 때까지 기다렸다가 새로 고침
+    const busy = () => !$("#sheet").classList.contains("hidden") || document.querySelector(".rov,.mapov,.ppick,.ntask") || /INPUT|TEXTAREA|SELECT/.test((document.activeElement || {}).tagName || "");
+    const go = () => { if (document.hidden || !busy()) location.reload(); else setTimeout(go, 1500); }; go(); });
   addEventListener("load", () => navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).then(reg => {
     reg.update().catch(() => {});
     document.addEventListener("visibilitychange", () => { if (!document.hidden) reg.update().catch(() => {}); });
@@ -5048,6 +5052,7 @@ if ("serviceWorker" in navigator && location.protocol === "https:") {
 applyMode();
 loadCache();
 applyDisplay();
+if (WX) try { applyWeather(); } catch (e) {}     // 저장된 날씨를 제일 먼저
 renderAll();
 if (!store.get("dangjik.mode") && !store.get("dangjik.me") && store.get("dangjik.meLock") !== "1") setTimeout(() => openSyncStart(false), 500);   // 처음 쓰는 사람
 else if (!syncOn() && !store.get("dangjik.syncAsked")) setTimeout(() => { if ($("#sheet").classList.contains("hidden")) { store.set("dangjik.syncAsked", "1"); openSyncStart(true); } }, 2500);   // 기존 사용자: 한 번만 권유
