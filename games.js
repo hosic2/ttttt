@@ -151,14 +151,28 @@ function startRace(opt) {
     r.el.querySelector(".veh").className = "veh " + (v.k === "tank" ? "tank" : "v-" + v.n); r.el.querySelector(".veh").textContent = v.e;
     shout(now, `${r.a} ${r.nm} ${v.n} 탑승!`, true); cut(r, now); buzz(20); };
   const rankOf = (r) => 1 + rs.filter(o => o !== r && (o.fin || o.x > r.x)).length;
-  const useItem = (r, now) => { const k = Math.random(), air = riders(r);
+  const behind = (r) => rs.filter(o => o !== r && !o.fin && o.x < r.x).sort((a, b) => b.x - a.x)[0];   // 바로 뒤 사람
+  const trap = (r, now, e, what) => { const t = behind(r) || aimAhead(r); if (!t) return false;           // 함정은 그 사람 레인 앞에 던짐 (레인이 사람마다 따로라)
+    bombs.push({ x: t.x + rnd(50, 110), i: t.i, by: r, el: null, e }); r.evt = e; shout(now, `${r.a} ${r.nm} ${what}!`); return true; };
+  const useItem = (r, now) => { const k = Math.random(), air = riders(r), alive = rs.filter(o => !o.fin);
     if (air.length && Math.random() < .55) fire(r, now, "sam", air[0]);        // 누가 탈것을 타고 있으면 요격 우선
-    else if (k < .3) fire(r, now, "missile");
-    else if (k < .58) ride(r, now);
-    else if (k < .74) { bombs.push({ x: r.x - 30, i: r.i, by: r, el: null }); r.evt = "💣"; shout(now, `${r.a} ${r.nm} 폭탄 설치!`); }
+    else if (alive.length > 2 && rankOf(r) === alive.length && Math.random() < .45) {   // 🔥 꼴찌만: 역전 부스터
+      r.tv = 17; r.ev = now + 1500; r.st = 0; r.evt = "🔥"; r.boostT = now + 1500; shout(now, `🔥 꼴찌 ${r.nm} 역전 부스터!`, true); buzz([20, 20, 20]); cut(r, now); }
+    else if (k < .2) fire(r, now, "missile");
+    else if (k < .38) ride(r, now);
+    else if (k < .48) { if (!trap(r, now, "💣", "폭탄 투척")) fire(r, now, "missile"); }
+    else if (k < .58) { if (!trap(r, now, "🍌", "바나나 껍질")) fire(r, now, "missile"); }
+    else if (k < .67) { const t = rs.filter(o => o !== r && !o.fin && o.x > r.x).sort((a, b) => a.x - b.x)[0];   // 🧲 바로 앞 사람과 자리 바꾸기
+      if (!t || t.ride || t.shield > now) { if (t && t.shield > now) { t.shield = 0; t.evt = "🛡"; return shout(now, `🛡 ${t.nm} 자석 튕겨냄!`, true); } return fire(r, now, "missile"); }
+      LY = laneY(); fxEl("rboom", "🧲", LY[t.i].x0 + (t.x - cam) * zm, LY[t.i].y, 700); fxEl("rboom", "🧲", LY[r.i].x0 + (r.x - cam) * zm, LY[r.i].y, 700);
+      [r.x, t.x] = [t.x, r.x]; t.v *= .3; t.evt = "🧲"; r.evt = "🧲"; shout(now, `🧲 ${r.nm} ↔ ${t.nm} 자석!`, true); buzz(40); }
+    else if (k < .76) { const vs = rs.filter(o => o !== r && !o.fin && o.x < r.x && r.x - o.x < 420 && !o.ride);   // 💨 연막: 뒤따라오는 사람들 느려짐
+      if (!vs.length) return fire(r, now, "missile"); LY = laneY();
+      vs.forEach(o => { if (o.shield > now) return; o.tv = .9; o.ev = now + 1300; o.evt = "💨"; fxEl("rsmoke", "💨", LY[o.i].x0 + (o.x - cam) * zm + 30, LY[o.i].y, 1400); });
+      r.evt = "💨"; shout(now, `💨 ${r.nm} 연막! 뒤 ${vs.length}명 느려짐`, true); }
     else if (k < .82) { const vs = rs.filter(o => o !== r && !o.fin); vs.forEach(o => { if (!o.ride && !(o.shield > now)) { o.st = now + rnd(600, 900); o.evt = "⚡"; } }); stage.classList.add("bolt"); setTimeout(() => stage.classList.remove("bolt"), 380);
       shout(now, `${r.a} ${r.nm} 번개! 모두 감전 ⚡`, true); shakeR = 10; buzz([40, 20, 40]); }
-    else { r.shield = now + 6000; r.evt = "🛡"; shout(now, `${r.a} ${r.nm} 방패 장착`); } };
+    else { r.shield = now + 6000; r.evt = "🛡"; shout(now, `${r.a} ${r.nm} 방패 장착 🛡 (공격 1번 막음)`); } };
   const zap = (from, to) => { const f = document.createElement("span"); f.className = "zap"; f.textContent = pick(["💥", "⚡", "🥊", "🪨"]);
     const a = from.el.getBoundingClientRect(), b = to.el.getBoundingClientRect(), st = ov.getBoundingClientRect();
     f.style.left = (a.left - st.left + 10) + "px"; f.style.top = (a.top - st.top) + "px"; ov.appendChild(f);
@@ -177,7 +191,10 @@ function startRace(opt) {
         if (r.ride && now > r.ride.until) { const g = r.ride.rank0 - rankOf(r); shout(now, g > 0 ? `${r.a} ${r.nm} ${r.ride.n}로 ${g}명 추월! 역전!` : `${r.a} ${r.nm} 착지`, g > 0); r.ride = null; r.el.querySelector(".veh").className = "veh"; r.el.querySelector(".veh").textContent = ""; r.tv = rnd(3, 7); }
         if (r.ride) { r.st = 0; r.v += (r.ride.tv - r.v) * .12; if (r.ride.k === "tank" && r.ride.shot && now > r.ride.shot) { r.ride.shot = Math.random() < .6 ? now + 1100 : 0; fire(r, now, "shell"); } }
         else {
-        for (const bm of bombs) if (!bm.boom && bm.i === r.i && r !== bm.by && r.x > bm.x - 10 && r.x < bm.x + 20) { bm.boom = 1; hit(r, now, bm.by, "폭탄 쾅"); }
+        for (const bm of bombs) if (!bm.boom && bm.i === r.i && r !== bm.by && r.x > bm.x - 10 && r.x < bm.x + 20) { bm.boom = 1;
+          if (bm.e !== "🍌") hit(r, now, bm.by, "폭탄 쾅");
+          else if (r.shield > now) { r.shield = 0; r.evt = "🛡"; shout(now, `${r.a} ${r.nm} 방패로 바나나 피함!`); }
+          else { r.st = now + 800; r.v = 0; r.evt = "🍌"; r.spin = now + 800; shout(now, `🍌 ${r.nm} 미끄덩!`, true); buzz(30); } }
         if (now < r.st) { r.v *= .8; }                                                      // 기절·넘어짐
         else { let tv = r.tv;
           for (const o of obs[r.i]) {
@@ -227,11 +244,11 @@ function startRace(opt) {
     rs.forEach(r => { for (const o of obs[r.i]) { const px = P(o.x); if (px < -200 || px > vw + 50) { o.el.style.display = "none"; continue; } o.el.style.display = ""; o.el.style.transform = `translate(${px}px,-50%)`; if (o.w) o.el.style.width = o.w * zm + "px"; }
       r.fl.style.transform = `translateX(${P(L)}px)`;
       const fly = r.ride && r.ride.k === "fly", jy = fly ? -26 + Math.sin(now / 160) * 4 : r.jump && now - r.jump < 420 ? -Math.sin((now - r.jump) / 420 * Math.PI) * 30 : 0, run = !r.fin && now >= start && now > r.st;
-      r.el.classList.toggle("riding", !!r.ride); r.el.classList.toggle("flying", !!fly); r.el.classList.toggle("shielded", r.shield > now);
+      r.el.classList.toggle("riding", !!r.ride); r.el.classList.toggle("flying", !!fly); r.el.classList.toggle("shielded", r.shield > now); r.el.classList.toggle("spin", r.spin > now);
       r.ph = (r.ph || 0) + (run ? r.v * .09 * dt * slow : 0); const bob = run ? -Math.abs(Math.sin(r.ph)) * Math.min(7, 2 + r.v * .6) : 0;
       r.el.style.transform = `translate(${P(r.x) - 14}px, calc(-50% + ${jy + bob}px)) rotate(${run ? Math.min(14, r.v * 1.4) * -1 : 0}deg)`;
       r.el.classList.toggle("fast", run && r.v > 7); r.el.querySelector("small").textContent = r.evt;
-      r.el.classList.toggle("boost", r.evt === "🔥" || r.evt === "⏩" || r.evt === "😈"); r.el.classList.toggle("fall", now < r.st);
+      r.el.classList.toggle("boost", r.evt === "🔥" || r.evt === "⏩" || r.evt === "😈" || r.boostT > now); r.el.classList.toggle("fall", now < r.st);
       const px0 = P(r.x), gap = Math.round(px0 < 0 ? -px0 / zm / 10 : (px0 - vw + 20) / zm / 10);
       r.bh.textContent = !r.fin && px0 < 0 ? `◀ ${gap}m` : !r.fin && px0 > vw - 20 ? `${gap}m ▶` : ""; r.bh.classList.toggle("ahead", px0 > vw - 20);
       r.lt = r.lt || r.lw.parentElement; r.lt.style.backgroundPositionX = `${-cam * zm}px`; r.lt.style.backgroundSize = `${80 * zm}px 100%`; r.mm.style.left = `${r.x / L * 100}%`; });
@@ -244,8 +261,8 @@ function startRace(opt) {
         p.el.style.transform = `translate(${sx}px, ${yy}px) translate(-50%,-50%) rotate(${p.kind === "shell" ? 0 : ang - 45}deg)`;
         if (p.kind !== "shell" && now - p.puff > 45) { p.puff = now; fxEl("rpuff", "", sx - 8, yy, 600); }
         if (q >= 1) { p.el.remove(); projs.splice(k, 1); fxEl("rboom", "💥", sx, yy, 650); if (!p.to.fin) p.kind === "sam" ? shootDown(p.to, now, p.from) : hit(p.to, now, p.from, p.kind === "shell" ? "포탄" : "미사일"); } }
-      for (const bm of bombs) { if (!bm.el) { bm.el = document.createElement("span"); bm.el.className = "rbomb"; bm.el.textContent = "💣"; stage.appendChild(bm.el); }
-        if (bm.boom === 1) { bm.boom = 2; fxEl("rboom", "💥", LY[bm.i].x0 + P(bm.x), LY[bm.i].y, 650); bm.el.remove(); }
+      for (const bm of bombs) { if (!bm.el) { bm.el = document.createElement("span"); bm.el.className = "rbomb"; bm.el.textContent = bm.e || "💣"; stage.appendChild(bm.el); }
+        if (bm.boom === 1) { bm.boom = 2; if (bm.e !== "🍌") fxEl("rboom", "💥", LY[bm.i].x0 + P(bm.x), LY[bm.i].y, 650); bm.el.remove(); }
         else if (!bm.boom) bm.el.style.transform = `translate(${LY[bm.i].x0 + P(bm.x)}px, ${LY[bm.i].y}px) translate(-50%,-30%)`; }
       for (let k = fx.length - 1; k >= 0; k--) if (now > fx[k].end) { fx[k].e.remove(); fx.splice(k, 1); } }
     raf = requestAnimationFrame(loop); };
@@ -311,7 +328,7 @@ function openRoulette(ids, opt) {
     m.x = W * (k + 1) / (inRow + 1) + rnd(-6, 6); m.y = 30 + row * MR * 2.3; m.vx = rnd(-1.2, 1.2); m.vy = 0; }); }
   let lastBuzz = 0; const buzzR = (ms) => { const t = performance.now(); if (t - lastBuzz < 250) return; lastBuzz = t; try { navigator.vibrate && navigator.vibrate(ms); } catch (e) {} };
   const parts = [], fx = (x, y, c, n, sp) => { for (let k = 0; k < n; k++) { const a = rnd(0, 6.28), v = rnd(.5, sp || 3); parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, l: 1, c }); } };
-  let zoomR = 1, zx = null, zy = null, camT = null, order = [], cam = 0, shake = 0, ts = 1, acc = 0, start = performance.now() + 2600, done = false, raf = 0;
+  let tws = [], zoomR = 1, zx = null, zy = null, camT = null, order = [], cam = 0, shake = 0, ts = 1, acc = 0, start = performance.now() + 2600, done = false, raf = 0;
   if (store.get("t.debug")) window.__RL = { ms, segs };   // 테스트용
   const segHit = (m, ax, ay, bx, by, e, th) => { const dx = bx - ax, dy = by - ay, L = dx * dx + dy * dy, t = Math.max(0, Math.min(1, ((m.x - ax) * dx + (m.y - ay) * dy) / L)), px = ax + dx * t, py = ay + dy * t, ex = m.x - px, ey = m.y - py, d = Math.hypot(ex, ey), md = MR + (th || 2);
     if (d < md && d > 0) { const nx = ex / d, ny = ey / d, vn = m.vx * nx + m.vy * ny; m.x = px + nx * md; m.y = py + ny * md; if (vn < 0) { m.vx -= (1 + e) * vn * nx; m.vy -= (1 + e) * vn * ny; return -vn; } } return 0; };
@@ -325,6 +342,9 @@ function openRoulette(ids, opt) {
     for (const ho of holes) ho.a += .05; for (const tp of tramps) tp.f *= .9;
     for (const m of ms) { if (m.fin) continue;
       m.px = m.x; m.py = m.y;
+      if (m.frz > 0) { m.frz--; m.vx = m.vy = 0; continue; }                       // 🧊 얼어서 잠깐 멈춤
+      if (m.blo > 0) { m.blo--; m.vy -= grav + .12; if (m.vy < -2.2) m.vy = -2.2; }   // 🎈 둥실 (천천히 위로)
+      if (m.gh > 0) m.gh--;
       m.vy += grav; m.vx *= .997; m.vy *= .998; const sp = Math.hypot(m.vx, m.vy), cap = m === turbo ? 19 : 13; if (sp > cap) { m.vx *= cap / sp; m.vy *= cap / sp; }
       if (m.cd) m.cd--;
       // 빠르면 여러 번 나눠 움직이며 벽·핀에 부딪히는지 확인 — 한 번에 선을 뚫고 넘어가지 않게
@@ -333,10 +353,10 @@ function openRoulette(ids, opt) {
       if (m.x < MR) { m.x = MR; m.vx = Math.abs(m.vx) * .6; } if (m.x > W - MR) { m.x = W - MR; m.vx = -Math.abs(m.vx) * .6; }
       for (const sg of segs) segHit(m, sg.ax, sg.ay, sg.bx, sg.by, sg.e, 2);
       for (const sl of sliders) segHit(m, sl.x, sl.y, sl.x + sl.w, sl.y + 6, .5, 4);
-      for (const b of bars) { const cx = Math.cos(b.a) * b.len, cy = Math.sin(b.a) * b.len; if (segHit(m, b.x - cx, b.y - cy, b.x + cx, b.y + cy, .7, 3) > 2 && su === 0) fx(m.x, m.y, TH[3], 3, 2); } }
-      for (const pg of pegs) { const dx = m.x - pg.x, dy = m.y - pg.y; if (Math.abs(dy) > 20 || Math.abs(dx) > 20) continue; const d = Math.hypot(dx, dy), md = MR + pg.r;
+      if (!(m.gh > 0)) for (const b of bars) { const cx = Math.cos(b.a) * b.len, cy = Math.sin(b.a) * b.len; if (segHit(m, b.x - cx, b.y - cy, b.x + cx, b.y + cy, .7, 3) > 2 && su === 0) fx(m.x, m.y, TH[3], 3, 2); } }
+      if (!(m.gh > 0)) for (const pg of pegs) { const dx = m.x - pg.x, dy = m.y - pg.y; if (Math.abs(dy) > 20 || Math.abs(dx) > 20) continue; const d = Math.hypot(dx, dy), md = MR + pg.r;
         if (d < md && d > 0) { const nx = dx / d, ny = dy / d, vn = m.vx * nx + m.vy * ny; m.x = pg.x + nx * md; m.y = pg.y + ny * md; if (vn < 0) { m.vx -= 1.5 * vn * nx + rnd(-.3, .3); m.vy -= 1.5 * vn * ny; if (-vn > 3) fx(pg.x, pg.y, TH[3], 2, 1.5); } } }
-      for (const bp of bumps) { const dx = m.x - bp.x, dy = m.y - bp.y, d = Math.hypot(dx, dy), md = MR + bp.r;
+      if (!(m.gh > 0)) for (const bp of bumps) { const dx = m.x - bp.x, dy = m.y - bp.y, d = Math.hypot(dx, dy), md = MR + bp.r;
         if (d < md && d > 0) { const nx = dx / d, ny = dy / d; m.x = bp.x + nx * md; m.y = bp.y + ny * md; m.vx = nx * 7.5 + rnd(-.5, .5); m.vy = ny * 7.5; bp.f = 1; shake = Math.max(shake, 4); fx(m.x, m.y, "#ffd166", 12, 4.5); buzzR(15); } }
       for (const ho of holes) { const dx = ho.x - m.x, dy = ho.y - m.y, d = Math.hypot(dx, dy);
         if (d < ho.r && d > 4) { const f = .5 * (1 - d / ho.r); m.vx += dx / d * f + (-dy / d) * f * .9; m.vy += dy / d * f + (dx / d) * f * .9; }      // 빨려 들어가며 소용돌이
@@ -372,10 +392,23 @@ function openRoulette(ids, opt) {
     fx(x, y, "#f97316", 26, 6); fx(x, y, "#fde047", 16, 4); fx(x, y, "#6b7280", 14, 2.5); shake = Math.max(shake, 12); whiteA = Math.max(whiteA, .35); buzzR([30, 20, 50]); };
   // 판 전체 이벤트: 지진 · 낙뢰 · 무중력 · 자리 바꾸기 · 터보
   const bigEvent = (now) => { const live = ms.filter(m => !m.fin).sort((a, b) => b.y - a.y); if (live.length < 2) return; const lead = live[0], tail = live[live.length - 1], k = Math.random();
-    if (k < .24) { live.forEach(m => { m.vx += rnd(-6, 6); m.vy -= rnd(2, 6); }); shake = 16; say("🌋 지진 발생!", "#b45309"); buzzR([50, 30, 50]); }
-    else if (k < .48) { bolts.push({ x: lead.x, y1: lead.y, l: 1 }); fx(lead.x, lead.y, "#fde047", 24, 5); liftBy(lead, rnd(180, 300)); lead.vy = 0; lead.vx = rnd(-3, 3); lead.tr.length = 0; whiteA = .6; shake = 10; say(`⚡ 선두 낙뢰! ${lead.p.name}`, "#ca8a04"); buzzR([20, 20, 60]); }
-    else if (k < .66) { grav = -.06; gravT = 80; live.forEach(m => { m.vy -= rnd(1, 3); }); say("🌀 무중력!", "#7c3aed"); }
-    else if (k < .82) { const lo = live.find(m => m.p.id !== lead.p.id && m.y < lead.y - 120) ? live.slice().reverse().find(m => m.p.id !== lead.p.id) : null;
+    const mid = live[1 + Math.floor(Math.random() * Math.max(1, live.length - 2))] || tail;
+    if (k < .5) {                                                    // 새 이벤트 5가지 (절반 확률)
+      const j = Math.random();
+      if (j < .22) { lead.frz = 75; lead.vx = lead.vy = 0; fx(lead.x, lead.y, "#7dd3fc", 18, 3.5); say(`🧊 ${lead.p.name} 꽁꽁!`, "#0284c7"); buzzR(30); }
+      else if (j < .42) { mid.blo = 90; say(`🎈 ${mid.p.name} 둥실~`, "#db2777"); fx(mid.x, mid.y, "#f9a8d4", 12, 3); }
+      else if (j < .62) { const cx = lead.x, cy = lead.y - 40; tws.push({ x: cx, y: cy, l: 1 });
+        live.forEach(m => { const dx = m.x - cx, dy = m.y - cy, d = Math.hypot(dx, dy); if (d < 220) { m.vx += (-dy / (d || 1)) * 9 + rnd(-2, 2); m.vy -= rnd(3, 6); } });
+        shake = Math.max(shake, 6); say("🌪 회오리!", "#0f766e"); buzzR([30, 30]); }
+      else if (j < .8) { const fr = live[live.length - 2]; if (!fr || fr === lead) return bigEvent(now);
+        fx(tail.x, tail.y, "#ef4444", 14, 3); liftBy(fr, rnd(140, 220)); fr.vy = 0; fr.vx = rnd(-2, 2); fr.tr.length = 0; fx(fr.x, fr.y, "#ef4444", 14, 3);
+        say(`🧲 ${fr.p.name} 끌려옴!`, "#dc2626"); buzzR(30); }
+      else { mid.gh = 150; say(`👻 ${mid.p.name} 유령 모드`, "#6b7280"); }
+      return; }
+    if (k < .62) { live.forEach(m => { m.vx += rnd(-6, 6); m.vy -= rnd(2, 6); }); shake = 16; say("🌋 지진 발생!", "#b45309"); buzzR([50, 30, 50]); }
+    else if (k < .74) { bolts.push({ x: lead.x, y1: lead.y, l: 1 }); fx(lead.x, lead.y, "#fde047", 24, 5); liftBy(lead, rnd(180, 300)); lead.vy = 0; lead.vx = rnd(-3, 3); lead.tr.length = 0; whiteA = .6; shake = 10; say(`⚡ 선두 낙뢰! ${lead.p.name}`, "#ca8a04"); buzzR([20, 20, 60]); }
+    else if (k < .83) { grav = -.06; gravT = 80; live.forEach(m => { m.vy -= rnd(1, 3); }); say("🌀 무중력!", "#7c3aed"); }
+    else if (k < .93) { const lo = live.find(m => m.p.id !== lead.p.id && m.y < lead.y - 120) ? live.slice().reverse().find(m => m.p.id !== lead.p.id) : null;
       if (!lo) return bigEvent(now); const t = [lead.x, lead.y]; fx(lead.x, lead.y, "#a78bfa", 20, 4); fx(lo.x, lo.y, "#a78bfa", 20, 4); [lead.x, lead.y] = [lo.x, lo.y]; [lo.x, lo.y] = t; lead.tp = lo.tp = 1; lead.tr.length = lo.tr.length = 0;
       whiteA = .4; say(`🔀 자리 바꾸기! ${lo.p.name} ↔ ${lead.p.name}`, "#7c3aed"); buzzR(40); }
     else { turbo = tail; tail.tt = 90; say(`🚀 꼴찌 ${tail.p.name} 터보!`, "#ea580c"); fx(tail.x, tail.y, "#f97316", 20, 4); } };
@@ -426,7 +459,10 @@ function openRoulette(ids, opt) {
     if (now < start) { g.strokeStyle = TH[3]; g.lineWidth = 5; g.beginPath(); g.moveTo(10, 100); g.lineTo(W - 10, 100); g.stroke(); }
     for (const m of ms) { if (m.fin) continue; if (m.tr.length > 4) { g.strokeStyle = m.c; g.globalAlpha = .25; g.lineWidth = MR * 1.2; g.beginPath(); g.moveTo(m.tr[0], m.tr[1]); for (let k = 2; k < m.tr.length; k += 2) g.lineTo(m.tr[k], m.tr[k + 1]); g.stroke(); g.globalAlpha = 1; } }
     g.font = "800 10.5px 'Noto Sans KR',sans-serif"; g.textAlign = "center";
-    for (const m of ms) { if (m.fin) continue; g.fillStyle = m.c; g.beginPath(); g.arc(m.x, m.y, MR, 0, 6.28); g.fill(); g.fillStyle = "rgba(255,255,255,.65)"; g.beginPath(); g.arc(m.x - 3, m.y - 3, 3, 0, 6.28); g.fill();
+    for (let k = tws.length - 1; k >= 0; k--) { const t = tws[k]; t.l -= .012; if (t.l <= 0) { tws.splice(k, 1); continue; } g.save(); g.globalAlpha = t.l * .8; g.font = `${60 + (1 - t.l) * 40}px sans-serif`; g.translate(t.x, t.y); g.rotate((1 - t.l) * 12); g.fillText("🌪", 0, 0); g.restore(); }
+    for (const m of ms) { if (m.fin) continue; if (m.gh > 0) g.globalAlpha = .35 + .15 * Math.sin(now / 90); g.fillStyle = m.c; g.beginPath(); g.arc(m.x, m.y, MR, 0, 6.28); g.fill(); g.globalAlpha = 1;
+      if (m.frz > 0) { g.fillStyle = "rgba(186,230,253,.55)"; g.strokeStyle = "#7dd3fc"; g.lineWidth = 2; g.beginPath(); g.rect(m.x - MR - 4, m.y - MR - 4, MR * 2 + 8, MR * 2 + 8); g.fill(); g.stroke(); }
+      if (m.blo > 0) { g.font = "20px sans-serif"; g.fillText("🎈", m.x + MR, m.y - MR - 16); g.font = "800 10.5px 'Noto Sans KR',sans-serif"; } g.fillStyle = "rgba(255,255,255,.65)"; g.beginPath(); g.arc(m.x - 3, m.y - 3, 3, 0, 6.28); g.fill();
       g.fillStyle = dark ? "#fff" : "#1f1f1f"; g.fillText(m.p.name.slice(0, 6), m.x, m.y - MR - 3); }
     for (const q of parts) { g.globalAlpha = q.l; g.fillStyle = q.c; g.fillRect(q.x - 2, q.y - 2, 4, 4); } g.globalAlpha = 1;
     if (turbo && !turbo.fin) { g.fillStyle = "rgba(249,115,22,.35)"; g.beginPath(); g.arc(turbo.x, turbo.y, MR + 7 + Math.sin(now / 40) * 2, 0, 6.28); g.fill(); g.font = "18px sans-serif"; g.fillText("🔥", turbo.x, turbo.y - MR - 14); }
@@ -469,7 +505,7 @@ function openRoulette(ids, opt) {
       const live = ms.filter(m => !m.fin).sort((a, b) => b.y - a.y); if (live[0] && live[0].y > finish * .8) BGM.fast(); ts = last ? (live.length === 2 && live[1].y > finish - 200 && live[0].y - live[1].y < 60 && live[0].p.id !== live[1].p.id ? .35 : 1)   /* 꼴찌 둘이 붙어서 들어오면 슬로모션 */
         : !order.length && live.length > 1 && live[0].y > finish - 160 && live[0].y - live[1].y < 60 && live[0].p.id !== live[1].p.id ? .35 : 1;
       if (!nextEv) nextEv = now + rnd(3500, 5500);
-      if (now > nextEv && !order.length && ts === 1) { nextEv = now + rnd(3800, 6500); const ld = ms.filter(m => !m.fin).reduce((a, b) => a.y > b.y ? a : b, { y: 0 }); if (ld.y < finish * .9) bigEvent(now); }
+      if (now > nextEv && (!order.length || last) && ts === 1) { nextEv = now + rnd(2600, 4300); /* 꼴등 뽑기는 1등이 들어온 뒤에도 계속 */ const ld = ms.filter(m => !m.fin).reduce((a, b) => a.y > b.y ? a : b, { y: 0 }); if (ld.y < finish * .9) bigEvent(now); }
       // 막힘 방지: 5초 동안 못 내려간 구슬은 툭 쳐 주고, 9초면 아래로 구조
       for (const m of ms) { if (m.fin) continue; if (!m.bt || m.y > m.by + 30) { m.by = m.y; m.bt = now; }
         else if (now - m.bt > 6000) { fx(m.x, m.y, "#38bdf8", 14, 3); m.y += 140; m.x = rnd(30, W - 30); m.vx = 0; m.vy = 2; m.tr.length = 0; m.by = m.y; m.bt = now; fx(m.x, m.y, "#38bdf8", 14, 3); }

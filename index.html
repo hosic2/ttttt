@@ -888,6 +888,8 @@ html,body{overscroll-behavior-y:none}
 @keyframes puff{to{transform:translate(-50%,-50%) scale(2.6);opacity:0}}
 .rboom{position:absolute;z-index:8;font-size:30px;pointer-events:none;transform:translate(-50%,-50%);animation:boom .65s ease-out forwards}
 @keyframes boom{0%{transform:translate(-50%,-50%) scale(.3)}35%{transform:translate(-50%,-50%) scale(2.4)}100%{transform:translate(-50%,-50%) scale(2.8);opacity:0}}
+.ani.spin em{display:inline-block;animation:rspin .8s linear}@keyframes rspin{to{transform:rotate(720deg)}}
+.rsmoke{position:absolute;z-index:7;font-size:46px;pointer-events:none;transform:translate(-50%,-50%);animation:rsmoke 1.4s ease-out forwards}@keyframes rsmoke{0%{opacity:0;transform:translate(-50%,-50%) scale(.5)}20%{opacity:.95}100%{opacity:0;transform:translate(-50%,-50%) scale(2.4)}}
 .rbomb{position:absolute;left:0;top:0;z-index:3;font-size:20px;pointer-events:none;animation:hop .4s infinite alternate}
 .ani .veh{position:absolute;left:50%;top:60%;transform:translate(-50%,-50%);font-size:36px;z-index:-1;font-style:normal;pointer-events:none}
 .ani .veh.v-비행기,.ani .veh.v-로켓{transform:translate(-50%,-30%) rotate(45deg)}.ani .veh.v-헬기{transform:translate(-50%,-40%) scaleX(-1)}
@@ -986,7 +988,7 @@ nav.tabs button{min-width:0}
 <script>
 {
 /* ================= 설정 ================= */
-const APP_VERSION = "1.8.9";
+const APP_VERSION = "1.9.0";
 const CFG = {
   SOURCE_URL: "https://dangjik.nextrade.co.kr/",
   AUTO_REFRESH_MIN: 5,   // 앱이 다시 보일 때 이 시간이 지났으면 재조회
