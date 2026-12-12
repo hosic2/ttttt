@@ -984,7 +984,7 @@ nav.tabs button{min-width:0}
 <script>
 {
 /* ================= 설정 ================= */
-const APP_VERSION = "1.8.4";
+const APP_VERSION = "1.8.5";
 const CFG = {
   SOURCE_URL: "https://dangjik.nextrade.co.kr/",
   AUTO_REFRESH_MIN: 5,   // 앱이 다시 보일 때 이 시간이 지났으면 재조회
@@ -1816,10 +1816,10 @@ new MutationObserver(layerSync).observe(document.body, { childList: true });
 setTimeout(() => { const sh = $("#sheet"); if (sh) new MutationObserver(layerSync).observe(sh, { attributes: true, attributeFilter: ["class"] }); }, 0);
 /* 프로필 사진 */
 /* 사진은 폰 안의 큰 저장 칸(IndexedDB · 아래 IDB)에 — 설정·쓰던 글이 들어 있는 작은 칸(약 5MB)이 차지 않게. 원본은 서버에 있어 못 쓰면 그때그때 받음 */
-let AV = {}, avReady = false;
-const saveAv = (() => { let t = 0; return () => { clearTimeout(t); t = setTimeout(() => IDB.set("avatars", AV).catch(() => {}), 300); }; })();
+let AV = {}, AVV = {}, avReady = false;   // AVV: 사람별 사진 바꾼 시각 (달라진 사람만 다시 받음)
+const saveAv = (() => { let t = 0; return () => { clearTimeout(t); t = setTimeout(() => { IDB.set("avatars", AV).catch(() => {}); IDB.set("avver", AVV).catch(() => {}); }, 300); }; })();
 setTimeout(async () => { const old = store.json("dangjik.avatars", null);   // 예전 저장본은 한 번 옮기고 비움
-  try { const v = await IDB.get("avatars"); AV = Object.assign({}, v || {}, old || {}, AV); if (old) { await IDB.set("avatars", AV); store.set("dangjik.avatars", null); } }
+  try { const v = await IDB.get("avatars"); AV = Object.assign({}, v || {}, old || {}, AV); AVV = Object.assign({}, await IDB.get("avver") || {}, AVV); if (old) { await IDB.set("avatars", AV); store.set("dangjik.avatars", null); } }
   catch (e) { AV = Object.assign({}, old || {}, AV); store.set("dangjik.avatars", null); }
   avReady = true; if (Object.keys(AV).length) { renderMeets(); renderBoard(); try { renderTeam(); } catch (e) {} } if (avAsk.size) loadAv(); }, 0);
 const avCol = (n) => { let h = 0; for (const c of n || "") h = (h * 31 + c.charCodeAt(0)) % 360; return `hsl(${h} 65% 55%)`; };
@@ -1827,10 +1827,27 @@ const avatarHTML = (n, sz = 28) => AV[n] ? `<img class="pav" src="${AV[n]}" alt=
   : `<span class="pav" style="width:${sz}px;height:${sz}px;background:${avCol(n)};font-size:${Math.round(sz * .45)}px">${esc((n || "?").slice(0, 1))}</span>`;
 let avAsk = new Set(), avT = 0;
 function needAv(names) { names.forEach(n => { if (n && !(n in AV) && !avAsk.has(n)) avAsk.add(n); }); clearTimeout(avT); if (avAsk.size && avReady) avT = setTimeout(loadAv, 200); }
-async function loadAv(force) { if (!syncOn()) return; const names = [...avAsk].filter(n => force || !(n in AV)); avAsk = new Set(); if (!names.length && !force) return;
-  const r = await sx("nt_avatars", { p_names: names }, true); if (!r) return; names.forEach(n => { AV[n] = r[n] || ""; });
+async function loadAv(force) { if (!syncOn()) return; const names = [...avAsk].filter(n => force || !(n in AV)); avAsk = new Set(); if (!names.length) return;
+  const r = await sx("nt_avatars", { p_names: names }, true); if (!r) return; names.forEach(n => { AV[n] = r[n] || ""; if (AVS[n]) AVV[n] = AVS[n]; });
   if (!r[SYNC.name] && names.includes(SYNC.name)) AV[SYNC.name] = "";
   saveAv(); renderMeets(); renderBoard(); }
+/* 다른 사람이 사진을 새로 올리거나 바꾸면 → 시각만 받아 보고 달라진 사람 사진만 다시 받음 (앱 켤 때 + 1분 확인에서 바뀌었을 때) */
+let AVS = {}, avOldDone = false;
+let avChkAt = 0;
+async function checkAv(force) {
+  if (!syncOn()) return; if (!avReady) return void setTimeout(() => checkAv(force), 500);
+  if (!force && Date.now() - avChkAt < 15000) return; avChkAt = Date.now();
+  let v; try { v = await rpc("nt_avatar_vers", { p_name: SYNC.name, p_pin: SYNC.pin }); } catch (e) { v = null; }
+  if (!v || v.error) {                                   // SQL v185 전: 사진 없던 사람만 앱 켤 때 한 번 다시 확인
+    if (avOldDone) return; avOldDone = true; const e0 = Object.keys(AV).filter(n => !AV[n] && n !== SYNC.name);
+    e0.forEach(n => avAsk.add(n)); if (e0.length) loadAv(true); return; }
+  AVS = v; let gone = false;
+  Object.keys(AV).forEach(n => {
+    if (!v[n]) { if (AV[n]) { AV[n] = ""; gone = true; } delete AVV[n]; return; }   // 사진을 지움
+    if (!AV[n] || (AVV[n] && AVV[n] !== v[n])) avAsk.add(n);                      // 새로 올림 · 바꿈
+    else if (!AVV[n]) AVV[n] = v[n];                                               // 예전에 받은 사진: 지금 것으로 봄
+  });
+  if (avAsk.size) loadAv(true); else { saveAv(); if (gone) { renderMeets(); renderBoard(); } } }
 function pickAvatar(file) {
   const img = new Image(), url = URL.createObjectURL(file);
   img.onload = async () => { URL.revokeObjectURL(url); const c = document.createElement("canvas"); c.width = c.height = 160; const g = c.getContext("2d"), s0 = Math.min(img.width, img.height);
@@ -2233,7 +2250,8 @@ async function pulse() {
     let r; try { r = await rpc("nt_pulse", { p_name: SYNC.name, p_pin: SYNC.pin }); } catch (e) { if (/404/.test(e.message)) { pulseOld = true; pulseBusy = false; return pulse(); } return; }
     if (!r || r.error) return;
     const o = PULSE; PULSE = r;
-    if (!o) return void loadNoti();                // 첫 확인: 앱을 열 때 이미 다 받았으니 기준만 잡음
+    if (!o) { loadNoti(); checkAv(); return; }   // 첫 확인: 앱을 열 때 이미 다 받았으니 기준만 잡음 (사진은 한 번 확인)
+    if (r.a !== o.a) checkAv(true);                // 첫 확인: 앱을 열 때 이미 다 받았으니 기준만 잡음
     if (r.n !== o.n) loadNoti();
     if (r.m !== o.m) loadMeets(true);              // 같이 먹기 → 공유 일정·모임·모임방까지 같이 새로 받음
     else { if (r.s !== o.s) loadShares(); if (r.g !== o.g) loadGroups(); else if (r.r !== o.r) loadRooms(); }
@@ -2263,7 +2281,7 @@ document.addEventListener("click", (e) => { const t = e.target.closest("#notiBtn
     t.textContent = on ? "🔕" : "🔔"; toast(on ? "🔕 이 방 알림을 껐어요 · 알림함과 빨간 숫자는 그대로 보여요" : "🔔 이 방 알림을 켰어요"); renderTeam(); badges();
     sx("nt_room_mute_set", { p_room: room, p_on: on }); return; }
   const tag = t.dataset.notitag, url = t.dataset.notigo; notiRead(tag || null); closeSheet(); if (url) setTimeout(() => goHash(url.replace(/^\.\//, "")), 250); });
-setTimeout(() => { if (syncOn()) { loadNoti(); loadMutes(); setTimeout(pulse, 2500); } }, 2000);   // 첫 확인으로 기준 잡기
+setTimeout(() => { if (syncOn()) { loadNoti(); loadMutes(); checkAv(); setTimeout(pulse, 2500); } }, 2000);   // 첫 확인으로 기준 잡기
 /* 🏠 홈 화면 꾸미기: 카드 보이기/숨기기 · 순서 */
 const HOME_CARDS = [["hero", "⏱ 오늘 근무 현황"], ["cmCard", "🚶 출퇴근길 날씨"], ["wkCard", "📊 이번 주 근무"], ["evCard", "📅 내 일정"], ["weekCard", "🗓 앞으로 7일 근무"]];
 const homeCfg = () => { const c = store.json("dangjik.homeCards", null); const ids = HOME_CARDS.map(x => x[0]);
