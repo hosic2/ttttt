@@ -984,7 +984,7 @@ nav.tabs button{min-width:0}
 <script>
 {
 /* ================= 설정 ================= */
-const APP_VERSION = "1.7.3";
+const APP_VERSION = "1.7.4";
 const CFG = {
   SOURCE_URL: "https://dangjik.nextrade.co.kr/",
   AUTO_REFRESH_MIN: 5,   // 앱이 다시 보일 때 이 시간이 지났으면 재조회
@@ -2292,7 +2292,7 @@ function startDM(n) { if (!syncOn() || !n || n === SYNC.name) return; const room
   closeSheet(); setTimeout(() => openRoom(room), ROOM ? 300 : 0); }
 function openRoom(room, tab) {
   const rm = ROOMS.find(x => x.room === room); if (!rm) { toast("방을 찾지 못했어요 · 새로고침해 볼게요"); return loadRooms(); }
-  REPLY = null; ROOM = { room, rm, tab: tab || "chat", msgs: [], last: 0, reads: {}, t: 0, posts: null, mark: null, edit: 0 }; notiRead("room-" + room);
+  REPLY = null; ROOM = { room, rm, tab: tab || "chat", msgs: [], last: 0, reads: {}, t: 0, posts: null, mark: null, edit: 0, un0: +rm.unread || 0 }; notiRead("room-" + room);
   clearNoti("room-" + room);
   const gid = roomGid(room);
   sheet(`<div class="grab"></div><div class="ch-h"><span class="mt-e">${roomIcon(rm)}</span><div><b id="rmTitle">${esc(rm.title)}</b><small id="rmSub">${rm.kind === "dm" ? "1:1 대화 · 두 사람만 보여요" : `${(rm.members || []).length}명${gid ? "" : " · 소속 조직대로 자동"}`}</small></div><span class="ch-act"><button class="link" data-rmmute="${esc(room)}" aria-label="이 방 알림">${MUTED.has(room) ? "🔕" : "🔔"}</button>${gid ? `<button class="link" data-ginv="${gid}">＋ 초대</button>` : ""}</span></div>
@@ -2322,6 +2322,7 @@ async function pullRoom(first) {
   let redraw = !!first;
   if (r && !r.error) {
     if (first && R.mark == null) R.mark = (r.reads || {})[SYNC.name] || 0;
+    if (first && r.msgs) R.mark = markFrom(r.msgs, R.un0, R.mark);
     if (r.members && JSON.stringify(r.members) !== JSON.stringify(R.rm.members)) { R.rm.members = r.members; }
     if (r.reads && JSON.stringify(r.reads) !== JSON.stringify(R.reads)) { R.reads = r.reads; redraw = true; }
     if (r.msgs && r.msgs.length) { R.msgs = R.msgs.concat(r.msgs); R.last = r.msgs[r.msgs.length - 1].id; needAv([...new Set(r.msgs.map(x => x.author).filter(x => x !== "__sys"))]); redraw = true;
@@ -2523,7 +2524,13 @@ document.addEventListener("click", (e) => { const t = e.target.closest("[data-wn
   const g = t.dataset.wngo; closeSheet(); setTimeout(() => { if (g === "noti") openNoti(); else if (g === "theme") { openMe(); setTimeout(() => { const t = document.querySelector(".thpick"); t && t.scrollIntoView({ block: "center" }); }, 350); } else if (g === "pub") { setTab("team"); openPublicGroups(); } }, 320); });
 /* 채팅방을 열면 맨 아래(최신)부터 — 창이 올라오는 동안 높이가 바뀌어도 몇 번 더 맞춤, 손으로 올리면 멈춤 */
 function chatBottom(el) { let mine = false; const stop = () => { mine = true; }; el.addEventListener("touchstart", stop, { once: true, passive: true }); el.addEventListener("wheel", stop, { once: true, passive: true });
-  const go = () => { if (!mine && el.isConnected) el.scrollTop = el.scrollHeight; }; go(); requestAnimationFrame(go); [120, 300, 600, 1000].forEach(t => setTimeout(go, t)); }
+  // 안 읽은 게 있으면 "여기까지 읽었어요"로, 다 읽었으면 맨 아래(최신)로
+  const go = () => { if (mine || !el.isConnected) return; const mk = el.querySelector(".ch-mark");
+    el.scrollTop = mk ? mk.getBoundingClientRect().top - el.getBoundingClientRect().top + el.scrollTop - 46 : el.scrollHeight; };
+  go(); requestAnimationFrame(go); [120, 300, 600, 1000].forEach(t => setTimeout(go, t)); }
+// 열기 전 안 읽은 개수로 "여기까지 읽었어요" 위치 찾기 (서버는 열자마자 읽음 처리해서 읽음 기록으로는 못 찾음)
+function markFrom(msgs, un, fallback) { if (!un) return fallback; const oth = msgs.filter(c => c.author !== SYNC.name); if (!oth.length) return fallback;
+  const k = oth.length - un; return k > 0 ? oth[k - 1].id : oth[0].id - 1; }
 /* 💬 메시지 길게 누르기: 답장 · 복사 */
 let REPLY = null;
 const quoteHTML = (c) => c.reply_author ? `<span class="ch-q"><b>↪ ${esc(c.reply_author)}</b>${esc(c.reply_body || "")}</span>` : "";
@@ -2561,7 +2568,7 @@ let CHAT = null;          // { id, msgs, last, t, reads, votes, pays, panel, mar
 function openChat(id) { REPLY = null; try { notiRead("meet-" + (id && id.id != null ? id.id : id)); } catch (e) {}
   const m = MEETS.find(x => x.id == id); if (!m) return toast("약속을 찾지 못했어요");
   if (!m.joins.includes(SYNC.name)) return toast("참여한 사람만 채팅할 수 있어요");
-  CHAT = { id: m.id, msgs: [], last: 0, t: 0, reads: {}, votes: [], pays: [], panel: m.place_id === "tbd" ? "vote" : "", mark: null, v2: true, sentRead: 0 };
+  CHAT = { id: m.id, msgs: [], last: 0, t: 0, reads: {}, votes: [], pays: [], panel: m.place_id === "tbd" ? "vote" : "", mark: null, v2: true, sentRead: 0, un0: unreadN(m) };
   clearNoti("meet-" + m.id);
   sheet(`<div class="grab"></div><div class="ch-h"><span class="mt-e">${esc(m.emo || "🍽️")}</span><div><b id="chTitle">${esc(roomName(m))}</b><small id="chSub">${m.place_id === "tbd" ? "가게 미정" : esc(m.place_name)} · ${meetDayLbl(m.day)} ${meetLbl(m)} · ${m.joins.length}명</small><div id="chWx">${meetWx(m)}</div></div><span class="ch-act"><button class="link" data-members="${m.id}">👥 ${m.joins.length}</button>${m.host === SYNC.name ? `<button class="link" data-chname="${m.id}">✏️</button>` : ""}</span></div>
     <div class="ch-tools"><button data-chpanel="vote" id="chTV">🗳 가게 투표</button><button data-chpanel="pay" id="chTP">💸 정산</button></div>
@@ -2587,6 +2594,7 @@ async function pullChat(first) {
   let redraw = !!first;
   if (r) {
     if (first && r.reads && C.mark == null) C.mark = r.reads[SYNC.name] || 0;
+    if (first && r.msgs) C.mark = markFrom(r.msgs, C.un0, C.mark);
     if (r.reads && JSON.stringify(r.reads) !== JSON.stringify(C.reads)) { C.reads = r.reads; redraw = true; }
     if (r.votes && JSON.stringify(r.votes) !== JSON.stringify(C.votes)) { C.votes = r.votes; drawPanel(); }
     if (r.pays && JSON.stringify(r.pays) !== JSON.stringify(C.pays)) { C.pays = r.pays; drawPanel(); }
