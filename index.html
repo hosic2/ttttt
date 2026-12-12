@@ -984,7 +984,7 @@ nav.tabs button{min-width:0}
 <script>
 {
 /* ================= 설정 ================= */
-const APP_VERSION = "1.7.2";
+const APP_VERSION = "1.7.3";
 const CFG = {
   SOURCE_URL: "https://dangjik.nextrade.co.kr/",
   AUTO_REFRESH_MIN: 5,   // 앱이 다시 보일 때 이 시간이 지났으면 재조회
@@ -2340,7 +2340,7 @@ function drawRoomChat() {
     const un = mem.filter(n => n !== c.author && (R.reads[n] || 0) < c.id).length;
     return `${dayH}${mark}<div class="ch-m ${mine ? "me" : ""} ${cont ? "cont" : ""}">${mine ? "" : cont ? `<span class="ch-sp"></span>` : avatarHTML(c.author, 30)}<div>${!mine && !cont ? `<b>${esc(c.author)}</b>` : ""}<p data-mid="${c.id}">${quoteHTML(c)}${esc(c.body)}</p></div><small>${un ? `<em class="ch-un">${un}</em>` : ""}${d.toLocaleTimeString("ko-KR", { hour: "numeric", minute: "2-digit" })}</small></div>`; }).join("")
     : `<div class="empty">첫 메시지를 남겨 보세요 · ${R.rm.kind === "dm" ? esc(R.rm.title) + " 님과 나만" : R.rm.kind === "org" ? "우리 조직 사람들만" : "모임 사람들만"} 보여요</div>`;
-  if (el.dataset.first !== "1") { const mk = el.querySelector(".ch-mark"); el.scrollTop = mk ? mk.offsetTop - 40 : el.scrollHeight; el.dataset.first = "1"; } else if (near) el.scrollTop = el.scrollHeight; }
+  if (el.dataset.first !== "1") { el.dataset.first = "1"; chatBottom(el); } else if (near) el.scrollTop = el.scrollHeight; }
 async function sendRoom() {
   const tx = $("#rmTx"), v = tx.value.trim(); if (!v || !ROOM) return; const b = $("#rmGo"); b.disabled = true;
   const rp = REPLY && REPLY.where === "room" ? REPLY : null;
@@ -2521,6 +2521,9 @@ function askWhatsNew() {
 document.addEventListener("click", (e) => { const t = e.target.closest("[data-wngo],[data-wnall],[data-whatsnew]"); if (!t) return;
   if (t.dataset.wnall || t.dataset.whatsnew) return openNotes(NOTES, false);
   const g = t.dataset.wngo; closeSheet(); setTimeout(() => { if (g === "noti") openNoti(); else if (g === "theme") { openMe(); setTimeout(() => { const t = document.querySelector(".thpick"); t && t.scrollIntoView({ block: "center" }); }, 350); } else if (g === "pub") { setTab("team"); openPublicGroups(); } }, 320); });
+/* 채팅방을 열면 맨 아래(최신)부터 — 창이 올라오는 동안 높이가 바뀌어도 몇 번 더 맞춤, 손으로 올리면 멈춤 */
+function chatBottom(el) { let mine = false; const stop = () => { mine = true; }; el.addEventListener("touchstart", stop, { once: true, passive: true }); el.addEventListener("wheel", stop, { once: true, passive: true });
+  const go = () => { if (!mine && el.isConnected) el.scrollTop = el.scrollHeight; }; go(); requestAnimationFrame(go); [120, 300, 600, 1000].forEach(t => setTimeout(go, t)); }
 /* 💬 메시지 길게 누르기: 답장 · 복사 */
 let REPLY = null;
 const quoteHTML = (c) => c.reply_author ? `<span class="ch-q"><b>↪ ${esc(c.reply_author)}</b>${esc(c.reply_body || "")}</span>` : "";
@@ -2608,7 +2611,7 @@ function drawChat() {
     const un = unreadOf(c);
     return `${dayH}${mark}<div class="ch-m ${mine ? "me" : ""} ${cont ? "cont" : ""}">${mine ? "" : cont ? `<span class="ch-sp"></span>` : avatarHTML(c.author, 30)}<div>${!mine && !cont ? `<b>${esc(c.author)}</b>` : ""}<p data-mid="${c.id}">${quoteHTML(c)}${esc(c.body)}</p></div><small>${un ? `<em class="ch-un">${un}</em>` : ""}${d.toLocaleTimeString("ko-KR", { hour: "numeric", minute: "2-digit" })}</small></div>`; }).join("")
     : `<div class="empty">첫 메시지를 남겨 보세요 · 참여한 사람끼리만 보여요</div>`;
-  if (el.dataset.first !== "1") { const mk = el.querySelector(".ch-mark"); if (mk) el.scrollTop = mk.offsetTop - 40; else el.scrollTop = el.scrollHeight; el.dataset.first = "1"; }
+  if (el.dataset.first !== "1") { el.dataset.first = "1"; chatBottom(el); }
   else if (near) el.scrollTop = el.scrollHeight; }
 function refreshChatHead() { if (!CHAT) return; const m = MEETS.find(x => x.id == CHAT.id); if (!m) return; const t = $("#chTitle"), sb = $("#chSub"), e = document.querySelector(".ch-h .mt-e");
   if (t) t.textContent = roomName(m); if (sb) sb.textContent = `${m.place_id === "tbd" ? "가게 미정" : m.place_name} · ${meetDayLbl(m.day)} ${MK[m.hm] ? MK[m.hm].e + " " + m.hm : m.hm} · ${m.joins.length}명`; if (e) e.textContent = m.emo || "🍽️"; const cw = $("#chWx"); if (cw) cw.innerHTML = meetWx(m); drawPanel(); }
