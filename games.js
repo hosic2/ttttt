@@ -382,7 +382,11 @@ function openRoulette(ids, opt) {
   const winnerP = () => { if (!last) return order[0] && order[0].p; const left = new Set(ms.filter(m => !m.fin).map(m => m.p.id)); if (left.size === 1 && order.length) return ms.find(m => !m.fin).p; if (!left.size && order.length) return order[order.length - 1].p; return null; };
   const draw = (now) => {
     const live = ms.filter(m => !m.fin), ys = live.map(m => m.y).sort((a, b) => a - b);
-    const lead = !live.length ? finish : last ? (ys.length > 1 ? (ys[0] + ys[1]) / 2 : ys[0]) + VHh * .15 : ys[ys.length - 1];   // 끝까지 남은 사람 뽑기면 꼴찌 구슬들을 따라감
+    // 꼴등 뽑기: 꼴찌만 보면 심심하니 6초 꼴찌 → 4초 선두 쪽을 오가며 보여줌 · 3명 이하 남았거나 꼴찌가 결승 가까우면 꼴찌 고정
+    let lead; if (!live.length) lead = finish; else if (!last) lead = ys[ys.length - 1];
+    else { const tailY = (ys.length > 1 ? (ys[0] + ys[1]) / 2 : ys[0]) + VHh * .15, topY = ys[ys.length - 1], ph = Math.max(0, now - start) / 1000 % 10;
+      const decisive = live.length <= 3 || ys[0] > finish - VHh * 1.3;
+      lead = decisive || ph < 6 || topY - tailY < VHh * .5 ? tailY : topY; }
     { const d0 = camT == null ? 0 : lead - camT; camT = camT == null ? lead : camT + (Math.abs(d0) < 60 ? d0 : d0 * .06); }   // 따라갈 구슬이 바뀌어 목표가 튀면 천천히 옮김
     { const d = (Math.max(0, Math.min(H - VHh, camT - VHh * .55)) - cam) * .08, mx = VHh * .04; cam += Math.max(-mx, Math.min(mx, d)); }
     g.clearRect(0, 0, W, VHh); g.save();

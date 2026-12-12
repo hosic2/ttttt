@@ -980,12 +980,13 @@ nav.tabs button{min-width:0}
 .unb{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:#fff;color:var(--brand);font-size:12px;font-weight:900;margin-left:2px}
 .post.pinned{box-shadow:inset 0 0 0 1.5px var(--brand)}.pin-tag{font-size:12px;font-weight:900;color:var(--brand);margin-bottom:6px}
 .po-f{display:flex;gap:14px;align-items:center}.po-ed textarea,.po-ed input{width:100%;box-sizing:border-box;border:1.5px solid var(--brand);border-radius:12px;padding:9px 11px;font:inherit;font-size:15px;background:var(--card-2);color:var(--ink);margin:8px 0 6px}.po-eda{display:flex;gap:8px;justify-content:flex-end}.po-eda .btn{width:auto;padding:8px 16px;margin:0}.edtag{color:var(--sub);font-size:11px}
+.po-like,.po-c,.pname{position:relative}.po-like::after,.po-c::after{content:"";position:absolute;inset:-8px -10px}.bar-row .pname::after{content:"";position:absolute;inset:-5px -4px}
 .po-like{font-size:13px;font-weight:800;color:var(--sub);padding:4px 0}.po-like.on{color:var(--brand)}
 </style>
 <script>
 {
 /* ================= 설정 ================= */
-const APP_VERSION = "1.8.8";
+const APP_VERSION = "1.8.9";
 const CFG = {
   SOURCE_URL: "https://dangjik.nextrade.co.kr/",
   AUTO_REFRESH_MIN: 5,   // 앱이 다시 보일 때 이 시간이 지났으면 재조회
@@ -2056,6 +2057,7 @@ function roomUpcoming(rm, days) {   // 앞으로 days일 동안 이 방 일정 [
   const out = [], t0 = today(), gid = roomGid(rm.room), mem = new Set(rm.members || []);
   for (let i = 0; i < days; i++) { const d = new Date(t0); d.setDate(t0.getDate() + i); const ds = ymd(d);
     TEV.filter(e => (gid ? e.groupId === gid : e.teamOf && mem.has(e.teamOf)) && occurs(e, ds)).forEach(e => out.push({ ds, e }));
+    if (!gid && rm.kind === "org" && rm.title === myDept()) EV.filter(e => e.orgShare && !e.shareId && occurs(e, ds)).forEach(e => out.push({ ds, e: Object.assign({}, e, { mine: 1 }) }));   // 내가 🏢 공유한 일정도 (서버는 남의 것만 줌)
     if (!gid) { const r = dateMap[ds]; if (r) ["dawn", "night"].forEach(s2 => { if (r[s2] && r[s2].name && people && people[r[s2].name] === rm.title) out.push({ ds, duty: s2, name: r[s2].name }); }); } }   // 당번은 당직표 소속 기준 (앱을 안 써도, 나도 포함)
   return out; }
 function renderTeam() {
@@ -2136,8 +2138,7 @@ function sendRoom() {
   const tx = $("#rmTx"), v = tx.value.trim(); if (!v || !ROOM) return;
   const rp = REPLY && REPLY.where === "room" ? { author: REPLY.author, body: REPLY.body } : null, room = ROOM.room;
   setReply(null); tx.value = ""; saveDraft(tx); tx.style.height = "auto"; if (TOUCH) tx.focus();
-  pendSend("r:" + room, v, rp, (body, q) => rpc("nt_room_say", Object.assign({ p_name: SYNC.name, p_pin: SYNC.pin, p_room: room, p_body: body }, q ? { p_reply_author: q.author, p_reply_body: q.body } : {})),
-    async (mine, r) => { if (r) pushSend("rchat", r.id); if (ROOM && ROOM.room === room && ROOM.tab === "chat") { if (r) await pullRoom(); else drawRoomChat(); if (mine) { const el = $("#rmList"); if (el) el.scrollTop = el.scrollHeight; } } }); }
+  pendSend("r:" + room, v, rp); }
 async function loadRoomBoard() {
   const R = ROOM; if (!R) return; const r = await sx("nt_room_board", { p_room: R.room }, true);
   if (ROOM !== R || R.tab !== "board") return; if (!Array.isArray(r)) { $("#rmBoard").innerHTML = `<div class="empty">${roomsErr === "sql" ? "서버 업데이트(nextime_v120.sql)가 필요해요" : "불러오지 못했어요"}</div>`; return; }
@@ -2162,7 +2163,7 @@ function drawRoomCal() {
     ${up.length ? [...new Set(up.map(x => x.ds))].map(ds => { const xs = up.filter(x => x.ds === ds), du = xs.filter(x => x.duty), evs = xs.filter(x => x.e);
       return `<div class="mon" style="margin-top:10px">${fmtMD(ds)}${ds === ymd(today()) ? " · 오늘" : ""}</div>`
         + (du.length ? `<div class="rm-duty">${du.map(x => `<span class="${x.duty}">${x.duty === "dawn" ? "☀️" : "🌙"} ${esc(x.name)}${x.name === S.me ? " (나)" : ""}</span>`).join("")}</div>` : "")
-        + evs.map(x => { const e = x.e; return `<button class="ev-row ${e.groupId ? "gm" : "tm"}" data-editev="${esc(e.id)}" data-evdate="${x.ds}" style="--c:${e.color}"><span class="bar"></span><span><span class="t">${e.teamOf ? `<em class="tmn">${esc(e.teamOf)}</em> - ` : ""}${esc(e.title)}</span><br><span class="s">${e.allDay ? "종일" : `${e.start}${e.end ? " – " + e.end : ""}`}${e.memo ? " · " + esc(e.memo) : ""}</span></span></button>`; }).join(""); }).join("")
+        + evs.map(x => { const e = x.e; return `<button class="ev-row ${e.groupId ? "gm" : e.mine ? "" : "tm"}" data-editev="${esc(e.id)}" data-evdate="${x.ds}" style="--c:${e.color}"><span class="bar"></span><span><span class="t">${e.teamOf ? `<em class="tmn">${esc(e.teamOf)}</em> - ` : e.mine ? `<em class="tmn">나</em> - ` : ""}${esc(e.title)}</span><br><span class="s">${e.allDay ? "종일" : `${e.start}${e.end ? " – " + e.end : ""}`}${e.memo ? " · " + esc(e.memo) : ""}</span></span></button>`; }).join(""); }).join("")
       : `<div class="empty">앞으로 45일 동안 일정이 없어요</div>`}</div>`; }
 function drawRoomMem() {
   const R = ROOM, gid = roomGid(R.room), me = SYNC.name, g = GROUPS.find(x => x.id === gid);
@@ -2369,14 +2370,22 @@ const enterSends = (e) => e.key === "Enter" && !e.shiftKey && !e.isComposing && 
 function addPend(el, key) { const P = PEND[key]; if (!P || !P.length) return; const e0 = el.querySelector(":scope > .empty"); if (e0) e0.remove();
   el.insertAdjacentHTML("beforeend", P.map(p => `<div class="ch-m me pend ${p.st}"><div><p>${quoteHTML(p.rp ? { reply_author: p.rp.author, reply_body: p.rp.body } : {})}${linkify(esc(p.body))}</p></div><small>${p.st === "fail"
     ? `<b class="pf-t">못 보냈어요</b><span class="pf-b"><button type="button" data-pfre="${p.t}">다시 보내기</button><button type="button" data-pfdel="${p.t}">삭제</button></span>` : "보내는 중"}</small></div>`).join("")); }
-function pendSend(key, body, rp, send, redraw) {   // send(body, rp) → 서버 결과 · redraw() → 다시 그리기
-  (PEND[key] = PEND[key] || []).push({ t: Date.now() + Math.random(), body, rp, st: "go", send, redraw }); redraw(true); pendRun(key); }
+function pendFns(key) {   // 방 종류별: 서버로 보내기 · 다시 그리기
+  const id = key.slice(2), dm = key[0] === "c";
+  return { send: (body, q) => rpc(dm ? "nt_chat_put" : "nt_room_say", Object.assign({ p_name: SYNC.name, p_pin: SYNC.pin, p_body: body }, dm ? { p_meet: +id } : { p_room: id }, q ? { p_reply_author: q.author, p_reply_body: q.body } : {})),
+    redraw: async (mine, r) => { if (r) pushSend(dm ? "chat" : "rchat", r.id);
+      if (dm ? CHAT && String(CHAT.id) === id : ROOM && ROOM.room === id && ROOM.tab === "chat") { if (r) await (dm ? pullChat() : pullRoom()); else dm ? drawChat() : drawRoomChat();
+        if (mine) { const el = $(dm ? "#chList" : "#rmList"); if (el) el.scrollTop = el.scrollHeight; } } } }; }
+const savePend = () => { const o = {}; for (const k in PEND) { const P = PEND[k].map(p => ({ t: p.t, body: p.body, rp: p.rp })); if (P.length) o[k] = P; } store.set("dangjik.pend", Object.keys(o).length ? JSON.stringify(o) : null); };
+(() => { const o = store.json("dangjik.pend", {}); for (const k in o) PEND[k] = o[k].map(p => Object.assign({ st: "fail" }, p, pendFns(k))); })();   // 앱을 닫았다 켜면 '못 보냈어요'로 (내용 안 사라짐)
+function pendSend(key, body, rp) {
+  (PEND[key] = PEND[key] || []).push(Object.assign({ t: Date.now() + Math.random(), body, rp, st: "go" }, pendFns(key))); savePend(); PEND[key].at(-1).redraw(true); pendRun(key); }
 async function pendRun(key) {
   if (PBUSY[key]) return; PBUSY[key] = true;
   try { for (;;) { const P = PEND[key] || [], p = P.find(x => x.st === "go"); if (!p) break;
       if (P.some(x => x.st === "fail" && x.t < p.t)) break;                       // 앞에 실패한 게 있으면 순서 지키려고 멈춤
       let r = null; try { r = await p.send(p.body, p.rp); } catch (e) { r = null; }
-      if (r && !r.error) { PEND[key] = (PEND[key] || []).filter(x => x !== p); await p.redraw(false, r); }
+      if (r && !r.error) { PEND[key] = (PEND[key] || []).filter(x => x !== p); savePend(); await p.redraw(false, r); }
       else { p.st = "fail"; p.err = r && r.error; P.filter(x => x.st === "go").forEach(x => x.st = "fail"); p.redraw(); if (r && r.error) toast(SXERR[r.error] || "보내지 못했어요"); break; } } }
   finally { PBUSY[key] = false; } }
 document.addEventListener("keydown", (e) => {   // Enter 동작을 다른 앱처럼: 검색칸·여러 칸짜리 입력폼에선 저장되지 않고 키보드만 닫힘
@@ -2386,7 +2395,7 @@ document.addEventListener("keydown", (e) => {   // Enter 동작을 다른 앱처
   if (t.type === "search" || t.classList.contains("fsearch") || many) { e.preventDefault(); t.blur(); } }, true);
 document.addEventListener("click", (e) => { const t = e.target.closest("[data-pfre],[data-pfdel]"); if (!t) return;
   for (const key in PEND) { const P = PEND[key], i = P.findIndex(x => String(x.t) === (t.dataset.pfre || t.dataset.pfdel)); if (i < 0) continue; const p = P[i];
-    if (t.dataset.pfdel) { P.splice(i, 1); } else P.forEach(x => { if (x.st === "fail") x.st = "go"; });
+    if (t.dataset.pfdel) { P.splice(i, 1); savePend(); } else P.forEach(x => { if (x.st === "fail") x.st = "go"; });
     p.redraw(); if (t.dataset.pfre) pendRun(key); return; } });
 const quoteHTML = (c) => c.reply_author ? `<span class="ch-q"><b>↪ ${esc(c.reply_author)}</b>${esc(c.reply_body || "")}</span>` : "";
 function setReply(r) { REPLY = r; ["chRp", "rmRp"].forEach(id => { const el = document.getElementById(id); if (!el) return;
@@ -2547,8 +2556,7 @@ function sendChat() {
   const inp = $("#chIn"), v = inp.value.trim(); if (!v || !CHAT) return;
   const rp = REPLY && REPLY.where === "chat" ? { author: REPLY.author, body: REPLY.body } : null, id = CHAT.id;
   setReply(null); inp.value = ""; saveDraft(inp); inp.style.height = "auto"; if (TOUCH) inp.focus();   // 키보드는 그대로
-  pendSend("c:" + id, v, rp, (body, q) => rpc("nt_chat_put", Object.assign({ p_name: SYNC.name, p_pin: SYNC.pin, p_meet: id, p_body: body }, q ? { p_reply_author: q.author, p_reply_body: q.body } : {})),
-    async (mine, r) => { if (r) pushSend("chat", r.id); if (CHAT && CHAT.id === id) { if (r) await pullChat(); else drawChat(); if (mine) { const el = $("#chList"); if (el) el.scrollTop = el.scrollHeight; } } }); }
+  pendSend("c:" + id, v, rp); }
 /* 🔔 푸시: 이 폰 구독 등록 · 알림 보내기 요청 */
 const VAPID_PUB = "BGVOLVpPKJz8e8j9AWV5gPkZWJsYIc3Lkv7vBMYmCzhNAlNQ2_fN8pg0RQm_C8PayHBxpnI1vwF9JmiJebK6UsQ";
 const pushState = () => !("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window) ? "no" : Notification.permission === "denied" ? "denied" : store.get("dangjik.push") === "1" && Notification.permission === "granted" ? "on" : "off";
