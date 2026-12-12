@@ -984,7 +984,7 @@ nav.tabs button{min-width:0}
 <script>
 {
 /* ================= 설정 ================= */
-const APP_VERSION = "1.8.3";
+const APP_VERSION = "1.8.4";
 const CFG = {
   SOURCE_URL: "https://dangjik.nextrade.co.kr/",
   AUTO_REFRESH_MIN: 5,   // 앱이 다시 보일 때 이 시간이 지났으면 재조회
@@ -4614,6 +4614,7 @@ loadCache();
 applyDisplay();
 if (WX) try { applyWeather(); } catch (e) {}     // 저장된 날씨를 제일 먼저
 renderAll();
+notiBadge();   // 🔔 버튼·배지는 저장된 알림으로 바로 (서버 확인은 뒤에서)
 if (!store.get("dangjik.mode") && !store.get("dangjik.me") && store.get("dangjik.meLock") !== "1") setTimeout(() => openSyncStart(false), 500);   // 처음 쓰는 사람
 else if (!syncOn() && !store.get("dangjik.syncAsked")) setTimeout(() => { if ($("#sheet").classList.contains("hidden")) { store.set("dangjik.syncAsked", "1"); openSyncStart(true); } }, 2500);   // 기존 사용자: 한 번만 권유
 try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch {}
