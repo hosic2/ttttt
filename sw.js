@@ -1,7 +1,7 @@
 // 당직표 서비스워커 v34
 // 페이지는 저장본으로 바로 열고 뒤에서 최신본으로 갱신 · 새 버전은 서비스워커 교체 때 자동 새로 고침
-const CACHE = "dangjik-v182";
-const SHELL = ["./", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png", "icons/apple-touch-icon.png", "icons/logo.svg"];
+const CACHE = "dangjik-v183";
+const SHELL = ["./", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png", "icons/apple-touch-icon.png", "icons/logo.svg", "games.js"];
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL.map(u => new Request(u, { cache: "reload" })))).then(() => self.skipWaiting()));
 });
@@ -18,7 +18,8 @@ self.addEventListener("fetch", e => {
     e.respondWith(caches.match("./").then(hit => { if (hit) { e.waitUntil(net.catch(() => {})); return hit; } return net.catch(() => caches.match("./")); }));
     return;
   }
-  e.respondWith(caches.match(req).then(hit => hit || fetch(req)));
+  // games.js?v=버전 → 설치 때 같이 저장해 둔 것 (오프라인에서도 게임 열림)
+  e.respondWith(caches.match(req, { ignoreSearch: /\/games\.js$/.test(new URL(req.url).pathname) }).then(hit => hit || fetch(req)));
 });
 // 푸시 알림: 채팅·참여·댓글
 self.addEventListener("push", e => {
