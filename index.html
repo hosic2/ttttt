@@ -984,7 +984,7 @@ nav.tabs button{min-width:0}
 <script>
 {
 /* ================= 설정 ================= */
-const APP_VERSION = "1.8.6";
+const APP_VERSION = "1.8.7";
 const CFG = {
   SOURCE_URL: "https://dangjik.nextrade.co.kr/",
   AUTO_REFRESH_MIN: 5,   // 앱이 다시 보일 때 이 시간이 지났으면 재조회
@@ -2132,7 +2132,7 @@ function drawRoomChat() {
   newMsgHint(el, R.msgs);
   if (el.dataset.first !== "1") { el.dataset.first = "1"; chatBottom(el); } else if (near) el.scrollTop = el.scrollHeight; }
 async function sendRoom() {
-  const tx = $("#rmTx"), v = tx.value.trim(); if (!v || !ROOM) return; const b = $("#rmGo"); b.disabled = true;
+  const tx = $("#rmTx"), v = tx.value.trim(), b = $("#rmGo"); if (!v || !ROOM || b.disabled) return; b.disabled = true;   // 보내는 중에 Enter 또 눌러도 한 번만
   const rp = REPLY && REPLY.where === "room" ? REPLY : null;
   const r = await sx("nt_room_say", Object.assign({ p_room: ROOM.room, p_body: v }, rp ? { p_reply_author: rp.author, p_reply_body: rp.body } : {})); b.disabled = false;
   if (!r) return; setReply(null); tx.value = ""; saveDraft(tx); tx.style.height = "auto"; pushSend("rchat", r.id); pullRoom(); }
@@ -2515,7 +2515,7 @@ function openPayForm() {
       return setTimeout(() => startRace({ names: ns, amt: a, rule: rrule, ratio, back, onDone: (ord, amts) => post(`🏁 레이스 · ${rrule === "last" ? "꼴등 몰빵" : rrule === "first" ? "1등 몰빵" : "등수별"}`, ord.map((n, i) => item(n, amts[i])).filter(x => x.amount > 0 || x.name === me)) }), 150); } });
   draw(); setTimeout(() => box.querySelector("#pyA").focus(), 100); }
 async function sendChat() {
-  const inp = $("#chIn"), v = inp.value.trim(); if (!v || !CHAT) return; const b = $("#chGo"); b.disabled = true;
+  const inp = $("#chIn"), v = inp.value.trim(), b = $("#chGo"); if (!v || !CHAT || b.disabled) return; b.disabled = true;
   const rp = REPLY && REPLY.where === "chat" ? REPLY : null;
   const r = await sx("nt_chat_put", Object.assign({ p_meet: CHAT.id, p_body: v }, rp ? { p_reply_author: rp.author, p_reply_body: rp.body } : {})); b.disabled = false;
   if (!r) return; setReply(null); inp.value = ""; saveDraft(inp); inp.style.height = "auto"; pushSend("chat", r.id); pullChat(); }
