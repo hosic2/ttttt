@@ -944,6 +944,13 @@ nav.tabs button{min-width:0}
 .ch-h{display:flex;gap:10px;align-items:center;margin-bottom:8px}.ch-h b{display:block;font-size:16px}.ch-h small{color:var(--sub);font-size:12.5px;font-weight:700}
 .ch-list{height:min(52vh,440px);overflow-y:auto;overscroll-behavior:contain;padding:6px 2px;background:var(--card-2);border-radius:16px}
 .ch-day{text-align:center;font-size:11.5px;color:var(--sub);margin:8px 0 4px;font-weight:700}
+.rx{display:flex;flex-wrap:wrap;gap:3px;margin-top:3px}.ch-m.me .rx{justify-content:flex-end}.rx button{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:1px 7px;font:inherit;font-size:12.5px;line-height:1.5;color:var(--ink);position:relative}.rx button.on{border-color:var(--brand);background:color-mix(in srgb,var(--brand) 12%,var(--card))}.rx i{font-style:normal;font-size:11px;font-weight:800;margin-left:2px;color:var(--sub)}.rx button::after{content:"";position:absolute;inset:-6px -2px}
+.mm-rx{display:flex;justify-content:space-between;gap:4px;margin:-2px 0 12px;padding:6px;border-radius:999px;background:var(--card-2)}.mm-rx button{border:0;background:none;font-size:25px;width:42px;height:42px;border-radius:50%;line-height:1}.mm-rx button.on{background:color-mix(in srgb,var(--brand) 20%,transparent)}
+.ment{color:var(--brand);font-weight:800}.ch-m.me .ment{color:#fff;text-decoration:underline;text-underline-offset:2px}.ch-m p.ment-me{box-shadow:inset 0 0 0 2px var(--brand)}
+.mpop{display:flex;gap:6px;overflow-x:auto;align-items:center;padding:6px 4px 2px;scrollbar-width:none}.mpop small{flex-shrink:0;color:var(--sub);font-size:11.5px;font-weight:700}.mpop button{flex-shrink:0;display:flex;align-items:center;gap:5px;border:1px solid var(--line);background:var(--card);border-radius:999px;padding:4px 10px 4px 4px;font:inherit;font-size:13.5px;font-weight:700;color:var(--ink)}
+.chfind{position:relative;z-index:3;background:var(--card);margin:0 0 6px;display:flex;flex-direction:column;max-height:62%;min-height:0}.cf-h{display:flex;gap:6px;align-items:center}.cf-h input{flex:1;min-width:0;padding:10px 14px;border-radius:14px;border:0;background:var(--card-2);font:inherit;font-size:15px;color:var(--ink)}
+.cf-r{overflow-y:auto;margin-top:6px;border-bottom:1px solid var(--line);padding-bottom:6px}.cf-i{display:flex;gap:8px;width:100%;text-align:left;border:0;background:none;padding:8px 4px;border-radius:12px;font:inherit;color:var(--ink)}.cf-i:active{background:var(--card-2)}.cf-i>span:not(.pav){min-width:0;flex:1}.cf-i .pav{flex-shrink:0}.cf-i b{font-size:13px}.cf-i small{font-size:11px;color:var(--sub);margin-left:6px}.cf-i em{display:block;font-style:normal;font-size:13.5px;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cf-i mark{background:color-mix(in srgb,var(--brand) 28%,transparent);color:inherit;border-radius:3px;padding:0 1px}
+.ch-m p.mflash{animation:mflash 1.6s ease-out}@keyframes mflash{0%,40%{box-shadow:0 0 0 4px color-mix(in srgb,var(--brand) 45%,transparent)}100%{box-shadow:none}}
 .ch-m.pend p{opacity:.55}.ch-m.pend.fail p{opacity:1;background:var(--card)!important;color:var(--ink)!important;box-shadow:inset 0 0 0 1.5px #ef4444}.pf-t{color:#ef4444;font-size:11px;margin:0!important}.pf-b{display:flex;gap:4px;margin-top:3px}.pf-b button{border:0;border-radius:8px;padding:4px 7px;font:inherit;font-size:11px;font-weight:800;background:var(--chip,#eee);color:var(--ink)}.pf-b button:first-child{background:var(--brand);color:#fff}
 .ch-m{display:flex;gap:7px;align-items:flex-end;margin:6px 8px 0}.ch-m.cont{margin-top:2px}.ch-m>div{max-width:72%;min-width:0}.ch-m b{display:block;font-size:12px;margin:0 0 2px 2px;color:var(--sub)}
 .ch-m p{margin:0;padding:8px 11px;border-radius:16px 16px 16px 4px;background:var(--card);font-size:14.5px;line-height:1.45;white-space:pre-wrap;word-break:break-word;box-shadow:0 1px 2px rgba(0,0,0,.06)}
@@ -988,7 +995,7 @@ nav.tabs button{min-width:0}
 <script>
 {
 /* ================= 설정 ================= */
-const APP_VERSION = "1.9.0";
+const APP_VERSION = "1.9.1";
 const CFG = {
   SOURCE_URL: "https://dangjik.nextrade.co.kr/",
   AUTO_REFRESH_MIN: 5,   // 앱이 다시 보일 때 이 시간이 지났으면 재조회
@@ -2088,11 +2095,11 @@ function openRoom(room, tab) {
   REPLY = null; ROOM = { room, rm, tab: tab || "chat", msgs: [], last: 0, reads: {}, t: 0, posts: null, mark: null, edit: 0, un0: +rm.unread || 0 }; notiRead("room-" + room);
   clearNoti("room-" + room);
   const gid = roomGid(room);
-  sheet(`<div class="grab"></div><div class="ch-h"><span class="mt-e">${roomIcon(rm)}</span><div><b id="rmTitle">${esc(rm.title)}</b><small id="rmSub">${rm.kind === "dm" ? "1:1 대화 · 두 사람만 보여요" : `${(rm.members || []).length}명${gid ? "" : " · 소속 조직대로 자동"}`}</small></div><span class="ch-act"><button class="link" data-rmmute="${esc(room)}" aria-label="이 방 알림">${MUTED.has(room) ? "🔕" : "🔔"}</button>${gid ? `<button class="link" data-ginv="${gid}">＋ 초대</button>` : ""}</span></div>
+  sheet(`<div class="grab"></div><div class="ch-h"><span class="mt-e">${roomIcon(rm)}</span><div><b id="rmTitle">${esc(rm.title)}</b><small id="rmSub">${rm.kind === "dm" ? "1:1 대화 · 두 사람만 보여요" : `${(rm.members || []).length}명${gid ? "" : " · 소속 조직대로 자동"}`}</small></div><span class="ch-act"><button class="link" data-chfind="1" aria-label="대화 검색">🔍</button><button class="link" data-rmmute="${esc(room)}" aria-label="이 방 알림">${MUTED.has(room) ? "🔕" : "🔔"}</button>${gid ? `<button class="link" data-ginv="${gid}">＋ 초대</button>` : ""}</span></div>
     <div class="rm-tabs" id="rmTabs"></div><div class="rm-pane" id="rmPane"></div>
     <div class="ch-rp hidden" id="rmRp"></div><div class="ch-in" id="rmIn"><textarea id="rmTx" rows="1" maxlength="1000" placeholder="메시지" data-draft="room:${esc(room)}"></textarea><button class="btn" id="rmGo" aria-label="보내기">↑</button></div>`);
   $("#sheetBody").classList.add("chatmode");
-  const tx = $("#rmTx"); tx.addEventListener("input", () => { tx.style.height = "auto"; tx.style.height = Math.min(110, tx.scrollHeight) + "px"; });
+  const tx = $("#rmTx"); wireMention(tx, () => (ROOM && ROOM.rm.members) || []); tx.addEventListener("input", () => { tx.style.height = "auto"; tx.style.height = Math.min(110, tx.scrollHeight) + "px"; });
   tx.addEventListener("keydown", (e) => { if (enterSends(e)) { e.preventDefault(); sendRoom(); } });
   $("#rmGo").addEventListener("click", sendRoom);
   roomTab(ROOM.tab); restoreDrafts($("#sheetBody")); }
@@ -2109,10 +2116,10 @@ function roomTab(t) {
   if (t === "mem") drawRoomMem(); }
 async function pullRoom(first) {
   const R = ROOM; if (!R || R.tab !== "chat" || !$("#rmList")) return; clearTimeout(R.t);
-  let r = null; try { r = await rpc("nt_room_chat", { p_name: SYNC.name, p_pin: SYNC.pin, p_room: R.room, p_after: R.last }); } catch (e) {}
+  let r = null, rxCh = false; try { [r, rxCh] = await Promise.all([rpc("nt_room_chat", { p_name: SYNC.name, p_pin: SYNC.pin, p_room: R.room, p_after: R.last }), pullRx("r:" + R.room)]); } catch (e) {}
   if (ROOM !== R || R.tab !== "chat" || !$("#rmList")) return;
   if (r && r.error === "not_in") { closeSheet(); ROOM = null; toast("이 방의 멤버가 아니에요"); return loadRooms(); }
-  let redraw = !!first;
+  let redraw = !!first || rxCh;
   if (r && !r.error) {
     if (first && R.mark == null) R.mark = (r.reads || {})[SYNC.name] || 0;
     if (first && r.msgs) R.mark = markFrom(r.msgs, R.un0, R.mark);
@@ -2127,12 +2134,13 @@ async function pullRoom(first) {
 function drawRoomChat() {
   const el = $("#rmList"); if (!el || !ROOM) return; const me = SYNC.name, R = ROOM, near = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
   const firstNew = R.mark ? (R.msgs.find(c => c.id > R.mark && c.author !== me && c.author !== "__sys") || {}).id : 0, mem = R.rm.members || [];
+  const _k = "r:" + R.room, _mn = mem;
   let prev = null, prevDay = "";
   el.innerHTML = R.msgs.length ? R.msgs.map(c => { const d = new Date(c.created_at), day = d.toLocaleDateString("ko-KR", { month: "long", day: "numeric", weekday: "short" }), mine = c.author === me, sys = c.author === "__sys", cont = !sys && prev === c.author && prevDay === day;
     const mark = c.id === firstNew ? `<div class="ch-mark">여기까지 읽었어요</div>` : "", dayH = day !== prevDay ? `<div class="ch-day">${day}</div>` : ""; prev = c.author; prevDay = day;
     if (sys) return `${dayH}${mark}<div class="ch-sys">${esc(c.body)} · ${d.toLocaleTimeString("ko-KR", { hour: "numeric", minute: "2-digit" })}</div>`;
     const un = mem.filter(n => n !== c.author && (R.reads[n] || 0) < c.id).length;
-    return `${dayH}${mark}<div class="ch-m ${mine ? "me" : ""} ${cont ? "cont" : ""}">${mine ? "" : cont ? `<span class="ch-sp"></span>` : avatarHTML(c.author, 30)}<div>${!mine && !cont ? `<b>${esc(c.author)}</b>` : ""}<p data-mid="${c.id}">${quoteHTML(c)}${linkify(esc(c.body))}</p></div><small>${un ? `<em class="ch-un">${un}</em>` : ""}${d.toLocaleTimeString("ko-KR", { hour: "numeric", minute: "2-digit" })}</small></div>`; }).join("")
+    return `${dayH}${mark}<div class="ch-m ${mine ? "me" : ""} ${cont ? "cont" : ""}">${mine ? "" : cont ? `<span class="ch-sp"></span>` : avatarHTML(c.author, 30)}<div>${!mine && !cont ? `<b>${esc(c.author)}</b>` : ""}<p data-mid="${c.id}" class="${mentMe(c) ? "ment-me" : ""}">${quoteHTML(c)}${mentHTML(linkify(esc(c.body)), _mn)}</p>${rxHTML(_k, c.id)}</div><small>${un ? `<em class="ch-un">${un}</em>` : ""}${d.toLocaleTimeString("ko-KR", { hour: "numeric", minute: "2-digit" })}</small></div>`; }).join("")
     : `<div class="empty">첫 메시지를 남겨 보세요 · ${R.rm.kind === "dm" ? esc(R.rm.title) + " 님과 나만" : R.rm.kind === "org" ? "우리 조직 사람들만" : "모임 사람들만"} 보여요</div>`;
   addPend(el, "r:" + R.room); newMsgHint(el, R.msgs);
   if (el.dataset.first !== "1") { el.dataset.first = "1"; chatBottom(el); } else if (near) el.scrollTop = el.scrollHeight; }
@@ -2307,6 +2315,7 @@ document.addEventListener("click", (e) => { if (e.target.closest("[data-homeedit
 setTimeout(applyHome, 0);
 /* 🆕 업데이트 소식: 새 기능이 생긴 버전만, 버전마다 한 번 · 앱 안에 들어 있어 서버 요청 없음 · 홈 맨 아래 버전을 누르면 다시 보기 */
 const NOTES = [
+  { v: "1.9.1", title: "반응 · 부르기 · 대화 검색", items: ["😂 메시지를 길게 누르면 👍❤️😂😮😢🙏 반응을 달 수 있어요 (한 번 더 누르면 취소)", "📣 채팅에서 @를 치면 사람을 골라 부를 수 있어요 · 불린 사람은 방 알림을 꺼 놨어도 알림이 가요", "🔍 채팅방 위 🔍로 지난 대화를 찾고, 누르면 그 메시지로 이동해요", "💬 보낸 메시지는 바로 보이고, 못 보내면 '다시 보내기'가 떠요", "🏁 레이스·룰렛에 바나나·자석·연막·얼음·회오리 등 새 아이템이 생겼어요"] },
   { v: "1.8.0", title: "쓰던 글이 안 날아가요", items: ["✍️ 채팅·게시판 글·댓글을 쓰다 닫아도 그대로 남아 있어요", "🔗 글 속 주소는 눌러서 바로 열려요", "⬇ 지난 대화를 보는 중에 새 메시지가 오면 '새 메시지 ↓'가 떠요", "📖 채팅은 안 읽은 곳부터, 다 읽었으면 최신부터 열려요"] },
   { v: "1.7.0", title: "테마 색 · 글자 크기 · 주간 보기", items: ["🎨 설정 → 화면 → 테마에서 앱 전체 색을 바꿔요 (핑크·오렌지·민트·블루·퍼플·모노)", "🔠 글자 크기를 아주 작게부터 아주 크게까지 고를 수 있어요", "🗓 캘린더 위 '주'를 누르면 하루씩 넓게 보여요", "↪ 채팅 메시지를 길게 누르면 답장·복사를 할 수 있어요"], btn: ["🎨 테마 바꾸러 가기", "theme"] },
   { v: "1.6.0", title: "알림함이 생겼어요", items: ["🔔 위쪽 종 버튼에서 채팅·댓글·모임 일정 알림을 한 번에 봐요", "🔕 시끄러운 방은 방 위쪽 🔔를 눌러 알림만 끌 수 있어요", "🏠 설정 → 홈 화면 꾸미기에서 홈 카드를 끄고 순서를 바꿔요", "💬 모임 탭에서 누구와도 1:1 채팅을 할 수 있어요"], btn: ["🔔 알림함 열기", "noti"] },
@@ -2370,7 +2379,7 @@ const TOUCH = matchMedia("(pointer: coarse)").matches;   // 폰: Enter는 줄바
 document.addEventListener("pointerdown", (e) => { if (e.target.closest("#chGo,#rmGo")) e.preventDefault(); }, true);   // 전송 눌러도 키보드 유지
 const enterSends = (e) => e.key === "Enter" && !e.shiftKey && !e.isComposing && e.keyCode !== 229 && !TOUCH;
 function addPend(el, key) { const P = PEND[key]; if (!P || !P.length) return; const e0 = el.querySelector(":scope > .empty"); if (e0) e0.remove();
-  el.insertAdjacentHTML("beforeend", P.map(p => `<div class="ch-m me pend ${p.st}"><div><p>${quoteHTML(p.rp ? { reply_author: p.rp.author, reply_body: p.rp.body } : {})}${linkify(esc(p.body))}</p></div><small>${p.st === "fail"
+  el.insertAdjacentHTML("beforeend", P.map(p => `<div class="ch-m me pend ${p.st}"><div><p>${quoteHTML(p.rp ? { reply_author: p.rp.author, reply_body: p.rp.body } : {})}${mentHTML(linkify(esc(p.body)), key[0] === "c" ? (MEETS.find(x => "c:" + x.id === key) || { joins: [] }).joins : ROOM && ROOM.rm.members)}</p></div><small>${p.st === "fail"
     ? `<b class="pf-t">못 보냈어요</b><span class="pf-b"><button type="button" data-pfre="${p.t}">다시 보내기</button><button type="button" data-pfdel="${p.t}">삭제</button></span>` : "보내는 중"}</small></div>`).join("")); }
 function pendFns(key) {   // 방 종류별: 서버로 보내기 · 다시 그리기
   const id = key.slice(2), dm = key[0] === "c";
@@ -2404,14 +2413,73 @@ function setReply(r) { REPLY = r; ["chRp", "rmRp"].forEach(id => { const el = do
     const on = r && ((id === "chRp") === (r.where === "chat")); el.classList.toggle("hidden", !on);
     el.innerHTML = on ? `<span><b>↪ ${esc(r.author)}에게 답장</b>${esc(r.body)}</span><button class="link" data-rpx="1" aria-label="답장 취소">✕</button>` : ""; });
   if (r) { const i = document.getElementById(r.where === "chat" ? "chIn" : "rmTx"); i && i.focus(); } }
+/* 💬 반응 (메시지당 1인 1개) · 📣 @멘션 · 🔍 대화 검색 — SQL v191 */
+const EMOS = ["👍", "❤️", "😂", "😮", "😢", "🙏"], RX = {};
+let rxOff = false;
+const keyOf = (el) => el && el.closest("#chList") ? CHAT && "c:" + CHAT.id : ROOM && "r:" + ROOM.room;
+async function pullRx(key) { if (rxOff || !syncOn() || !key) return false; const o = RX[key] = RX[key] || { at: null, by: {} };
+  let r; try { r = await rpc("nt_reacts", { p_name: SYNC.name, p_pin: SYNC.pin, p_kind: key[0], p_scope: key.slice(2), p_since: o.at }); } catch (e) { if (/404/.test(e.message)) rxOff = true; return false; }
+  if (!r || r.error) return false; o.at = r.at; let ch = false;
+  for (const x of r.rows || []) { const m = o.by[x.m] = o.by[x.m] || {}; if ((m[x.n] || "") !== x.e) { ch = true; if (x.e) m[x.n] = x.e; else delete m[x.n]; } }
+  return ch; }
+const rxHTML = (key, id) => { const m = RX[key] && RX[key].by[id]; if (!m) return ""; const cnt = {}; for (const n in m) (cnt[m[n]] = cnt[m[n]] || []).push(n);
+  const es = EMOS.filter(e => cnt[e]); if (!es.length) return "";
+  return `<span class="rx">${es.map(e => `<button type="button" class="${cnt[e].includes(SYNC.name) ? "on" : ""}" data-rx="${e}" data-rxm="${id}" title="${esc(cnt[e].join(", "))}">${e}${cnt[e].length > 1 ? `<i>${cnt[e].length}</i>` : ""}</button>`).join("")}</span>`; };
+const redrawKey = (key) => { if (key[0] === "c") { if (CHAT && "c:" + CHAT.id === key) drawChat(); } else if (ROOM && "r:" + ROOM.room === key && ROOM.tab === "chat") drawRoomChat(); };
+async function setRx(key, id, emo) { if (rxOff) return toast("서버 업데이트(nextime_v191.sql)가 필요해요");
+  const o = RX[key] = RX[key] || { at: null, by: {} }, m = o.by[id] = o.by[id] || {}, me = SYNC.name, prev = m[me] || "", nx = prev === emo ? "" : emo;
+  if (nx) m[me] = nx; else delete m[me]; redrawKey(key);
+  const r = await sx("nt_react_set", { p_kind: key[0], p_msg: id, p_emo: nx }); if (!r) { if (prev) m[me] = prev; else delete m[me]; redrawKey(key); } }
+document.addEventListener("click", (e) => { const b = e.target.closest("[data-rx]"); if (!b) return; e.stopPropagation(); const k = keyOf(b); if (k) setRx(k, +b.dataset.rxm, b.dataset.rx); });
+// 📣 @이름: 말풍선에서 강조 · 나를 부르면 말풍선 테두리
+const mentHTML = (html, names) => { const ns = [...new Set(names || [])].filter(Boolean).sort((a, b) => b.length - a.length); if (!ns.length || html.indexOf("@") < 0) return html;
+  const re = new RegExp("@(" + ns.map(n => esc(n).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|") + ")", "g"); return html.replace(re, (x, n) => `<span class="ment ${n === esc(SYNC.name) ? "me" : ""}">@${n}</span>`); };
+const mentMe = (c) => c.author !== SYNC.name && c.body.includes("@" + SYNC.name);
+function wireMention(tx, names) {   // 입력칸에 @ 치면 이름 고르기 (초성도 돼요)
+  let pop = null; const close = () => { if (pop) { pop.remove(); pop = null; } };
+  const upd = () => { const pre = tx.value.slice(0, tx.selectionStart || 0), m = pre.match(/(^|\s)@([^\s@]{0,10})$/); if (!m) return close();
+    const xs = names().filter(n => n && n !== SYNC.name && n !== "__sys" && nameHit(n, m[2])).slice(0, 6); if (!xs.length) return close();
+    if (!pop) { pop = document.createElement("div"); pop.className = "mpop"; tx.parentElement.before(pop);
+      pop.addEventListener("pointerdown", (e) => e.preventDefault());   // 고를 때 키보드 안 내려가게
+      pop.addEventListener("click", (e) => { const b = e.target.closest("[data-mn]"); if (!b) return; const st = tx.selectionStart || 0, a = tx.value.slice(0, st).replace(/@([^\s@]{0,10})$/, "@" + b.dataset.mn + " ");
+        tx.value = a + tx.value.slice(st); tx.setSelectionRange(a.length, a.length); close(); tx.dispatchEvent(new Event("input")); tx.focus(); }); }
+    pop.innerHTML = `<small>부를 사람</small>` + xs.map(n => `<button type="button" data-mn="${esc(n)}">${avatarHTML(n, 22)}<span>${esc(n)}</span></button>`).join(""); };
+  tx.addEventListener("input", upd); tx.addEventListener("click", upd); tx.addEventListener("blur", () => setTimeout(close, 200)); }
+// 🔍 대화 검색: 서버에서 찾고(옛 메시지 포함), 서버 업데이트 전이면 불러온 메시지 안에서 찾음
+function openFind() {
+  const key = CHAT && $("#chList") ? "c:" + CHAT.id : ROOM ? "r:" + ROOM.room : null; if (!key) return;
+  if (key[0] === "r" && ROOM.tab !== "chat") roomTab("chat");
+  const old = $("#chFind"); if (old) return old.querySelector("input").focus();
+  const box = document.createElement("div"); box.className = "chfind"; box.id = "chFind";
+  box.innerHTML = `<div class="cf-h"><input type="search" enterkeyhint="search" maxlength="40" placeholder="🔍 대화에서 찾기" autocomplete="off"><button type="button" class="link" data-cfx="1">닫기</button></div><div class="cf-r"><p class="k-note">찾을 말을 넣어 주세요</p></div>`;
+  const ch = $("#sheetBody .ch-h"); ch.after(box); const inp = box.querySelector("input"), out = box.querySelector(".cf-r"); let t = 0, seq = 0;
+  const msgs = () => (key[0] === "c" ? CHAT && CHAT.msgs : ROOM && ROOM.msgs) || [];
+  const hl = (b, q) => { const i = b.toLowerCase().indexOf(q.toLowerCase()), st = Math.max(0, i - 24), sn = (st ? "…" : "") + b.slice(st, st + 90).replace(/\s+/g, " ");
+    const j = sn.toLowerCase().indexOf(q.toLowerCase()); return j < 0 ? esc(sn) : esc(sn.slice(0, j)) + "<mark>" + esc(sn.slice(j, j + q.length)) + "</mark>" + esc(sn.slice(j + q.length)); };
+  const draw = (xs, q) => { out.innerHTML = xs.length ? xs.map(c => { const d = new Date(c.created_at);
+      return `<button type="button" class="cf-i" data-cfm="${c.id}">${avatarHTML(c.author, 26)}<span><b>${esc(c.author)}</b><small>${d.getMonth() + 1}/${d.getDate()} ${d.toLocaleTimeString("ko-KR", { hour: "numeric", minute: "2-digit" })}</small><em>${hl(c.body, q)}</em></span></button>`; }).join("")
+    : `<p class="k-note">"${esc(q)}" 들어간 메시지가 없어요</p>`; };
+  inp.addEventListener("input", () => { clearTimeout(t); const q = inp.value.trim(), my = ++seq; if (!q) { out.innerHTML = `<p class="k-note">찾을 말을 넣어 주세요</p>`; return; }
+    t = setTimeout(async () => { let r = null; try { r = await rpc("nt_chat_search", { p_name: SYNC.name, p_pin: SYNC.pin, p_kind: key[0], p_scope: key.slice(2), p_q: q }); } catch (e) {}
+      if (my !== seq || !box.isConnected) return;
+      if (!Array.isArray(r)) r = msgs().filter(c => c.author !== "__sys" && c.body.toLowerCase().includes(q.toLowerCase())).slice(-50).reverse();
+      needAv([...new Set(r.map(c => c.author))]); draw(r, q); }, 280); });
+  box.addEventListener("click", (e) => { if (e.target.closest("[data-cfx]")) return box.remove(); const b = e.target.closest("[data-cfm]"); if (!b) return;
+    const p = document.querySelector(`#${key[0] === "c" ? "chList" : "rmList"} p[data-mid="${b.dataset.cfm}"]`);
+    if (!p) return toast("오래된 메시지라 대화 목록엔 없어요 · 내용은 여기서 봐 주세요");
+    box.remove(); p.scrollIntoView({ block: "center", behavior: "smooth" }); p.classList.remove("mflash"); void p.offsetWidth; p.classList.add("mflash"); });
+  inp.focus(); }
+document.addEventListener("click", (e) => { if (e.target.closest("[data-chfind]")) openFind(); });
 function msgMenu(p) {
   const id = +p.dataset.mid, inRoom = !!p.closest("#rmList"), list = inRoom ? (ROOM && ROOM.msgs) : (CHAT && CHAT.msgs), c = list && list.find(x => x.id === id); if (!c || c.author === "__sys") return;
   try { navigator.vibrate && navigator.vibrate(12); } catch (e) {}
   const box = document.createElement("div"); box.className = "ntask"; const snip = c.body.replace(/\s+/g, " ").slice(0, 60);
-  box.innerHTML = `<div class="na-in"><p class="na-m" style="margin-bottom:12px"><b>${esc(c.author)}</b> · ${esc(snip)}${c.body.length > 60 ? "…" : ""}</p>
+  const key = inRoom ? "r:" + ROOM.room : "c:" + CHAT.id, mine = (RX[key] && RX[key].by[id] || {})[SYNC.name];
+  box.innerHTML = `<div class="na-in">${rxOff ? "" : `<div class="mm-rx">${EMOS.map(e => `<button type="button" class="${mine === e ? "on" : ""}" data-mmrx="${e}">${e}</button>`).join("")}</div>`}<p class="na-m" style="margin-bottom:12px"><b>${esc(c.author)}</b> · ${esc(snip)}${c.body.length > 60 ? "…" : ""}</p>
     <div class="mm-b"><button class="btn" data-mm="reply">↪ 답장</button><button class="btn ghost" data-mm="copy">📋 복사</button><button class="btn ghost" data-askno="1">취소</button></div></div>`;
   const fin = () => box.remove();
-  box.addEventListener("click", async (e) => { e.stopPropagation(); const b = e.target.closest("[data-mm],[data-askno]"); if (e.target === box || (b && b.dataset.askno)) return fin(); if (!b) return;
+  box.addEventListener("click", async (e) => { e.stopPropagation(); const rx = e.target.closest("[data-mmrx]"); if (rx) { fin(); return setRx(key, id, rx.dataset.mmrx); }
+    const b = e.target.closest("[data-mm],[data-askno]"); if (e.target === box || (b && b.dataset.askno)) return fin(); if (!b) return;
     fin(); if (b.dataset.mm === "reply") setReply({ where: inRoom ? "room" : "chat", author: c.author, body: snip });
     else { try { await navigator.clipboard.writeText(c.body); toast("📋 복사했어요"); } catch (err) { const t = document.createElement("textarea"); t.value = c.body; document.body.appendChild(t); t.select(); try { document.execCommand("copy"); toast("📋 복사했어요"); } catch (e2) { toast("복사하지 못했어요"); } t.remove(); } } });
   document.body.appendChild(box); }
@@ -2436,28 +2504,28 @@ function openChat(id) { REPLY = null; try { notiRead("meet-" + (id && id.id != n
   if (!m.joins.includes(SYNC.name)) return toast("참여한 사람만 채팅할 수 있어요");
   CHAT = { id: m.id, msgs: [], last: 0, t: 0, reads: {}, votes: [], pays: [], panel: m.place_id === "tbd" ? "vote" : "", mark: null, v2: true, sentRead: 0, un0: unreadN(m) };
   clearNoti("meet-" + m.id);
-  sheet(`<div class="grab"></div><div class="ch-h"><span class="mt-e">${esc(m.emo || "🍽️")}</span><div><b id="chTitle">${esc(roomName(m))}</b><small id="chSub">${m.place_id === "tbd" ? "가게 미정" : esc(m.place_name)} · ${meetDayLbl(m.day)} ${meetLbl(m)} · ${m.joins.length}명</small><div id="chWx">${meetWx(m)}</div></div><span class="ch-act"><button class="link" data-members="${m.id}">👥 ${m.joins.length}</button>${m.host === SYNC.name ? `<button class="link" data-chname="${m.id}">✏️</button>` : ""}</span></div>
+  sheet(`<div class="grab"></div><div class="ch-h"><span class="mt-e">${esc(m.emo || "🍽️")}</span><div><b id="chTitle">${esc(roomName(m))}</b><small id="chSub">${m.place_id === "tbd" ? "가게 미정" : esc(m.place_name)} · ${meetDayLbl(m.day)} ${meetLbl(m)} · ${m.joins.length}명</small><div id="chWx">${meetWx(m)}</div></div><span class="ch-act"><button class="link" data-chfind="1" aria-label="대화 검색">🔍</button><button class="link" data-members="${m.id}">👥 ${m.joins.length}</button>${m.host === SYNC.name ? `<button class="link" data-chname="${m.id}">✏️</button>` : ""}</span></div>
     <div class="ch-tools"><button data-chpanel="vote" id="chTV">🗳 가게 투표</button><button data-chpanel="pay" id="chTP">💸 정산</button></div>
     <div class="ch-panel" id="chPanel"></div>
     <div class="ch-list" id="chList"><div class="empty">불러오는 중…</div></div>
     <div class="ch-rp hidden" id="chRp"></div><div class="ch-in"><textarea id="chIn" rows="1" maxlength="500" placeholder="메시지" data-draft="chat:${m.id}"></textarea><button class="btn" id="chGo" aria-label="보내기">↑</button></div>
     ${pushState() === "off" ? `<button class="link ch-push" data-pushon="1">🔔 이 폰에서 새 메시지 알림 받기</button>` : ""}`);
   $("#sheetBody").classList.add("chatmode");
-  const inp = $("#chIn"); inp.addEventListener("input", () => { inp.style.height = "auto"; inp.style.height = Math.min(110, inp.scrollHeight) + "px"; });
+  const inp = $("#chIn"); wireMention(inp, () => (MEETS.find(x => CHAT && x.id == CHAT.id) || { joins: [] }).joins); inp.addEventListener("input", () => { inp.style.height = "auto"; inp.style.height = Math.min(110, inp.scrollHeight) + "px"; });
   inp.addEventListener("keydown", (e) => { if (enterSends(e)) { e.preventDefault(); $("#chGo").click(); } });
   $("#chGo").addEventListener("click", sendChat);
   restoreDrafts($("#sheetBody")); pullChat(true); }
 async function pullChat(first) {
   if (!CHAT || !$("#chList")) { CHAT = null; return; }
   clearTimeout(CHAT.t); const C = CHAT;
-  let r = null;
+  let r = null; const rxP = pullRx("c:" + C.id);
   try { if (C.v2) { r = await rpc("nt_room", { p_name: SYNC.name, p_pin: SYNC.pin, p_meet: C.id, p_after: C.last }); }
     else { const a = await rpc("nt_chat_list", { p_name: SYNC.name, p_pin: SYNC.pin, p_meet: C.id, p_after: C.last }); r = a && a.error ? a : { msgs: a }; } }
   catch (e) { if (C.v2 && /404/.test(e.message)) { C.v2 = false; return pullChat(first); } }   // 서버 SQL(v96) 전이면 예전 방식
   if (r && r.error === "not_in") { CHAT = null; closeSheet(); toast("이 모임에서 나가게 됐어요"); return loadMeets(true); }
   if (r && r.error) r = null;
   if (CHAT !== C || !$("#chList")) { if (CHAT === C) CHAT = null; return; }
-  let redraw = !!first;
+  let redraw = !!first || await rxP.catch(() => false);
   if (r) {
     if (first && r.reads && C.mark == null) C.mark = r.reads[SYNC.name] || 0;
     if (first && r.msgs) C.mark = markFrom(r.msgs, C.un0, C.mark);
@@ -2476,6 +2544,7 @@ async function pullChat(first) {
 function drawChat() {
   const el = $("#chList"); if (!el || !CHAT) return; const me = SYNC.name, near = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
   const m = MEETS.find(x => x.id == CHAT.id), people = m ? m.joins : [], firstNew = CHAT.mark ? (CHAT.msgs.find(c => c.id > CHAT.mark && c.author !== me && c.author !== "__sys") || {}).id : 0;
+  const _k = "c:" + CHAT.id, _mn = people;
   const unreadOf = (c) => CHAT.v2 ? people.filter(n => n !== c.author && (CHAT.reads[n] || 0) < c.id && !(n === me)).length : 0;
   let prev = null, prevDay = "";
   el.innerHTML = CHAT.msgs.length ? CHAT.msgs.map(c => { const d = new Date(c.created_at), day = d.toLocaleDateString("ko-KR", { month: "long", day: "numeric", weekday: "short" }), mine = c.author === me, sys = c.author === "__sys", cont = !sys && prev === c.author && prevDay === day;
@@ -2483,7 +2552,7 @@ function drawChat() {
     prev = c.author; prevDay = day;
     if (sys) return `${dayH}${mark}<div class="ch-sys">${esc(c.body)}</div>`;
     const un = unreadOf(c);
-    return `${dayH}${mark}<div class="ch-m ${mine ? "me" : ""} ${cont ? "cont" : ""}">${mine ? "" : cont ? `<span class="ch-sp"></span>` : avatarHTML(c.author, 30)}<div>${!mine && !cont ? `<b>${esc(c.author)}</b>` : ""}<p data-mid="${c.id}">${quoteHTML(c)}${linkify(esc(c.body))}</p></div><small>${un ? `<em class="ch-un">${un}</em>` : ""}${d.toLocaleTimeString("ko-KR", { hour: "numeric", minute: "2-digit" })}</small></div>`; }).join("")
+    return `${dayH}${mark}<div class="ch-m ${mine ? "me" : ""} ${cont ? "cont" : ""}">${mine ? "" : cont ? `<span class="ch-sp"></span>` : avatarHTML(c.author, 30)}<div>${!mine && !cont ? `<b>${esc(c.author)}</b>` : ""}<p data-mid="${c.id}" class="${mentMe(c) ? "ment-me" : ""}">${quoteHTML(c)}${mentHTML(linkify(esc(c.body)), _mn)}</p>${rxHTML(_k, c.id)}</div><small>${un ? `<em class="ch-un">${un}</em>` : ""}${d.toLocaleTimeString("ko-KR", { hour: "numeric", minute: "2-digit" })}</small></div>`; }).join("")
     : `<div class="empty">첫 메시지를 남겨 보세요 · 참여한 사람끼리만 보여요</div>`;
   addPend(el, "c:" + CHAT.id); newMsgHint(el, CHAT.msgs);
   if (el.dataset.first !== "1") { el.dataset.first = "1"; chatBottom(el); }
