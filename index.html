@@ -984,7 +984,7 @@ nav.tabs button{min-width:0}
 <script>
 {
 /* ================= 설정 ================= */
-const APP_VERSION = "1.7.0";
+const APP_VERSION = "1.7.1";
 const CFG = {
   SOURCE_URL: "https://dangjik.nextrade.co.kr/",
   AUTO_REFRESH_MIN: 5,   // 앱이 다시 보일 때 이 시간이 지났으면 재조회
@@ -3771,7 +3771,9 @@ const evOn = (ds) => EV.filter(e => occurs(e, ds)).sort((a,b) => (a.allDay ? "" 
 // 🗓 주간 보기: 하루 한 줄로 넓게 — 당번·일정·동료 일정이 잘리지 않음
 const calView = () => store.get("dangjik.calView") === "w" ? "w" : "m";
 function renderWeekView() {
-  const ts = ymd(today()), sel = parse(S.sel || ts), sun = new Date(sel); sun.setDate(sel.getDate() - sel.getDay());
+  const ts = ymd(today()); if (!S.wk0) S.wk0 = ts;                 // 오늘부터 7일 (‹ ›로 7일씩)
+  if (S.sel) { const e7 = parse(S.wk0); e7.setDate(e7.getDate() + 6); if (S.sel < S.wk0 || S.sel > ymd(e7)) S.wk0 = S.sel; }   // 알림 등으로 다른 날을 열면 그날부터
+  const sun = parse(S.wk0);
   const sat = new Date(sun); sat.setDate(sun.getDate() + 6); const L = LAYERS();
   $("#calTitle").textContent = `${sun.getMonth() + 1}/${sun.getDate()} – ${sat.getMonth() + 1}/${sat.getDate()}`;
   let h = "";
@@ -4429,9 +4431,9 @@ document.addEventListener("click", (e) => {
     case "refreshBtn2": closeSheet(); return refresh(true);
     case "retryBtn": return refresh(true);
     case "ackChanges": { const rest = store.json("dangjik.changes", []).filter(c => c.who !== S.me); store.set("dangjik.changes", JSON.stringify(rest)); return renderAlert(); }
-    case "prevM": case "nextM": if (calView() === "w") { const d = parse(S.sel || ymd(today())); d.setDate(d.getDate() + (t.id === "prevM" ? -7 : 7)); S.sel = ymd(d); S.cal = { y: d.getFullYear(), m: d.getMonth() }; return renderCal(); }
+    case "prevM": case "nextM": if (calView() === "w") { const d = parse(S.wk0 || ymd(today())); d.setDate(d.getDate() + (t.id === "prevM" ? -7 : 7)); S.wk0 = ymd(d); S.sel = S.wk0; S.cal = { y: d.getFullYear(), m: d.getMonth() }; return renderCal(); }
       shiftMonth(S.cal, t.id === "prevM" ? -1 : 1); return renderCal();
-    case "todayM": { const n = new Date(); S.cal = { y: n.getFullYear(), m: n.getMonth() }; S.sel = ymd(n); return renderCal(); }
+    case "todayM": { const n = new Date(); S.cal = { y: n.getFullYear(), m: n.getMonth() }; S.sel = ymd(n); S.wk0 = ymd(n); return renderCal(); }
     case "sPrev": shiftMonth(S.stat, -1); renderMyStats(); return renderStats();
     case "sNext": shiftMonth(S.stat, 1); renderMyStats(); return renderStats();
     case "pastToggle": S.showPast = !S.showPast; return renderDuty();
