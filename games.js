@@ -1,5 +1,6 @@
 // NexTime 게임 코드 (레이스 · 마블 룰렛 · 배경음악) — 처음 게임을 열 때만 불러와 앱 코드 안에서 실행
 (() => {
+const CALM = matchMedia("(prefers-reduced-motion: reduce)").matches;   // 폰에서 '동작 줄이기'를 켰으면 화면 흔들림 없음
 /* 🎵 게임 배경음악: 직접 만든 칩튠 (Web Audio로 그때그때 합성 · 음원 파일 없음) · 🔊 버튼으로 끄고 켜기 · 무음 모드면 안 남 */
 const BGM = (() => {
   let ac = null, out = null, timer = 0, song = null, step = 0, nextT = 0, owner = null, speed = 1, noiseBuf = null;
@@ -85,7 +86,7 @@ function startRace(opt) {
   const flash = ov.querySelector(".rflash"), cnt = ov.querySelector(".rcount"), res = ov.querySelector(".rres"), lt0 = ov.querySelector(".lt");
   rs.forEach(r => { r.el = ov.querySelector("#ani" + r.i); r.lw = ov.querySelector("#lw" + r.i); r.bh = ov.querySelector("#bh" + r.i); r.mm = ov.querySelector("#mm" + r.i);
     r.lw.querySelectorAll(".ob").forEach(el => { obs[r.i][+el.dataset.k].el = el; }); r.fl = r.lw.querySelector(".finl"); });
-  let zm = 1, focus = null, focusT = 0, shakeR = 0, slow = 1, finalSaid = false, photo = false;
+  let zm = 1, zGoal = 1, focus = null, focusT = 0, shakeR = 0, slow = 1, finalSaid = false, photo = false;
   const stage = ov.querySelector(".rstage"), buzz = (ms) => { try { navigator.vibrate && navigator.vibrate(ms); } catch (e) {} };
   const cut = (r, now) => { focus = r; focusT = now + 1100; };
   const say = (t) => { flash.textContent = t; flash.classList.remove("on"); void flash.offsetWidth; flash.classList.add("on"); };
@@ -209,11 +210,19 @@ function startRace(opt) {
     const vw = lt0.clientWidth, runs = rs.filter(r => !r.fin).sort((a, b) => b.x - a.x);
     let grp = runs.length ? runs : rs.slice();
     if (grp.length > 2) grp = rule === "last" && !PL ? grp.slice(-Math.min(3, grp.length)) : grp.slice(0, Math.min(3, grp.length));   // 1등 뽑기면 선두 무리, 꼴등 뽑기면 꼴찌 무리만 크게
-    if (focus && now < focusT) grp = [focus]; else focus = null;
+    const key = grp.length ? (rule === "last" && !PL ? grp.reduce((a, r) => r.x < a.x ? r : a) : grp.reduce((a, r) => r.x > a.x ? r : a)) : null;   // 승부가 걸린 한 명(선두 또는 꼴찌)은 늘 화면 안
+    if (focus && now < focusT) {                         // 사건은 '컷' 대신 화면을 넓혀 같이 보여줌 (승부 무리와 같이 담길 때만)
+      const g2 = grp.concat(focus), x2 = g2.map(r => r.x);
+      if (!grp.includes(focus) && (Math.max(...x2) - Math.min(...x2) + 140) * .55 <= vw - 80) grp = g2; } else focus = null;
     const xsR = grp.map(r => r.x), lo = Math.min(...xsR), hi = Math.max(...xsR);
-    const zt = Math.max(.5, Math.min(focus ? 1.15 : 1, (vw - 80) / (hi - lo + 100))); zm += (zt - zm) * .07;
-    const ct = Math.max(-20, Math.min(L + 60 - vw / zm, (lo + hi) / 2 - vw / zm / 2 + (focus ? 0 : 30 / zm))); cam += (ct - cam) * (focus ? .18 : .1);
-    shakeR *= .85; stage.style.transform = shakeR > .4 ? `translate(${rnd(-shakeR, shakeR)}px, ${rnd(-shakeR, shakeR) * .6}px)` : "";
+    // 어지럽지 않게: 확대 정도는 0.1 단위로만 · 넓힐 땐 바로, 좁힐 땐 많이 달라졌을 때만 · 아주 천천히 · 이동도 한 번에 조금씩
+    const zRaw = Math.max(.55, Math.min(1, (vw - 80) / (hi - lo + 140)));
+    if (zRaw < zGoal - .02 || zRaw > zGoal + .15) zGoal = Math.max(.55, Math.min(1, Math.floor(zRaw * 10) / 10));
+    zm += (zGoal - zm) * (zGoal < zm ? .05 : .025);      // 넓힐 땐 조금 빨리, 당길 땐 천천히
+    const ct = Math.max(-20, Math.min(L + 60 - vw / zm, (lo + hi) / 2 - vw / zm / 2 + 30 / zm)), dc = (ct - cam) * .08, mx = vw / zm * .025;
+    cam += Math.max(-mx, Math.min(mx, dc));
+    if (key) { const a = key.x - 70 / zm, b = key.x + 90 / zm - vw / zm; if (cam > a) cam = a; else if (cam < b) cam = b; }   // 그래도 벗어나려 하면 그만큼만 밀어줌
+    shakeR = Math.min(shakeR, CALM ? 0 : 4) * .85; stage.style.transform = shakeR > .4 ? `translate(${(shakeR * Math.sin(now / 45)).toFixed(1)}px, ${(shakeR * .6 * Math.cos(now / 60)).toFixed(1)}px)` : "";
     const P = (x) => (x - cam) * zm;
     rs.forEach(r => { for (const o of obs[r.i]) { const px = P(o.x); if (px < -200 || px > vw + 50) { o.el.style.display = "none"; continue; } o.el.style.display = ""; o.el.style.transform = `translate(${px}px,-50%)`; if (o.w) o.el.style.width = o.w * zm + "px"; }
       r.fl.style.transform = `translateX(${P(L)}px)`;
@@ -302,7 +311,7 @@ function openRoulette(ids, opt) {
     m.x = W * (k + 1) / (inRow + 1) + rnd(-6, 6); m.y = 30 + row * MR * 2.3; m.vx = rnd(-1.2, 1.2); m.vy = 0; }); }
   let lastBuzz = 0; const buzzR = (ms) => { const t = performance.now(); if (t - lastBuzz < 250) return; lastBuzz = t; try { navigator.vibrate && navigator.vibrate(ms); } catch (e) {} };
   const parts = [], fx = (x, y, c, n, sp) => { for (let k = 0; k < n; k++) { const a = rnd(0, 6.28), v = rnd(.5, sp || 3); parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, l: 1, c }); } };
-  let zoomR = 1, order = [], cam = 0, shake = 0, ts = 1, acc = 0, start = performance.now() + 2600, done = false, raf = 0;
+  let zoomR = 1, zx = null, zy = null, camT = null, order = [], cam = 0, shake = 0, ts = 1, acc = 0, start = performance.now() + 2600, done = false, raf = 0;
   if (store.get("t.debug")) window.__RL = { ms, segs };   // 테스트용
   const segHit = (m, ax, ay, bx, by, e, th) => { const dx = bx - ax, dy = by - ay, L = dx * dx + dy * dy, t = Math.max(0, Math.min(1, ((m.x - ax) * dx + (m.y - ay) * dy) / L)), px = ax + dx * t, py = ay + dy * t, ex = m.x - px, ey = m.y - py, d = Math.hypot(ex, ey), md = MR + (th || 2);
     if (d < md && d > 0) { const nx = ex / d, ny = ey / d, vn = m.vx * nx + m.vy * ny; m.x = px + nx * md; m.y = py + ny * md; if (vn < 0) { m.vx -= (1 + e) * vn * nx; m.vy -= (1 + e) * vn * ny; return -vn; } } return 0; };
@@ -374,11 +383,15 @@ function openRoulette(ids, opt) {
   const draw = (now) => {
     const live = ms.filter(m => !m.fin), ys = live.map(m => m.y).sort((a, b) => a - b);
     const lead = !live.length ? finish : last ? (ys.length > 1 ? (ys[0] + ys[1]) / 2 : ys[0]) + VHh * .15 : ys[ys.length - 1];   // 끝까지 남은 사람 뽑기면 꼴찌 구슬들을 따라감
-    cam += (Math.max(0, Math.min(H - VHh, lead - VHh * .55)) - cam) * .08;
+    { const d0 = camT == null ? 0 : lead - camT; camT = camT == null ? lead : camT + (Math.abs(d0) < 60 ? d0 : d0 * .06); }   // 따라갈 구슬이 바뀌어 목표가 튀면 천천히 옮김
+    { const d = (Math.max(0, Math.min(H - VHh, camT - VHh * .55)) - cam) * .08, mx = VHh * .04; cam += Math.max(-mx, Math.min(mx, d)); }
     g.clearRect(0, 0, W, VHh); g.save();
-    zoomR += ((ts < 1 ? 1.45 : 1) - zoomR) * .08;                                           // 접전이면 선두 쪽으로 확대
-    if (zoomR > 1.01 && live.length) { const lm = live.reduce((a, b) => last ? (a.y < b.y ? a : b) : (a.y > b.y ? a : b)); g.translate(W / 2, VHh * .55); g.scale(zoomR, zoomR); g.translate(-lm.x, -(lm.y - cam) - VHh * .05); g.translate(-0, -0); }
-    g.translate(shake ? rnd(-shake, shake) : 0, -cam + (shake ? rnd(-shake, shake) : 0)); shake *= .88; if (shake < .2) shake = 0;
+    zoomR += ((ts < 1 ? 1.22 : 1) - zoomR) * .035;                                          // 접전이면 살짝만 확대 (천천히)
+    if (live.length) { const lm = live.reduce((a, b) => last ? (a.y < b.y ? a : b) : (a.y > b.y ? a : b));
+      zx = zx == null ? lm.x : zx + (lm.x - zx) * .05; zy = zy == null ? lm.y : zy + (lm.y - zy) * .08; }        // 확대 중심도 부드럽게 따라감
+    if (zoomR > 1.01 && zx != null) { const k = Math.min(1, (zoomR - 1) / .22); g.translate(W / 2, VHh * .55); g.scale(zoomR, zoomR); g.translate(-(W / 2 + (zx - W / 2) * k), -(VHh * .55 + ((zy - cam) - VHh * .55) * k) - VHh * .05 * k); }
+    shake = Math.min(shake, CALM ? 0 : 4);                                                  // 흔들림: 작게 · 부드럽게 출렁 (덜덜 떨지 않게)
+    g.translate(shake * Math.sin(now / 45), -cam + shake * .6 * Math.cos(now / 60)); shake *= .9; if (shake < .2) shake = 0;
     const bg = g.createLinearGradient(0, cam, 0, cam + VHh); bg.addColorStop(0, TH[0]); bg.addColorStop(1, TH[1]); g.fillStyle = bg; g.fillRect(-10, cam - 10, W + 20, VHh + 20);
     const vis = (yy) => yy > cam - 60 && yy < cam + VHh + 60;
     for (const bo of boosts) if (vis(bo.y)) { g.fillStyle = "rgba(96,165,250,.25)"; g.fillRect(bo.x, bo.y, bo.w, bo.h); g.fillStyle = "rgba(37,99,235,.7)"; g.font = "900 14px sans-serif"; g.textAlign = "center";

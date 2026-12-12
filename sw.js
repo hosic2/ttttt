@@ -1,6 +1,6 @@
 // 당직표 서비스워커 v34
 // 페이지는 저장본으로 바로 열고 뒤에서 최신본으로 갱신 · 새 버전은 서비스워커 교체 때 자동 새로 고침
-const CACHE = "dangjik-v185";
+const CACHE = "dangjik-v186";
 const SHELL = ["./", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png", "icons/apple-touch-icon.png", "icons/logo.svg", "games.js"];
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL.map(u => new Request(u, { cache: "reload" })))).then(() => self.skipWaiting()));
