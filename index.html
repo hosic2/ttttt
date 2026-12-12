@@ -984,7 +984,7 @@ nav.tabs button{min-width:0}
 <script>
 {
 /* ================= 설정 ================= */
-const APP_VERSION = "1.8.1";
+const APP_VERSION = "1.8.2";
 const CFG = {
   SOURCE_URL: "https://dangjik.nextrade.co.kr/",
   AUTO_REFRESH_MIN: 5,   // 앱이 다시 보일 때 이 시간이 지났으면 재조회
@@ -4537,7 +4537,7 @@ document.addEventListener("click", (e) => {
 const FX = (() => {
   const cvF = $("#wxCanvas"), F = cvF.getContext("2d"), cvB = $("#wxBack"), B = cvB.getContext("2d"), flash = $("#flash");
   const darkQ = matchMedia("(prefers-color-scheme: dark)");
-  const isDark = () => document.documentElement.dataset.theme ? document.documentElement.dataset.theme === "dark" : darkQ.matches;
+  const isDark = () => darkQ.matches;   // (data-theme은 이제 색 테마용)
   darkQ.addEventListener?.("change", () => { skyAt = 0; });
   let W = 0, H = 0, dpr = 1, raf = 0, last = 0, running = false;
   let skyC = null, skyAt = 0;
