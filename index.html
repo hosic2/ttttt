@@ -984,7 +984,7 @@ nav.tabs button{min-width:0}
 <script>
 {
 /* ================= 설정 ================= */
-const APP_VERSION = "1.7.1";
+const APP_VERSION = "1.7.2";
 const CFG = {
   SOURCE_URL: "https://dangjik.nextrade.co.kr/",
   AUTO_REFRESH_MIN: 5,   // 앱이 다시 보일 때 이 시간이 지났으면 재조회
@@ -4458,7 +4458,7 @@ document.addEventListener("click", (e) => {
   document.addEventListener("touchend", e => {
     if (y0 === null) return;
     const dx = e.changedTouches[0].clientX - x0, ddy = e.changedTouches[0].clientY - y0;
-    if (onGrid && Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(ddy) * 1.5) { shiftMonth(S.cal, dx < 0 ? 1 : -1); renderCal(); }
+    if (onGrid && Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(ddy) * 1.5) { if (calView() === "w") { const d = parse(S.wk0 || ymd(today())); d.setDate(d.getDate() + (dx < 0 ? 7 : -7)); S.wk0 = ymd(d); S.sel = S.wk0; S.cal = { y: d.getFullYear(), m: d.getMonth() }; } else shiftMonth(S.cal, dx < 0 ? 1 : -1); renderCal(); }   // 주간 보기면 7일씩
     else if (pull && dy >= 90 && SC().scrollTop <= 0) refresh(true);
     x0 = y0 = null; dy = 0; p.style.opacity = 0; p.style.transform = "translateY(-40px)";
   }, { passive: true });
