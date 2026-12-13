@@ -955,6 +955,7 @@ nav.tabs button{min-width:0}
 .rotday{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:0 0 10px}.rotday>span{font-size:12.5px;font-weight:800;color:var(--sub)}.rotday small{width:100%;color:var(--sub);font-size:11.5px}
 .wlist{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.wch{display:inline-flex;align-items:center;gap:4px;padding:5px 4px 5px 10px;border-radius:999px;background:var(--card-2);font-size:13px;font-weight:800}.wch small{color:var(--sub);font-weight:600;font-size:11px}.wch button{border:0;background:none;color:var(--sub);font:inherit;padding:2px 6px}
 .pp-p{display:flex;align-items:center;gap:8px;width:100%;border:0;background:none;padding:8px 4px;font:inherit;color:var(--ink);text-align:left}.pp-p>span:not(.pav){flex:1;min-width:0}.pp-p .pav{flex-shrink:0}.pp-p b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pp-p i{flex-shrink:0;width:18px;text-align:center}.pp-p small{display:block;color:var(--sub);font-size:11.5px}.pp-p i{font-style:normal;color:var(--brand);font-weight:900}.pp-p.on{background:color-mix(in srgb,var(--brand) 8%,transparent);border-radius:10px}
+.pdiag{width:100%;border-collapse:collapse;font-size:13px}.pdiag td{padding:7px 4px;border-bottom:1px solid var(--line)}.pdiag td:first-child{color:var(--sub);width:42%}.pdiag td.ok{color:#16a34a;font-weight:800}.pdiag td.bad{color:#dc2626;font-weight:800}
 .rnote{margin:0 0 6px;border-radius:14px;background:var(--card-2);box-shadow:inset 0 0 0 1px var(--line);overflow:hidden}.rn-m{display:flex;align-items:flex-start;gap:7px;width:100%;border:0;background:none;padding:9px 12px;font:inherit;color:var(--ink);text-align:left}.rn-p{flex-shrink:0}.rn-b{flex:1;min-width:0;font-size:13.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rnote.open .rn-b{white-space:pre-wrap;word-break:break-word;max-height:38vh;overflow-y:auto}.rn-m i{font-style:normal;color:var(--sub);flex-shrink:0}
 .rn-x{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 12px 9px}.rn-x small{color:var(--sub);font-size:11.5px}.rn-x span{display:flex;gap:6px;flex-shrink:0}.rn-x button{border:0;border-radius:10px;padding:6px 10px;font:inherit;font-size:12.5px;font-weight:800;background:var(--card);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}
 .rx{display:flex;flex-wrap:wrap;gap:3px;margin-top:3px}.ch-m.me .rx{justify-content:flex-end}.rx button{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:1px 7px;font:inherit;font-size:12.5px;line-height:1.5;color:var(--ink);position:relative}.rx button.on{border-color:var(--brand);background:color-mix(in srgb,var(--brand) 12%,var(--card))}.rx i{font-style:normal;font-size:11px;font-weight:800;margin-left:2px;color:var(--sub)}.rx button::after{content:"";position:absolute;inset:-6px -2px}
@@ -1028,7 +1029,7 @@ nav.tabs button{min-width:0}
 <script>
 {
 /* ================= 설정 ================= */
-const APP_VERSION = "1.9.22";
+const APP_VERSION = "1.9.23";
 const CFG = {
   SOURCE_URL: "https://dangjik.nextrade.co.kr/",
   AUTO_REFRESH_MIN: 5,   // 앱이 다시 보일 때 이 시간이 지났으면 재조회
@@ -2535,7 +2536,13 @@ function wireMention(tx, names) {   // 입력칸에 @ 치면 이름 고르기 (�
       pop.addEventListener("click", (e) => { const b = e.target.closest("[data-mn]"); if (!b) return; const st = tx.selectionStart || 0, a = tx.value.slice(0, st).replace(/@([^\s@]{0,10})$/, "@" + b.dataset.mn + " ");
         tx.value = a + tx.value.slice(st); tx.setSelectionRange(a.length, a.length); close(); tx.dispatchEvent(new Event("input")); tx.focus(); }); }
     pop.innerHTML = `<small>부를 사람</small>` + xs.map(n => `<button type="button" data-mn="${esc(n)}">${avatarHTML(n, 22)}<span>${esc(n)}</span></button>`).join(""); };
-  tx.addEventListener("input", upd); tx.addEventListener("click", upd); tx.addEventListener("blur", () => setTimeout(close, 200)); }
+  // ⌨️ "@김주" 다음 스페이스: 맞는 사람이 한 명뿐이면 "@김주호 "로 자동 완성 (폰 키보드·한글 입력도)
+  const auto = (e) => { if (e.data !== " " && !(e.inputType === "insertText" && / $/.test(e.data || ""))) return false; const st = tx.selectionStart || 0, pre = tx.value.slice(0, st), m = pre.match(/(^|\s)@([^\s@]{1,10}) $/); if (!m) return false;
+    const xs = names().filter(n => n && n !== SYNC.name && n !== "__sys" && nameHit(n, m[2])), one = xs.length === 1 ? xs[0] : xs.find(n => n === m[2]); if (!one || one === m[2]) return false;
+    const a = pre.slice(0, pre.length - m[2].length - 1) + one + " "; tx.value = a + tx.value.slice(st); tx.setSelectionRange(a.length, a.length); close(); return true; };
+  tx.addEventListener("input", (e) => { if (!auto(e)) upd(); }); tx.addEventListener("click", upd); tx.addEventListener("blur", () => setTimeout(close, 200));
+  // 컴퓨터: 후보가 떠 있을 때 Tab(또는 후보 하나일 때 Enter)으로 첫 사람 고르기
+  tx.addEventListener("keydown", (e) => { if (!pop || e.isComposing) return; const bs = pop.querySelectorAll("[data-mn]"); if (e.key === "Tab" || (e.key === "Enter" && bs.length === 1)) { e.preventDefault(); e.stopImmediatePropagation(); bs[0].click(); } else if (e.key === "Escape") close(); }, true); }
 const bdNames = () => { const o = new Set(NAMES); if (syncOn()) o.add(SYNC.name); (BOARD || []).forEach(p => { o.add(p.author); (p.comments || []).forEach(c => o.add(c.author)); }); return [...o]; };   // 강조할 이름: 가입자 + 글·댓글 쓴 사람
 // 📣 게시판·모임방 글과 댓글에서도 @ 고르기 (처음 누를 때 연결) — 게시판은 가입자 전체, 모임방은 방 사람
 document.addEventListener("focusin", (e) => { const t = e.target; if (!t.matches || t.dataset.mw || !t.matches("#bdIn, #peIn, [data-cmin], #rpIn, [data-rcin]")) return; t.dataset.mw = "1";
@@ -2755,7 +2762,11 @@ function sendChat() {
   pendSend("c:" + id, v, rp); }
 /* 🔔 푸시: 이 폰 구독 등록 · 알림 보내기 요청 */
 const VAPID_PUB = "BGVOLVpPKJz8e8j9AWV5gPkZWJsYIc3Lkv7vBMYmCzhNAlNQ2_fN8pg0RQm_C8PayHBxpnI1vwF9JmiJebK6UsQ";
-const pushState = () => !("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window) ? "no" : Notification.permission === "denied" ? "denied" : store.get("dangjik.push") === "1" && Notification.permission === "granted" ? "on" : "off";
+const pPerm = () => Notification.permission === "granted" || store.get("dangjik.pperm") === "granted" ? "granted" : Notification.permission === "denied" || store.get("dangjik.pperm") === "denied" ? "denied" : "default";
+const pushState = () => !("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window) ? "no" : pPerm() === "denied" ? "denied" : store.get("dangjik.push") === "1" && pPerm() === "granted" ? "on" : "off";
+// 일부 브라우저(삼성 인터넷 등)는 Notification.permission이 실제와 달라서 푸시 권한을 따로 읽어 둠
+const pPermRefresh = async () => { try { const reg = await navigator.serviceWorker.getRegistration(); if (reg && reg.pushManager && reg.pushManager.permissionState) store.set("dangjik.pperm", await reg.pushManager.permissionState({ userVisibleOnly: true })); } catch (e) {} };
+if ("serviceWorker" in navigator) setTimeout(pPermRefresh, 1500);
 const b64u = (s) => { const p = "=".repeat((4 - s.length % 4) % 4), b = atob((s + p).replace(/-/g, "+").replace(/_/g, "/")); return Uint8Array.from(b, c => c.charCodeAt(0)); };
 const withT = (p, ms) => Promise.race([p, new Promise((_, rj) => setTimeout(() => rj(new Error("timeout")), ms))]);
 const helpHTML = () => { const and = /Android/i.test(navigator.userAgent), sam = /SamsungBrowser/i.test(navigator.userAgent);
@@ -2763,6 +2774,26 @@ const helpHTML = () => { const and = /Android/i.test(navigator.userAgent), sam =
     ? "<b>삼성 인터넷</b>에서 직접 허용하기<br>① ≡ 메뉴 → 설정 → <b>사이트 및 다운로드</b> → <b>알림</b><br>② <b>'사이트에서 알림 허용 요청'</b>(알림 요청 허용)을 켜고, 목록에 hosic2.github.io가 있으면 <b>허용</b>으로<br>③ 앱으로 돌아와 다시 켜기"
     : "<b>크롬</b>에서 직접 허용하기<br>① ⋮ → 설정 → <b>사이트 설정 → 알림</b><br>② <b>'사이트에서 알림을 보내도록 요청 허용'</b>을 켜고, hosic2.github.io를 <b>허용</b>으로<br>③ 앱으로 돌아와 다시 켜기")
     : "폰·브라우저 설정에서 이 사이트(hosic2.github.io) 알림을 허용한 뒤 다시 켜 주세요."; };
+async function pushDiag(title) {
+  const ua = navigator.userAgent, br = (/SamsungBrowser\/([\d.]+)/.exec(ua) || [])[1] ? "삼성 인터넷 " + /SamsungBrowser\/([\d.]+)/.exec(ua)[1] : (/Chrome\/([\d]+)/.exec(ua) || [])[1] ? "크롬 " + /Chrome\/([\d]+)/.exec(ua)[1] : /iPhone|iPad/.test(ua) ? "사파리(아이폰)" : "기타";
+  const rows = [], add = (k, v, ok) => rows.push(`<tr><td>${k}</td><td class="${ok === true ? "ok" : ok === false ? "bad" : ""}">${esc(String(v))}</td></tr>`);
+  sheet(`<div class="grab"></div><h3>${esc(title || "🩺 알림 진단")}</h3><table class="pdiag" id="pdT"><tr><td>확인 중…</td></tr></table><div id="pdR"></div>
+    <div class="ch-pa" style="margin-top:10px"><button class="btn" data-pushtest="1">서버로 테스트 보내기</button><button class="btn ghost" data-pushfix="1">구독 다시 하기</button></div>
+    <p class="k-note" style="margin-top:8px">문제가 있으면 이 화면을 캡처해서 알려 주세요.</p><button class="btn ghost" data-close>닫기</button>`);
+  add("브라우저", br); add("앱으로 열림", matchMedia("(display-mode: standalone)").matches || navigator.standalone ? "예" : "아니요 (브라우저 탭)");
+  add("알림 권한", ({ granted: "허용", denied: "차단", default: "아직 안 정함" })[Notification.permission] || Notification.permission, Notification.permission === "granted" ? true : Notification.permission === "denied" ? false : null);
+  let reg = null, sub = null;
+  try { reg = await withT(navigator.serviceWorker.getRegistration(), 3000); } catch (e) {}
+  add("서비스워커", reg ? (reg.active ? "작동 중" : "준비 중") : "없음", !!(reg && reg.active));
+  if (reg) { try { const ps = await reg.pushManager.permissionState({ userVisibleOnly: true }); store.set("dangjik.pperm", ps); add("푸시 권한", ({ granted: "허용", denied: "차단", prompt: "아직 안 정함" })[ps] || ps, ps === "granted" ? true : ps === "denied" ? false : null); } catch (e) { add("푸시 권한", "읽기 실패"); }
+    try { sub = await withT(reg.pushManager.getSubscription(), 3000); } catch (e) {}
+    add("이 폰 구독", sub ? new URL(sub.endpoint).host : "없음", !!sub);
+    try { await reg.showNotification("🩺 NexTime 진단", { body: "이 알림이 보이면 폰에 표시되는 건 정상이에요", tag: "diag", icon: "icons/icon-192.png" }); add("폰에 직접 띄우기", "보냄 (알림이 떴는지 확인)", null); }
+    catch (e) { add("폰에 직접 띄우기", "실패: " + (e.message || e), false); } }
+  add("앱 설정 저장", store.get("dangjik.push") === "1" ? "켜짐" : "꺼짐", store.get("dangjik.push") === "1");
+  const T = $("#pdT"); if (T) T.innerHTML = rows.join(""); }
+document.addEventListener("click", async (e) => { if (e.target.closest("[data-pushdiag]")) return pushDiag();
+  if (e.target.closest("[data-pushfix]")) { try { const reg = await navigator.serviceWorker.ready, sub = await reg.pushManager.getSubscription(); if (sub) await sub.unsubscribe(); } catch (x) {} store.set("dangjik.push", null); return pushOn(); } });
 function pushHelp(why) { pushSheet(why || "알림이 막혀 있어요", helpHTML()); }
 async function pushOn() {
   if (!syncOn()) return toast("동기화를 먼저 켜 주세요");
@@ -2775,7 +2806,7 @@ async function pushOn() {
   let step = "준비";
   try {
     const reg0 = withT(navigator.serviceWorker.getRegistration(), 3000).catch(() => null);
-    let perm = Notification.permission, reg = await reg0;
+    let perm = pPerm(), reg = await reg0;
     if (!reg || !reg.active) { step = "서비스워커"; stp("앱 준비 중… (1/3)"); reg = await withT(navigator.serviceWorker.register("sw.js").then(() => navigator.serviceWorker.ready), 8000); }
     step = "권한·구독"; stp(perm === "granted" ? "알림 등록 중… (2/3)" : "허용 창을 띄우는 중… 허용을 눌러 주세요");
     let sub = await withT(reg.pushManager.getSubscription(), 4000).catch(() => null);
@@ -2789,7 +2820,7 @@ async function pushOn() {
     step = "서버 저장"; stp("알림 등록 중… (3/3)");
     const j = sub.toJSON(), r = await withT(sx("nt_push_sub", { p_endpoint: j.endpoint, p_p256dh: j.keys.p256dh, p_auth: j.keys.auth, p_on: true }), 12000);
     if (!r) return stp("서버 저장에 실패했어요 · 잠시 뒤 다시 눌러 주세요");
-    store.set("dangjik.push", "1"); toast("🔔 이 폰에서 알림을 받아요"); if ($("#chList")) { const x = document.querySelector(".ch-push"); x && x.remove(); } else openMe();
+    store.set("dangjik.push", "1"); await pPermRefresh(); toast("🔔 이 폰에서 알림을 받아요"); if ($("#chList")) { const x = document.querySelector(".ch-push"); x && x.remove(); } else pushDiag("✅ 알림을 켰어요");
   } catch (e) {
     const msg = String((e && (e.name + ": " + e.message)) || e);
     if (/NotAllowed|denied|permission/i.test(msg)) return pushHelp("알림이 차단돼 있어요");
@@ -4162,7 +4193,7 @@ function openMe() {
     <div class="sec">동기화</div>
     ${syncOn() ? `<div class="lockbox"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18h10a4 4 0 0 0 .5-7.97A6 6 0 0 0 6 11a3.5 3.5 0 0 0 1 7z"/></svg><span><b>${esc(SYNC.name)}</b> 님 동기화 중${SYNC.at ? ` · ${hm(SYNC.at)}` : ""}</span><button id="syNow">지금 맞추기</button></div>
        <div class="avrow">${avatarHTML(SYNC.name, 52)}<div><b>프로필 사진</b><small>게시판·같이 먹기에 보여요</small></div><button class="btn ghost" id="avPick">📷 바꾸기</button>${AV[SYNC.name] ? `<button class="link" id="avDel">삭제</button>` : ""}<input type="file" id="avFile" accept="image/*" hidden></div>
-       <div class="avrow"><span style="font-size:26px;width:52px;text-align:center">🔔</span><div><b>알림</b><small>${pushState() === "on" ? "이 폰에서 받는 중 · 채팅·참여·내 글 댓글" : pushState() === "denied" ? "폰 설정에서 이 앱 알림이 꺼져 있어요" : pushState() === "no" ? (/iPhone|iPad/.test(navigator.userAgent) ? "홈 화면에 추가한 앱에서만 돼요 (iOS 16.4+)" : "이 브라우저는 알림을 지원하지 않아요") : "채팅·참여·내 글 댓글을 알려 드려요"}</small></div>${pushState() === "on" ? `<button class="btn ghost" data-pushtest="1">테스트</button><button class="btn ghost" data-pushoff="1">끄기</button>` : pushState() === "off" ? `<button class="btn ghost" data-pushon="1">켜기</button>` : pushState() === "denied" ? `<button class="btn ghost" data-pushhelp="1">허용 방법</button>` : ""}</div>
+       <div class="avrow"><span style="font-size:26px;width:52px;text-align:center">🔔</span><div><b>알림</b><small>${pushState() === "on" ? "이 폰에서 받는 중 · 채팅·참여·내 글 댓글" : pushState() === "denied" ? "폰 설정에서 이 앱 알림이 꺼져 있어요" : pushState() === "no" ? (/iPhone|iPad/.test(navigator.userAgent) ? "홈 화면에 추가한 앱에서만 돼요 (iOS 16.4+)" : "이 브라우저는 알림을 지원하지 않아요") : "채팅·참여·내 글 댓글을 알려 드려요"}</small></div>${pushState() === "on" ? `<button class="btn ghost" data-pushtest="1">테스트</button><button class="btn ghost" data-pushoff="1">끄기</button>` : pushState() === "off" ? `<button class="btn ghost" data-pushon="1">켜기</button>` : pushState() === "denied" ? `<button class="btn ghost" data-pushhelp="1">허용 방법</button>` : ""}${pushState() !== "no" ? `<button class="btn ghost" data-pushdiag="1" aria-label="알림 진단">🩺</button>` : ""}</div>
        ${S.syncErr ? `<div class="tip" style="margin-top:8px">${esc(S.syncErr)}</div>` : ""}
        <p class="k-note" style="margin-top:8px">다른 폰에서도 같은 이름·비밀번호로 켜면 일정·설정·메뉴 기록이 똑같이 보여요.</p>
        <button class="btn ghost" id="syOff">이 기기에서 동기화 끄기</button>`
