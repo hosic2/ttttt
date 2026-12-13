@@ -955,6 +955,7 @@ nav.tabs button{min-width:0}
 .rotday{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:0 0 10px}.rotday>span{font-size:12.5px;font-weight:800;color:var(--sub)}.rotday small{width:100%;color:var(--sub);font-size:11.5px}
 .wlist{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.wch{display:inline-flex;align-items:center;gap:4px;padding:5px 4px 5px 10px;border-radius:999px;background:var(--card-2);font-size:13px;font-weight:800}.wch small{color:var(--sub);font-weight:600;font-size:11px}.wch button{border:0;background:none;color:var(--sub);font:inherit;padding:2px 6px}
 .pp-p{display:flex;align-items:center;gap:8px;width:100%;border:0;background:none;padding:8px 4px;font:inherit;color:var(--ink);text-align:left}.pp-p>span:not(.pav){flex:1;min-width:0}.pp-p .pav{flex-shrink:0}.pp-p b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pp-p i{flex-shrink:0;width:18px;text-align:center}.pp-p small{display:block;color:var(--sub);font-size:11.5px}.pp-p i{font-style:normal;color:var(--brand);font-weight:900}.pp-p.on{background:color-mix(in srgb,var(--brand) 8%,transparent);border-radius:10px}
+.mpop .mall{width:22px;height:22px;display:inline-grid;place-items:center;font-size:15px}.mpop button small{font-weight:500;color:var(--sub);font-size:11px;margin-left:3px}
 .pdiag{width:100%;border-collapse:collapse;font-size:13px}.pdiag td{padding:7px 4px;border-bottom:1px solid var(--line)}.pdiag td:first-child{color:var(--sub);width:42%}.pdiag td.ok{color:#16a34a;font-weight:800}.pdiag td.bad{color:#dc2626;font-weight:800}
 .rnote{margin:0 0 6px;border-radius:14px;background:var(--card-2);box-shadow:inset 0 0 0 1px var(--line);overflow:hidden}.rn-m{display:flex;align-items:flex-start;gap:7px;width:100%;border:0;background:none;padding:9px 12px;font:inherit;color:var(--ink);text-align:left}.rn-p{flex-shrink:0}.rn-b{flex:1;min-width:0;font-size:13.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rnote.open .rn-b{white-space:pre-wrap;word-break:break-word;max-height:38vh;overflow-y:auto}.rn-m i{font-style:normal;color:var(--sub);flex-shrink:0}
 .rn-x{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 12px 9px}.rn-x small{color:var(--sub);font-size:11.5px}.rn-x span{display:flex;gap:6px;flex-shrink:0}.rn-x button{border:0;border-radius:10px;padding:6px 10px;font:inherit;font-size:12.5px;font-weight:800;background:var(--card);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}
@@ -1029,7 +1030,7 @@ nav.tabs button{min-width:0}
 <script>
 {
 /* ================= 설정 ================= */
-const APP_VERSION = "1.9.23";
+const APP_VERSION = "1.9.24";
 const CFG = {
   SOURCE_URL: "https://dangjik.nextrade.co.kr/",
   AUTO_REFRESH_MIN: 5,   // 앱이 다시 보일 때 이 시간이 지났으면 재조회
@@ -2163,7 +2164,7 @@ function openRoom(room, tab) {
     <div class="rm-tabs" id="rmTabs"></div><div class="rm-pane" id="rmPane"></div>
     <div class="ch-rp hidden" id="rmRp"></div><div class="ch-in" id="rmIn"><textarea id="rmTx" rows="1" maxlength="1000" placeholder="메시지" data-draft="room:${esc(room)}"></textarea><button class="btn" id="rmGo" aria-label="보내기">↑</button></div>`);
   $("#sheetBody").classList.add("chatmode");
-  const tx = $("#rmTx"); wireMention(tx, () => (ROOM && ROOM.rm.members) || []); tx.addEventListener("input", () => { tx.style.height = "auto"; tx.style.height = Math.min(110, tx.scrollHeight) + "px"; });
+  const tx = $("#rmTx"); wireMention(tx, () => (ROOM && ROOM.rm.members) || [], () => ROOM && !/^d:/.test(ROOM.room)); tx.addEventListener("input", () => { tx.style.height = "auto"; tx.style.height = Math.min(110, tx.scrollHeight) + "px"; });
   tx.addEventListener("keydown", (e) => { if (enterSends(e)) { e.preventDefault(); sendRoom(); } });
   $("#rmGo").addEventListener("click", sendRoom);
   roomTab(ROOM.tab); restoreDrafts($("#sheetBody")); }
@@ -2524,21 +2525,25 @@ async function setRx(key, id, emo) { if (rxOff) return toast("서버 업데이�
   const r = await sx("nt_react_set", { p_kind: key[0], p_msg: id, p_emo: nx }); if (!r) { if (prev) m[me] = prev; else delete m[me]; redrawKey(key); } }
 document.addEventListener("click", (e) => { const b = e.target.closest("[data-rx]"); if (!b) return; e.stopPropagation(); const k = keyOf(b); if (k) setRx(k, +b.dataset.rxm, b.dataset.rx); });
 // 📣 @이름: 말풍선에서 강조 · 나를 부르면 말풍선 테두리
-const mentHTML = (html, names) => { const ns = [...new Set(names || [])].filter(Boolean).sort((a, b) => b.length - a.length); if (!ns.length || html.indexOf("@") < 0) return html;
+const mentHTML = (html, names) => { if (html.indexOf("@") < 0) return html; html = html.replace(/(^|\s|>)@(all|전체)(?=$|[\s.,!?~)<])/gi, (x, a, w) => `${a}<span class="ment me">@${w}</span>`);
+  const ns = [...new Set(names || [])].filter(Boolean).sort((a, b) => b.length - a.length); if (!ns.length) return html;
   const re = new RegExp("@(" + ns.map(n => esc(n).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|") + ")", "g"); return html.replace(re, (x, n) => `<span class="ment ${n === esc(SYNC.name) ? "me" : ""}">@${n}</span>`); };
-const mentMe = (c) => c.author !== SYNC.name && c.body.includes("@" + SYNC.name);
-function wireMention(tx, names) {   // 입력칸에 @ 치면 이름 고르기 (초성도 돼요)
+const ALLRE = /(^|\s)@(all|전체)(?=$|[\s.,!?~)])/i, hasAll = (t) => ALLRE.test(t || "");   // 📣 @all: 방 전체 / 게시판이면 사용자 전체
+const mentMe = (c) => c.author !== SYNC.name && (c.body.includes("@" + SYNC.name) || hasAll(c.body));
+function wireMention(tx, names, allOk) {   // 입력칸에 @ 치면 이름 고르기 (초성도 돼요)
   let pop = null; const close = () => { if (pop) { pop.remove(); pop = null; } };
   const upd = () => { const pre = tx.value.slice(0, tx.selectionStart || 0), m = pre.match(/(^|\s)@([^\s@]{0,10})$/); if (!m) return close();
-    const xs = names().filter(n => n && n !== SYNC.name && n !== "__sys" && nameHit(n, m[2])).slice(0, 6); if (!xs.length) return close();
+    const xs = names().filter(n => n && n !== SYNC.name && n !== "__sys" && nameHit(n, m[2])).slice(0, 6); if (allHit(m[2])) xs.unshift("all"); if (!xs.length) return close();
     if (!pop) { pop = document.createElement("div"); pop.className = "mpop"; tx.parentElement.before(pop);
       pop.addEventListener("pointerdown", (e) => e.preventDefault());   // 고를 때 키보드 안 내려가게
       pop.addEventListener("click", (e) => { const b = e.target.closest("[data-mn]"); if (!b) return; const st = tx.selectionStart || 0, a = tx.value.slice(0, st).replace(/@([^\s@]{0,10})$/, "@" + b.dataset.mn + " ");
         tx.value = a + tx.value.slice(st); tx.setSelectionRange(a.length, a.length); close(); tx.dispatchEvent(new Event("input")); tx.focus(); }); }
-    pop.innerHTML = `<small>부를 사람</small>` + xs.map(n => `<button type="button" data-mn="${esc(n)}">${avatarHTML(n, 22)}<span>${esc(n)}</span></button>`).join(""); };
+    pop.innerHTML = `<small>부를 사람</small>` + xs.map(n => n === "all" ? `<button type="button" data-mn="all"><span class="mall">📣</span><span>all <small>${allLbl()}</small></span></button>` : `<button type="button" data-mn="${esc(n)}">${avatarHTML(n, 22)}<span>${esc(n)}</span></button>`).join(""); };
+  function allHit(q) { if (!allOk || !allOk()) return false; q = (q || "").toLowerCase(); return !q || "all".startsWith(q) || "전체".startsWith(q) || q === "ㅈㅊ" || q === "ㅈ"; }
+  function allLbl() { const v = allOk && allOk(); return v === "board" ? "모든 사용자에게 알림" : "이 방 모두에게 알림"; }
   // ⌨️ "@김주" 다음 스페이스: 맞는 사람이 한 명뿐이면 "@김주호 "로 자동 완성 (폰 키보드·한글 입력도)
   const auto = (e) => { if (e.data !== " " && !(e.inputType === "insertText" && / $/.test(e.data || ""))) return false; const st = tx.selectionStart || 0, pre = tx.value.slice(0, st), m = pre.match(/(^|\s)@([^\s@]{1,10}) $/); if (!m) return false;
-    const xs = names().filter(n => n && n !== SYNC.name && n !== "__sys" && nameHit(n, m[2])), one = xs.length === 1 ? xs[0] : xs.find(n => n === m[2]); if (!one || one === m[2]) return false;
+    const xs = names().filter(n => n && n !== SYNC.name && n !== "__sys" && nameHit(n, m[2])); if (allHit(m[2]) && m[2].length > 0) xs.push("all"); const one = xs.length === 1 ? xs[0] : xs.find(n => n === m[2]); if (!one || one === m[2]) return false;
     const a = pre.slice(0, pre.length - m[2].length - 1) + one + " "; tx.value = a + tx.value.slice(st); tx.setSelectionRange(a.length, a.length); close(); return true; };
   tx.addEventListener("input", (e) => { if (!auto(e)) upd(); }); tx.addEventListener("click", upd); tx.addEventListener("blur", () => setTimeout(close, 200));
   // 컴퓨터: 후보가 떠 있을 때 Tab(또는 후보 하나일 때 Enter)으로 첫 사람 고르기
@@ -2547,7 +2552,7 @@ const bdNames = () => { const o = new Set(NAMES); if (syncOn()) o.add(SYNC.name)
 // 📣 게시판·모임방 글과 댓글에서도 @ 고르기 (처음 누를 때 연결) — 게시판은 가입자 전체, 모임방은 방 사람
 document.addEventListener("focusin", (e) => { const t = e.target; if (!t.matches || t.dataset.mw || !t.matches("#bdIn, #peIn, [data-cmin], #rpIn, [data-rcin]")) return; t.dataset.mw = "1";
   const inRoom = t.matches("#rpIn, [data-rcin]"); if (!inRoom) loadNames(true);
-  wireMention(t, () => inRoom ? (ROOM && ROOM.rm.members) || [] : bdNames()); });
+  wireMention(t, () => inRoom ? (ROOM && ROOM.rm.members) || [] : bdNames(), () => inRoom ? ROOM && !/^d:/.test(ROOM.room) : t.matches("#bdIn, #peIn") ? "board" : false); });
 // 🔍 대화 검색: 서버에서 찾고(옛 메시지 포함), 서버 업데이트 전이면 불러온 메시지 안에서 찾음
 function openFind() {
   const key = CHAT && $("#chList") ? "c:" + CHAT.id : ROOM ? "r:" + ROOM.room : null; if (!key) return;
@@ -2633,7 +2638,7 @@ function openChat(id) { REPLY = null; try { notiRead("meet-" + (id && id.id != n
     <div class="ch-rp hidden" id="chRp"></div><div class="ch-in"><textarea id="chIn" rows="1" maxlength="500" placeholder="메시지" data-draft="chat:${m.id}"></textarea><button class="btn" id="chGo" aria-label="보내기">↑</button></div>
     ${pushState() === "off" ? `<button class="link ch-push" data-pushon="1">🔔 이 폰에서 새 메시지 알림 받기</button>` : ""}`);
   $("#sheetBody").classList.add("chatmode");
-  const inp = $("#chIn"); wireMention(inp, () => (MEETS.find(x => CHAT && x.id == CHAT.id) || { joins: [] }).joins); inp.addEventListener("input", () => { inp.style.height = "auto"; inp.style.height = Math.min(110, inp.scrollHeight) + "px"; });
+  const inp = $("#chIn"); wireMention(inp, () => (MEETS.find(x => CHAT && x.id == CHAT.id) || { joins: [] }).joins, () => true); inp.addEventListener("input", () => { inp.style.height = "auto"; inp.style.height = Math.min(110, inp.scrollHeight) + "px"; });
   inp.addEventListener("keydown", (e) => { if (enterSends(e)) { e.preventDefault(); $("#chGo").click(); } });
   $("#chGo").addEventListener("click", sendChat);
   restoreDrafts($("#sheetBody")); pullChat(true); }
@@ -3046,7 +3051,7 @@ document.addEventListener("click", async (e) => {
   if (t.dataset.bdref) return loadBoard(true);
   if (t.dataset.bdmore) return loadBoard(false, true);
   if (t.dataset.bpg) return boardGo(+t.dataset.bpg);
-  if (t.id === "bdGo") { const v = $("#bdIn").value.trim(); if (!v) return toast("내용을 넣어 주세요"); t.disabled = true; const r = await sx("nt_post_put", { p_body: v }); t.disabled = false; if (r) { if (v.includes("@") && r.id) pushSend("post", r.id); $("#bdIn").value = ""; saveDraft($("#bdIn")); toast("올렸어요"); } return loadBoard(true); }
+  if (t.id === "bdGo") { const v = $("#bdIn").value.trim(); if (!v) return toast("내용을 넣어 주세요"); if (hasAll(v) && !await uiConfirm("📣 @all — 모든 사용자에게 폰 알림이 가요. 올릴까요?", "올리기")) return; t.disabled = true; const r = await sx("nt_post_put", { p_body: v }); t.disabled = false; if (r) { if (v.includes("@") && r.id) pushSend("post", r.id); $("#bdIn").value = ""; saveDraft($("#bdIn")); toast("올렸어요"); } return loadBoard(true); }
   if (t.dataset.bddel) { if (!await uiConfirm("이 글을 삭제할까요? 댓글도 같이 지워져요.", "삭제", 1)) return; const r = await sx("nt_post_del", { p_id: +t.dataset.bddel }); if (r) toast("삭제했어요"); return loadBoard(true); }
   if (t.dataset.pedit) { editP = +t.dataset.pedit; editC = 0; renderBoard(); const i = $("#peIn"); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } return; }
   if (t.dataset.cedit) { editC = +t.dataset.cedit; editP = 0; renderBoard(); const i = $("#ceIn"); if (i) i.focus(); return; }
