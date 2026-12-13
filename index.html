@@ -954,7 +954,7 @@ nav.tabs button{min-width:0}
 .rot-nx{display:flex;gap:4px;flex-wrap:wrap}.rot-nx span{display:flex;flex-direction:column;align-items:center;padding:4px 7px;border-radius:9px;background:var(--card);font-size:12px;font-weight:700}.rot-nx small{font-size:10px;color:var(--sub)}
 .rotday{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:0 0 10px}.rotday>span{font-size:12.5px;font-weight:800;color:var(--sub)}.rotday small{width:100%;color:var(--sub);font-size:11.5px}
 .wlist{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.wch{display:inline-flex;align-items:center;gap:4px;padding:5px 4px 5px 10px;border-radius:999px;background:var(--card-2);font-size:13px;font-weight:800}.wch small{color:var(--sub);font-weight:600;font-size:11px}.wch button{border:0;background:none;color:var(--sub);font:inherit;padding:2px 6px}
-.pp-p{display:flex;align-items:center;gap:8px;width:100%;border:0;background:none;padding:8px 4px;font:inherit;color:var(--ink);text-align:left}.pp-p>span{flex:1;min-width:0}.pp-p small{display:block;color:var(--sub);font-size:11.5px}.pp-p i{font-style:normal;color:var(--brand);font-weight:900}.pp-p.on{background:color-mix(in srgb,var(--brand) 8%,transparent);border-radius:10px}
+.pp-p{display:flex;align-items:center;gap:8px;width:100%;border:0;background:none;padding:8px 4px;font:inherit;color:var(--ink);text-align:left}.pp-p>span:not(.pav){flex:1;min-width:0}.pp-p .pav{flex-shrink:0}.pp-p b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pp-p i{flex-shrink:0;width:18px;text-align:center}.pp-p small{display:block;color:var(--sub);font-size:11.5px}.pp-p i{font-style:normal;color:var(--brand);font-weight:900}.pp-p.on{background:color-mix(in srgb,var(--brand) 8%,transparent);border-radius:10px}
 .rnote{margin:0 0 6px;border-radius:14px;background:var(--card-2);box-shadow:inset 0 0 0 1px var(--line);overflow:hidden}.rn-m{display:flex;align-items:flex-start;gap:7px;width:100%;border:0;background:none;padding:9px 12px;font:inherit;color:var(--ink);text-align:left}.rn-p{flex-shrink:0}.rn-b{flex:1;min-width:0;font-size:13.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rnote.open .rn-b{white-space:pre-wrap;word-break:break-word;max-height:38vh;overflow-y:auto}.rn-m i{font-style:normal;color:var(--sub);flex-shrink:0}
 .rn-x{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 12px 9px}.rn-x small{color:var(--sub);font-size:11.5px}.rn-x span{display:flex;gap:6px;flex-shrink:0}.rn-x button{border:0;border-radius:10px;padding:6px 10px;font:inherit;font-size:12.5px;font-weight:800;background:var(--card);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}
 .rx{display:flex;flex-wrap:wrap;gap:3px;margin-top:3px}.ch-m.me .rx{justify-content:flex-end}.rx button{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:1px 7px;font:inherit;font-size:12.5px;line-height:1.5;color:var(--ink);position:relative}.rx button.on{border-color:var(--brand);background:color-mix(in srgb,var(--brand) 12%,var(--card))}.rx i{font-style:normal;font-size:11px;font-weight:800;margin-left:2px;color:var(--sub)}.rx button::after{content:"";position:absolute;inset:-6px -2px}
@@ -1028,7 +1028,7 @@ nav.tabs button{min-width:0}
 <script>
 {
 /* ================= 설정 ================= */
-const APP_VERSION = "1.9.20";
+const APP_VERSION = "1.9.21";
 const CFG = {
   SOURCE_URL: "https://dangjik.nextrade.co.kr/",
   AUTO_REFRESH_MIN: 5,   // 앱이 다시 보일 때 이 시간이 지났으면 재조회
