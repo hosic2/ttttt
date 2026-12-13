@@ -944,6 +944,8 @@ nav.tabs button{min-width:0}
 .ch-h{display:flex;gap:10px;align-items:center;margin-bottom:8px}.ch-h b{display:block;font-size:16px}.ch-h small{color:var(--sub);font-size:12.5px;font-weight:700}
 .ch-list{height:min(52vh,440px);overflow-y:auto;overscroll-behavior:contain;padding:6px 2px;background:var(--card-2);border-radius:16px}
 .ch-day{text-align:center;font-size:11.5px;color:var(--sub);margin:8px 0 4px;font-weight:700}
+#tab-cal [data-editev]{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}.evghost{position:fixed;left:0;top:0;z-index:300;pointer-events:none;max-width:150px;padding:6px 10px;border-radius:10px;background:var(--c);color:#fff;font-size:13px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-shadow:0 8px 24px rgba(0,0,0,.25);opacity:.95}
+.dragsrc{opacity:.35}#calGrid [data-date].dropto{box-shadow:inset 0 0 0 2.5px var(--brand);background:color-mix(in srgb,var(--brand) 14%,transparent)!important}body.evdragging{overscroll-behavior:none}.tundo{margin-left:8px;border:0;background:rgba(255,255,255,.22);color:inherit;font:inherit;font-weight:800;padding:3px 9px;border-radius:8px;pointer-events:auto}
 .rnote{margin:0 0 6px;border-radius:14px;background:var(--card-2);box-shadow:inset 0 0 0 1px var(--line);overflow:hidden}.rn-m{display:flex;align-items:flex-start;gap:7px;width:100%;border:0;background:none;padding:9px 12px;font:inherit;color:var(--ink);text-align:left}.rn-p{flex-shrink:0}.rn-b{flex:1;min-width:0;font-size:13.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rnote.open .rn-b{white-space:pre-wrap;word-break:break-word;max-height:38vh;overflow-y:auto}.rn-m i{font-style:normal;color:var(--sub);flex-shrink:0}
 .rn-x{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 12px 9px}.rn-x small{color:var(--sub);font-size:11.5px}.rn-x span{display:flex;gap:6px;flex-shrink:0}.rn-x button{border:0;border-radius:10px;padding:6px 10px;font:inherit;font-size:12.5px;font-weight:800;background:var(--card);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}
 .rx{display:flex;flex-wrap:wrap;gap:3px;margin-top:3px}.ch-m.me .rx{justify-content:flex-end}.rx button{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:1px 7px;font:inherit;font-size:12.5px;line-height:1.5;color:var(--ink);position:relative}.rx button.on{border-color:var(--brand);background:color-mix(in srgb,var(--brand) 12%,var(--card))}.rx i{font-style:normal;font-size:11px;font-weight:800;margin-left:2px;color:var(--sub)}.rx button::after{content:"";position:absolute;inset:-6px -2px}
@@ -997,7 +999,7 @@ nav.tabs button{min-width:0}
 <script>
 {
 /* ================= 설정 ================= */
-const APP_VERSION = "1.9.2";
+const APP_VERSION = "1.9.3";
 const CFG = {
   SOURCE_URL: "https://dangjik.nextrade.co.kr/",
   AUTO_REFRESH_MIN: 5,   // 앱이 다시 보일 때 이 시간이 지났으면 재조회
@@ -1974,7 +1976,8 @@ function syncShareCal() {
     const want = { title: `👥 ${x.title}`, date: x.day, endDate: x.end_day || "", allDay: !!x.all_day, start: x.start || "09:00", end: x.end || "", memo: x.memo || "", color: x.color || EV_COLORS[0], ...(x.place ? { place: x.place } : {}) };
     const cur = EV.find(e => e.id === id);
     if (!cur) { EV.push({ id, kind: "personal", shareId: x.id, sharedBy: x.owner, members: x.members || [], repeat: "", ...want, updatedAt: Date.now() }); ch = true; }
-    else if (Object.keys(want).some(k => JSON.stringify(cur[k]) !== JSON.stringify(want[k])) || JSON.stringify(cur.members) !== JSON.stringify(x.members)) { Object.assign(cur, want, { members: x.members || [], sharedBy: x.owner, updatedAt: Date.now() }); ch = true; } }
+    else if (Object.keys(want).some(k => JSON.stringify(cur[k]) !== JSON.stringify(want[k])) || JSON.stringify(cur.members) !== JSON.stringify(x.members) || (!x.place && cur.place)) {
+      Object.assign(cur, want, { members: x.members || [], sharedBy: x.owner, updatedAt: Date.now() }); if (!x.place) delete cur.place; ch = true; } }   // 만든 사람이 음식점을 빼면 나도 빠짐
   const keep = EV.filter(e => !e.shareId || have.has(e.id) && !off[e.shareId] || (e.endDate || e.date) < ts); if (keep.length !== EV.length) { EV = keep; ch = true; }
   if (ch) { saveEvents(); try { renderAll(); } catch (e) {} } }
 function openSharedEv(e) {
@@ -2333,6 +2336,7 @@ document.addEventListener("click", (e) => { if (e.target.closest("[data-homeedit
 setTimeout(applyHome, 0);
 /* 🆕 업데이트 소식: 새 기능이 생긴 버전만, 버전마다 한 번 · 앱 안에 들어 있어 서버 요청 없음 · 홈 맨 아래 버전을 누르면 다시 보기 */
 const NOTES = [
+  { v: "1.9.3", title: "일정 끌어서 옮기기", items: ["📅 캘린더에서 내 일정을 꾹 누른 채 다른 날로 끌어 놓으면 날짜가 바뀌어요 (화면 끝에 대고 있으면 다음 달로)", "↩ 옮긴 뒤 바로 '되돌리기'도 돼요", "🍽 점심·저녁 약속은 음식점을 안 정해도 '음식점 미정'으로 저장되고, 나중에 고르면 함께하는 사람 캘린더에도 반영돼요"] },
   { v: "1.9.2", title: "방 공지", items: ["📌 모임방·조직방·1:1에서 메시지를 길게 눌러 '공지'를 누르면 방 위에 고정돼요", "띠를 누르면 펼쳐지고, '메시지로'·'내리기'를 할 수 있어요"] },
   { v: "1.9.1", title: "반응 · 부르기 · 대화 검색", items: ["😂 메시지를 길게 누르면 👍❤️😂😮😢🙏 반응을 달 수 있어요 (한 번 더 누르면 취소)", "📣 채팅에서 @를 치면 사람을 골라 부를 수 있어요 · 불린 사람은 방 알림을 꺼 놨어도 알림이 가요", "🔍 채팅방 위 🔍로 지난 대화를 찾고, 누르면 그 메시지로 이동해요", "💬 보낸 메시지는 바로 보이고, 못 보내면 '다시 보내기'가 떠요", "🏁 레이스·룰렛에 바나나·자석·연막·얼음·회오리 등 새 아이템이 생겼어요"] },
   { v: "1.8.0", title: "쓰던 글이 안 날아가요", items: ["✍️ 채팅·게시판 글·댓글을 쓰다 닫아도 그대로 남아 있어요", "🔗 글 속 주소는 눌러서 바로 열려요", "⬇ 지난 대화를 보는 중에 새 메시지가 오면 '새 메시지 ↓'가 떠요", "📖 채팅은 안 읽은 곳부터, 다 읽었으면 최신부터 열려요"] },
@@ -3573,6 +3577,43 @@ function renderSel() {
     ${!allM && r && LAYERS().duty ? ["dawn", "night"].filter(s2 => r[s2] && teamNames().has(r[s2].name)).map(s2 => `<div class="ev-row tm" style="--c:var(--${s2})"><span class="bar"></span><span><span class="t"><em class="tmn">${esc(r[s2].name)}</em> - ${s2 === "dawn" ? "☀️" : "🌙"} ${DUTYL[s2]}</span><br><span class="s">${SHIFT[s2].start}–${SHIFT[s2].end}</span></span></div>`).join("") : ""}
     ${!(allM ? r : mineHere.length) && !evs.length && !(!allM && r && LAYERS().duty && ["dawn", "night"].some(s2 => r[s2] && teamNames().has(r[s2].name))) ? `<div class="empty" style="padding:6px 0">일정이 없어요</div>` : ""}`;
 }
+/* 📅 일정을 꾹 눌러 끌어다 다른 날에 놓으면 날짜가 옮겨짐 (내 일정만 · 반복·공유받은·모임·조직 일정은 눌러서 고치기)
+   끌다가 화면 왼쪽·오른쪽 끝에 잠깐 대고 있으면 이전·다음 달(주)로 넘어감 · 옮긴 뒤 '되돌리기' */
+const EVDRAG = { on: false, used: false };
+{ let t = 0, x0 = 0, y0 = 0, ev = null, ghost = null, over = null, edgeT = 0, src = null, undo = null;
+  const SRC = "#tab-cal [data-editev]";
+  const cellAt = (x, y) => { const el = document.elementFromPoint(x, y); return el && el.closest("#calGrid [data-date]"); };
+  const addDays = (ds, n) => { const d = parse(ds); d.setDate(d.getDate() + n); return ymd(d); };
+  const diff = (a, b) => Math.round((parse(b) - parse(a)) / 864e5);
+  const end = () => { clearTimeout(t); t = 0; clearTimeout(edgeT); edgeT = 0; if (ghost) ghost.remove(); ghost = null; if (over) over.classList.remove("dropto"); over = null;
+    if (src) src.classList.remove("dragsrc"); src = null; ev = null; EVDRAG.on = false; document.body.classList.remove("evdragging"); };
+  const flip = (dir) => { if (calView() === "w") { const d = parse(S.wk0 || ymd(today())); d.setDate(d.getDate() + dir * 7); S.wk0 = ymd(d); } else shiftMonth(S.cal, dir); renderCal(); };
+  const move = (x, y) => { ghost.style.transform = `translate(${x - 40}px, ${y - 46}px)`; const c = cellAt(x, y);
+    if (c !== over) { if (over) over.classList.remove("dropto"); over = c; if (c) c.classList.add("dropto"); }
+    const W = innerWidth, dir = x < 26 ? -1 : x > W - 26 ? 1 : 0;      // 가장자리에 대고 있으면 달 넘기기
+    if (!dir) { clearTimeout(edgeT); edgeT = 0; } else if (!edgeT) edgeT = setTimeout(() => { edgeT = 0; if (EVDRAG.on) { flip(dir); try { navigator.vibrate && navigator.vibrate(8); } catch (e) {} move(x, y); } }, 650); };
+  document.addEventListener("pointerdown", (e) => { EVDRAG.used = false; const s0 = e.target.closest(SRC); if (!s0 || e.button > 0) return;
+    const id = s0.dataset.editev; x0 = e.clientX; y0 = e.clientY; clearTimeout(t);
+    t = setTimeout(() => { t = 0; const v = EV.find(z => z.id === id);
+      if (!v || v.shareId || v.groupId || v.teamOf) return toast("내가 만든 일정만 옮길 수 있어요");
+      if (v.repeat) return toast("반복 일정은 눌러서 날짜를 고쳐 주세요");
+      ev = v; src = s0; EVDRAG.on = EVDRAG.used = true; document.body.classList.add("evdragging"); s0.classList.add("dragsrc");
+      try { navigator.vibrate && navigator.vibrate(15); } catch (err) {}
+      ghost = document.createElement("div"); ghost.className = "evghost"; ghost.style.setProperty("--c", v.color || "#14b8a6"); ghost.textContent = v.title; document.body.appendChild(ghost); move(x0, y0); }, 420); }, { passive: true });
+  document.addEventListener("pointermove", (e) => { if (t && Math.hypot(e.clientX - x0, e.clientY - y0) > 9) { clearTimeout(t); t = 0; } if (EVDRAG.on) move(e.clientX, e.clientY); }, { passive: true });
+  document.addEventListener("touchmove", (e) => { if (EVDRAG.on) e.preventDefault(); }, { passive: false });   // 끄는 동안 화면 스크롤 막기
+  const drop = async (e) => { clearTimeout(t); t = 0; if (!EVDRAG.on) return; const v = ev, c = over && over.dataset.date; end(); if (!v || !c || c === v.date) return;
+    const n = diff(v.date, c), before = { date: v.date, endDate: v.endDate || "" };
+    v.date = c; if (v.endDate) v.endDate = addDays(v.endDate, n); if (v.meetId) v.custom = true; v.updatedAt = Date.now();
+    saveEvents(); if ((v.share || []).length) shareOut(v, v.share); S.sel = c; renderAll();
+    undo = { id: v.id, before }; toastUndo(`📅 ${fmtMD(c)}로 옮겼어요`); };
+  document.addEventListener("pointerup", drop); document.addEventListener("pointercancel", (e) => { if (EVDRAG.on) drop(e); else { clearTimeout(t); t = 0; } });
+  document.addEventListener("click", (e) => { if (EVDRAG.used && e.target.closest(SRC + ",#calGrid [data-date]")) { e.stopPropagation(); e.preventDefault(); } EVDRAG.used = false; }, true);   // 놓을 때 생기는 클릭은 무시
+  document.addEventListener("contextmenu", (e) => { if (e.target.closest(SRC)) e.preventDefault(); });
+  window.evDragUndo = () => { if (!undo) return; const v = EV.find(z => z.id === undo.id); if (!v) return; Object.assign(v, undo.before, { updatedAt: Date.now() }); if (!v.endDate) v.endDate = "";
+    saveEvents(); if ((v.share || []).length) shareOut(v, v.share); S.sel = v.date; const d = parse(v.date); S.cal = { y: d.getFullYear(), m: d.getMonth() }; renderAll(); undo = null; toast("되돌렸어요"); }; }
+function toastUndo(msg) {   // 토스트 + 되돌리기 (4초)
+  const t = $("#toast"); t.innerHTML = `${esc(msg)} <button type="button" class="tundo" onclick="evDragUndo()">되돌리기</button>`; t.classList.add("show"); clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove("show"), 4000); }
 function shiftMonth(o, delta) { let m = o.m + delta, y = o.y; if (m < 0) { m = 11; y--; } if (m > 11) { m = 0; y++; } o.y = y; o.m = m; }
 
 /* ================= 개인 일정 편집 ================= */
@@ -3623,7 +3664,7 @@ function openEvent(ev, preset) {
       <div class="f"><span>종류</span><div class="seg kseg">${Object.entries(EV_KIND).map(([k, l]) => `<button type="button" data-kind="${k}">${l}</button>`).join("")}</div></div>
       ${syncOn() && GROUPS.length ? `<label class="f"><span>어디에</span><select name="evTarget" class="sel"><option value="">🙋 내 캘린더</option>${GROUPS.map(g => `<option value="${g.id}" ${(e.groupId || e._target) == g.id ? "selected" : ""}>👥 ${esc(g.name)} (모임 모두에게)</option>`).join("")}</select></label>` : ""}
       <label class="f"><span>제목</span><input name="title" required maxlength="60" value="${esc(e.title)}" placeholder="예: 병원, 회식"></label>
-      <div class="f k-personal"><span>🍽 음식점 (선택)</span>
+      <div class="f k-personal"><span>🍽 음식점 <small class="obs">안 정했으면 비워 두고 나중에 골라도 돼요</small></span>
         <div class="plbox"><div id="plSel"></div><input id="plQ" type="search" enterkeyhint="search" placeholder="음식점 검색 (예: 국밥, 가게 이름)" autocomplete="off"><div id="plRes" class="plres"></div></div>
         <div class="quick" style="margin-top:8px"><button type="button" data-meal="lunch">점심 ${LUNCH.start}–${LUNCH.end}</button><button type="button" data-meal="dinner">저녁</button></div></div>
       <label class="chk k-leave"><input type="checkbox" name="fullLeave" ${li0.full ? "checked" : ""}>종일 휴가</label>
@@ -3695,9 +3736,11 @@ function openEvent(ev, preset) {
   // 음식점 선택 · 검색
   const plSel = $("#plSel"), plQ = $("#plQ"), plRes = $("#plRes");
   const setMealTime = (meal) => { const t = mealTimes(f.date.value, meal); f.allDay.checked = false; f.start.value = t.start; f.end.value = t.end; apply(); };
-  const autoTitle = () => { const tv = f.title.value.trim(); if (place && (!tv || /^(점심|저녁) · /.test(tv))) f.title.value = `${MEAL_L[f.allDay.checked ? "lunch" : mealOf(f.start.value || "12:00")]} · ${place.name}`; };
+  // 제목 자동: '점심 · 가게' · 가게를 아직 안 정했으면 '점심 · 음식점 미정' → 나중에 가게를 고르면 제목도 바뀜
+  const autoTitle = (meal) => { const tv = f.title.value.trim(); if (!(!tv || /^(점심|저녁) · /.test(tv))) return; if (!place && !meal && !tv) return;
+    f.title.value = `${MEAL_L[meal || (f.allDay.checked ? "lunch" : mealOf(f.start.value || "12:00"))]} · ${place ? place.name : "음식점 미정"}`; };
   const drawSel = () => { plSel.innerHTML = place ? `<span class="plchip">${EMO(place)} ${esc(place.name)} · ${fmtDist(place.dist || 0)}<button type="button" id="plX" aria-label="음식점 빼기">✕</button></span>` : "";
-    plQ.style.display = place ? "none" : ""; const x = $("#plX"); if (x) x.addEventListener("click", () => { place = null; drawSel(); }); };
+    plQ.style.display = place ? "none" : ""; const x = $("#plX"); if (x) x.addEventListener("click", () => { place = null; autoTitle(); drawSel(); }); };
   drawSel();
   let plT = 0;
   plQ.addEventListener("input", () => { clearTimeout(plT); const q = plQ.value; if (!q.trim()) { plRes.innerHTML = ""; return; }
@@ -3705,7 +3748,7 @@ function openEvent(ev, preset) {
       plRes.innerHTML = r.map(x => `<button type="button" data-pick="${x.id}">${EMO(x)} <b>${esc(x.name)}</b><small>${esc(x.cat)} · ${fmtDist(x.dist)}</small></button>`).join("") || `<div class="empty" style="padding:6px">검색 결과가 없어요</div>`;
       plRes.querySelectorAll("[data-pick]").forEach(b => b.addEventListener("click", () => { const x = r.find(y => y.id === b.dataset.pick); place = slimPlace(x); if (!placeById(x.id)) { FME.extra[x.id] = place; saveFme(); }
         plQ.value = ""; plRes.innerHTML = ""; if (f.allDay.checked) setMealTime("lunch"); autoTitle(); drawSel(); })); }, 250); });
-  f.querySelectorAll("[data-meal]").forEach(b => b.addEventListener("click", () => { setMealTime(b.dataset.meal); autoTitle(); }));
+  f.querySelectorAll("[data-meal]").forEach(b => b.addEventListener("click", () => { setMealTime(b.dataset.meal); autoTitle(b.dataset.meal); }));
   if (!FOOD) ensureFood();
   f.start.addEventListener("change", () => { if (f.start.value && (!f.end.value || f.end.value <= f.start.value)) f.end.value = fromMin(Math.min(1439, toMin(f.start.value) + 60)); });   // 시작을 바꾸면 끝도 따라감
   drawShare(); const epb = $("#evPplBtn"); if (epb) epb.addEventListener("click", () => pickPeople([SYNC.name, ...share], (ns) => { share = share.concat(ns); drawShare(); }));
@@ -4193,13 +4236,14 @@ document.addEventListener("click", (e) => {
     x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; onGrid = $("#calGrid").contains(e.target); pull = SC().scrollTop <= 0; dy = 0;
   }, { passive: true });
   document.addEventListener("touchmove", e => {
+    if (EVDRAG.on) { p.style.opacity = 0; return; }
     if (y0 === null || !pull) return; dy = e.touches[0].clientY - y0;
     if (dy <= 0 || SC().scrollTop > 0) { p.style.opacity = 0; return; }
     const k = Math.min(dy, 120); p.style.transform = `translateY(${k/3 - 10}px)`; p.style.opacity = Math.min(1, k/80);
     p.textContent = k >= 90 ? "놓으면 새로고침" : "아래로 당겨서 새로고침";
   }, { passive: true });
   document.addEventListener("touchend", e => {
-    if (y0 === null) return;
+    if (y0 === null) return; if (EVDRAG.used) { x0 = y0 = null; dy = 0; p.style.opacity = 0; p.style.transform = "translateY(-40px)"; return; }
     const dx = e.changedTouches[0].clientX - x0, ddy = e.changedTouches[0].clientY - y0;
     if (onGrid && Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(ddy) * 1.5) { if (calView() === "w") { const d = parse(S.wk0 || ymd(today())); d.setDate(d.getDate() + (dx < 0 ? 7 : -7)); S.wk0 = ymd(d); S.sel = S.wk0; S.cal = { y: d.getFullYear(), m: d.getMonth() }; } else shiftMonth(S.cal, dx < 0 ? 1 : -1); renderCal(); }   // 주간 보기면 7일씩
     else if (pull && dy >= 90 && SC().scrollTop <= 0) refresh(true);
