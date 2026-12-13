@@ -949,7 +949,7 @@ nav.tabs button{min-width:0}
 #chList .ch-m > .pav,#rmList .ch-m > .pav,#chList .ch-m > div > b:first-child,#rmList .ch-m > div > b:first-child{cursor:pointer}
 .wwk{font-size:12px;font-weight:800;color:var(--sub);margin:10px 0 -2px}.wwk small{font-weight:600;margin-left:4px}
 .mtlink{display:flex;flex-direction:column;gap:8px;font-size:13px;margin:0 0 12px}.mtlink .btn{margin:0}
-.rotset{margin:8px 0 4px;padding:10px;border-radius:14px;background:var(--card-2)}.rot-l{display:flex;align-items:center;gap:8px;margin:0 0 8px}.rot-l>span{flex-shrink:0;font-size:12.5px;font-weight:800;color:var(--sub);width:42px}.rot-w{display:flex;flex-wrap:wrap;gap:5px}
+.rotset{margin:8px 0 4px;padding:8px 10px;border-radius:14px;background:var(--card-2)}.rot-r{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)}.rot-r>span{min-width:0}.rot-r b{display:block;font-size:13px}.rot-r small{font-size:11px;color:var(--sub)}.rot-r .seg button{padding:6px 8px;font-size:12px}.rot-r.dawn b{color:var(--dawn)}.rot-r.night b{color:var(--night)}.rot-l{display:flex;align-items:center;gap:8px;margin:0 0 8px}.rot-l>span{flex-shrink:0;font-size:12.5px;font-weight:800;color:var(--sub);width:42px}.rot-w{display:flex;flex-wrap:wrap;gap:5px}
 .rw{display:flex;flex-direction:column;align-items:center;min-width:52px;padding:5px 6px;border-radius:10px;border:0;font:inherit;font-size:12.5px;font-weight:800;background:var(--card);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}.rw small{font-size:10px;color:var(--sub);font-weight:700}.rw.dawn{box-shadow:inset 0 0 0 1.5px var(--dawn)}.rw.night{box-shadow:inset 0 0 0 1.5px var(--night)}.rw.add{min-width:34px;justify-content:center;color:var(--sub)}
 .rot-nx{display:flex;gap:4px;flex-wrap:wrap}.rot-nx span{display:flex;flex-direction:column;align-items:center;padding:4px 7px;border-radius:9px;background:var(--card);font-size:12px;font-weight:700}.rot-nx small{font-size:10px;color:var(--sub)}
 .rotday{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:0 0 10px}.rotday>span{font-size:12.5px;font-weight:800;color:var(--sub)}.rotday small{width:100%;color:var(--sub);font-size:11.5px}
@@ -1028,7 +1028,7 @@ nav.tabs button{min-width:0}
 <script>
 {
 /* ================= 설정 ================= */
-const APP_VERSION = "1.9.19";
+const APP_VERSION = "1.9.20";
 const CFG = {
   SOURCE_URL: "https://dangjik.nextrade.co.kr/",
   AUTO_REFRESH_MIN: 5,   // 앱이 다시 보일 때 이 시간이 지났으면 재조회
@@ -1147,13 +1147,13 @@ function setData(data, published) {
   DUTY.days.forEach(d => ["dawn","night"].forEach(s => { if (d[s] && d[s].name) people[d[s].name] = d[s].dept; }));
   names = Object.keys(people).sort((a,b) => a.localeCompare(b, "ko"));
 }
-/* 🔁 고정 근무자 주 단위 교대: 주마다 정상 → 아침 당번 → 야간 당번 … 반복 (평일만) · 날짜별로 바꿀 수 있음
-   S.fixed.rot = { on, weeks: ["normal","dawn","night"], anchor: "그 순서 1주차의 월요일" } · S.fixed.ovr = { "YYYY-MM-DD": "normal"|"dawn"|"night" } */
+/* 🔁 고정 근무자 주 단위 당번: 주마다 정상 / 아침 당번 / 야간 당번을 직접 정함 (순서대로 돌지 않음) · 날짜별로도 바꿀 수 있음
+   S.fixed.duty = 켬 · S.fixed.wk = { "그 주 월요일": "dawn"|"night" } (없으면 정상) · S.fixed.ovr = { "YYYY-MM-DD": "normal"|"dawn"|"night" } */
 const monOf = (d) => { const x = new Date(d); x.setHours(0, 0, 0, 0); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x; };
-function rotWeek(date) { const R = FIXED() && S.fixed && S.fixed.rot; if (!R || !R.on || !(R.weeks || []).length || !R.anchor) return "normal";
-  const n = Math.round((monOf(date) - parse(R.anchor)) / 6048e5), L = R.weeks.length; return R.weeks[((n % L) + L) % L] || "normal"; }
-function rotSlot(date) {   // 그날 내 당번: "dawn" | "night" | null (고정 근무자 교대용)
-  if (!FIXED() || !S.fixed || !S.fixed.rot || !S.fixed.rot.on) return null; const ds = ymd(date), o = (S.fixed.ovr || {})[ds];
+const rotOn = () => FIXED() && S.fixed && !!S.fixed.duty;
+function rotWeek(date) { if (!rotOn()) return "normal"; return (S.fixed.wk || {})[ymd(monOf(date))] || "normal"; }
+function rotSlot(date) {   // 그날 내 당번: "dawn" | "night" | null
+  if (!rotOn()) return null; const ds = ymd(date), o = (S.fixed.ovr || {})[ds];
   if (o) return o === "normal" ? null : o;
   if ([0, 6].includes(date.getDay()) || holMap[ds]) return null; const w = rotWeek(date); return w === "normal" ? null : w; }
 const mySlot = (ds) => { if (FIXED()) return rotSlot(parse(ds)); const x = S.me ? myDuties().find(y => y.date === ds) : null; return x ? x.slot : null; };
@@ -2394,7 +2394,7 @@ document.addEventListener("click", (e) => { if (e.target.closest("[data-homeedit
 setTimeout(applyHome, 0);
 /* 🆕 업데이트 소식: 새 기능이 생긴 버전만, 버전마다 한 번 · 앱 안에 들어 있어 서버 요청 없음 · 홈 맨 아래 버전을 누르면 다시 보기 */
 const NOTES = [
-  { v: "1.9.19", title: "주 단위 교대 · 당번 같이 보기", items: ["🔁 고정 근무자는 설정에서 '주마다 근무가 바뀌어요'를 켜면 정상·아침·야간 당번 주를 순서대로 돌릴 수 있어요", "📅 특정 날만 바꾸려면 캘린더에서 날짜를 눌러 '이날 근무'를 고르세요", "👀 설정 '당번 같이 보기'에서 고른 사람의 당번이 내 캘린더에 보여요"] },
+  { v: "1.9.19", title: "주 단위 교대 · 당번 같이 보기", items: ["🔁 고정 근무자는 설정에서 '당번 서는 주가 있어요'를 켜고 주마다 정상·아침·야간을 고를 수 있어요", "📅 특정 날만 바꾸려면 캘린더에서 날짜를 눌러 '이날 근무'를 고르세요", "👀 설정 '당번 같이 보기'에서 고른 사람의 당번이 내 캘린더에 보여요"] },
   { v: "1.9.13", title: "게시판에서도 @부르기", items: ["📣 게시판 글·댓글, 모임방 글·댓글에서도 @를 치면 사람을 골라 부를 수 있어요", "불린 사람에게 알림이 가요 (모임방은 알림을 꺼 놨어도)"] },
   { v: "1.9.6", title: "사람 눌러서 1:1 · 취소 알림", items: ["🙂 채팅·게시판·모집에서 사람 사진이나 이름을 누르면 바로 💬 1:1 대화를 시작할 수 있어요", "🍽 캘린더의 같이 먹기 약속 수정 창에서 💬 모집 채팅으로 바로 갈 수 있어요", "❌ 같이 먹기 모집이나 공유한 일정이 취소되면 참여한 사람에게 알림이 가요"] },
   { v: "1.9.3", title: "일정 끌어서 옮기기", items: ["🍽 캘린더에서 점심·저녁 약속을 만들 때 '같이 먹을 사람에도 올리기'를 켜면 메뉴 탭에도 모집이 올라가요 (인원도 정할 수 있어요)", "📅 캘린더에서 내 일정을 꾹 누른 채 다른 날로 끌어 놓으면 날짜가 바뀌어요 (화면 끝에 대고 있으면 다음 달로)", "↩ 옮긴 뒤 바로 '되돌리기'도 돼요", "🍽 점심·저녁 약속은 음식점을 안 정해도 '음식점 미정'으로 저장되고, 나중에 고르면 함께하는 사람 캘린더에도 반영돼요"] },
@@ -3678,39 +3678,34 @@ function renderSel() {
   const mineHere = r && S.me && !FIXED() ? ["dawn", "night"].filter(s2 => r[s2] && r[s2].name === S.me) : [];
   card.innerHTML = `<div class="selh"><div class="d"><b>${fmtMD(ds)}</b><span>${hol ? esc(hol) + " · " : ""}${wd ? `${esc(wxT(wd))} ${T(wd.min)} / ${T(wd.max)}${wd.pop != null ? ` · 강수 ${wd.pop}%` : ""}` : "날씨 예보 범위 밖"}</span></div></div>
     ${!LAYERS().duty ? "" : allM ? (r ? `<div class="tiles">${tile(r,"dawn")}${tile(r,"night")}</div>` : "") : mineHere.map(s2 => `<div class="tiles" style="grid-template-columns:1fr">${tile(r, s2)}</div>`).join("")}
-    ${FIXED() && S.fixed.rot && S.fixed.rot.on ? (() => { const dd = parse(ds), o = (S.fixed.ovr || {})[ds], we = [0, 6].includes(dd.getDay()) || holMap[ds], base = we ? "off" : rotWeek(dd), cur = o || (base === "off" ? "off" : base);
-      return `<div class="rotday"><span>이날 근무</span><div class="seg">${[["normal", "정상"], ["dawn", "☀️ 아침"], ["night", "🌙 야간"]].concat(we ? [["off", "쉼"]] : []).map(([k, l]) => `<button type="button" data-rotday="${k}" class="${cur === k ? "on" : ""}">${l}</button>`).join("")}</div>${o ? `<small>바꾼 날이에요 · 원래 ${({ normal: "정상", dawn: "아침 당번", night: "야간 당번", off: "쉬는 날" })[base]}</small>` : ""}</div>`; })() : ""}
+    ${rotOn() ? (() => { const dd = parse(ds), o = (S.fixed.ovr || {})[ds], we = [0, 6].includes(dd.getDay()) || holMap[ds], base = we ? "off" : rotWeek(dd), cur = o || (base === "off" ? "off" : base);
+      const wk = rotWeek(dd); return `<div class="rotday"><span>이 주</span><div class="seg">${[["normal", "정상"], ["dawn", "☀️ 아침"], ["night", "🌙 야간"]].map(([k, l]) => `<button type="button" data-rotwk="${k}" class="${wk === k ? "on" : ""}">${l}</button>`).join("")}</div></div><div class="rotday"><span>이날 근무</span><div class="seg">${[["normal", "정상"], ["dawn", "☀️ 아침"], ["night", "🌙 야간"]].concat(we ? [["off", "쉼"]] : []).map(([k, l]) => `<button type="button" data-rotday="${k}" class="${cur === k ? "on" : ""}">${l}</button>`).join("")}</div>${o ? `<small>바꾼 날이에요 · 원래 ${({ normal: "정상", dawn: "아침 당번", night: "야간 당번", off: "쉬는 날" })[base]}</small>` : ""}</div>`; })() : ""}
     ${evs.map(e => `<button class="ev-row ${e.teamOf ? "tm" : e.groupId ? "gm" : ""}" data-editev="${e.id}" style="--c:${e.color}"><span class="bar"></span><span><span class="t">${e.teamOf ? `<em class="tmn">${esc(e.teamOf)}</em> - ` : ""}${e.place ? "🍽 " : ""}${esc(e.title)}${e.groupId ? ` <em class="tmn">👥 ${esc(e.groupName)}</em>` : e.orgShare && !e.teamOf ? ` <em class="tmn">🏢 공유</em>` : ""}</span>${evPlace(e)}<br><span class="s">${isLeave(e) ? leaveDesc(e) : isExtra(e) ? `추가 근무 · ${e.start}–${e.end}${e.end <= e.start ? "(+1)" : ""}` : e.allDay ? "종일" : `${e.start} – ${e.end || ""}`}${e.repeat ? " · " + REPEAT[e.repeat] : ""}${e.memo ? " · " + esc(e.memo) : ""}</span></span></button>`).join("")}
     ${!allM && r && LAYERS().duty ? ["dawn", "night"].filter(s2 => r[s2] && teamNames().has(r[s2].name)).map(s2 => `<div class="ev-row tm" style="--c:var(--${s2})"><span class="bar"></span><span><span class="t"><em class="tmn">${esc(r[s2].name)}</em> - ${s2 === "dawn" ? "☀️" : "🌙"} ${DUTYL[s2]}</span><br><span class="s">${SHIFT[s2].start}–${SHIFT[s2].end}</span></span></div>`).join("") : ""}
     ${!(allM ? r : mineHere.length) && !evs.length && !(!allM && r && LAYERS().duty && ["dawn", "night"].some(s2 => r[s2] && teamNames().has(r[s2].name))) ? `<div class="empty" style="padding:6px 0">일정이 없어요</div>` : ""}`;
 }
+document.addEventListener("click", (e) => { const b = e.target.closest("[data-rotwk]"); if (!b || !rotOn()) return; setWeek(ymd(monOf(parse(S.sel || ymd(today())))), b.dataset.rotwk); });
+function setWeek(mon, k) { S.fixed.wk = S.fixed.wk || {}; if (k === "normal") delete S.fixed.wk[mon]; else S.fixed.wk[mon] = k;
+  const old = ymd(new Date(Date.now() - 864e5 * 120)); for (const d0 in S.fixed.wk) if (d0 < old) delete S.fixed.wk[d0];   // 넉 달 지난 주 정리
+  store.set("dangjik.fixed", JSON.stringify(S.fixed)); syncSoon(); const bx = $("#rotBox"); if (bx) bx.innerHTML = rotBoxHTML(); renderAll(); }
 document.addEventListener("click", (e) => { const b = e.target.closest("[data-rotday]"); if (!b || !FIXED()) return; const ds = S.sel || ymd(today()), dd = parse(ds), k = b.dataset.rotday;
   const we = [0, 6].includes(dd.getDay()) || holMap[ds], base = we ? "off" : rotWeek(dd); S.fixed.ovr = S.fixed.ovr || {};
-  if (k === base) delete S.fixed.ovr[ds]; else if (k === "off") delete S.fixed.ovr[ds]; else S.fixed.ovr[ds] = k;   // 원래대로 고르면 바꾼 기록 지움
+  if (k === base || k === "off") delete S.fixed.ovr[ds]; else S.fixed.ovr[ds] = k;   // 원래대로 고르면 바꾼 기록 지움
   for (const d0 in S.fixed.ovr) if (d0 < ymd(new Date(Date.now() - 864e5 * 120))) delete S.fixed.ovr[d0];        // 넉 달 지난 기록 정리
   store.set("dangjik.fixed", JSON.stringify(S.fixed)); syncSoon(); renderAll(); });
 /* 설정: 🔁 주 단위 교대 (고정 근무자) */
 const ROTL = { normal: "정상", dawn: "☀️ 아침", night: "🌙 야간" };
-function rotBoxHTML() { const R = S.fixed.rot || {}, on = !!R.on, ws = R.weeks && R.weeks.length ? R.weeks : ["normal", "dawn", "night"], m0 = monOf(today());
-  const cur = on && R.anchor ? ((Math.round((m0 - parse(R.anchor)) / 6048e5) % ws.length) + ws.length) % ws.length : 0;
-  const nx = on ? [0, 1, 2, 3, 4].map(k => { const d = new Date(m0); d.setDate(d.getDate() + k * 7); return `<span><small>${d.getMonth() + 1}/${d.getDate()}주</small>${ROTL[rotWeek(d)]}</span>`; }).join("") : "";
-  return `<label class="chk" style="margin-top:10px"><input type="checkbox" data-roton="1" ${on ? "checked" : ""}>🔁 주마다 근무가 바뀌어요 (정상 · 아침 당번 · 야간 당번)</label>
-    ${on ? `<div class="rotset"><div class="rot-l"><span>순서</span><div class="rot-w">${ws.map((w, i) => `<button type="button" class="rw ${w}" data-rotw="${i}"><small>${i + 1}주</small>${ROTL[w]}</button>`).join("")}
-      ${ws.length < 8 ? `<button type="button" class="rw add" data-rotadd="1">＋</button>` : ""}${ws.length > 1 ? `<button type="button" class="rw add" data-rotdel="1">－</button>` : ""}</div></div>
-      <div class="rot-l"><span>이번 주</span><div class="seg">${ws.map((w, i) => `<button type="button" data-rotcur="${i}" class="${i === cur ? "on" : ""}">${i + 1}주차</button>`).join("")}</div></div>
-      <div class="rot-nx">${nx}</div>
-      <p class="k-note" style="margin:6px 0 0">칸을 누르면 정상 → 아침 → 야간으로 바뀌어요 · 당번 주는 평일만 · 특정 날만 바꾸려면 캘린더에서 그 날짜를 눌러 '이날 근무'를 고르세요</p></div>` : ""}`; }
-function rotSave(cur) { const R = S.fixed.rot = S.fixed.rot || {}; if (!R.weeks || !R.weeks.length) R.weeks = ["normal", "dawn", "night"];
-  if (cur != null) { const a = monOf(today()); a.setDate(a.getDate() - cur * 7); R.anchor = ymd(a); } else if (!R.anchor) R.anchor = ymd(monOf(today()));
-  store.set("dangjik.fixed", JSON.stringify(S.fixed)); syncSoon(); const b = $("#rotBox"); if (b) b.innerHTML = rotBoxHTML(); renderAll(); }
-document.addEventListener("click", (e) => { const t = e.target.closest("[data-roton],[data-rotw],[data-rotadd],[data-rotdel],[data-rotcur]"); if (!t || !FIXED()) return;
-  const R = S.fixed.rot = S.fixed.rot || {}, m0 = monOf(today()), curOf = () => R.on && R.anchor ? ((Math.round((m0 - parse(R.anchor)) / 6048e5) % R.weeks.length) + R.weeks.length) % R.weeks.length : 0;
-  if (t.dataset.roton) { R.on = t.checked; return rotSave(R.anchor ? null : 0); }
-  if (!R.weeks) R.weeks = ["normal", "dawn", "night"]; const c = curOf();
-  if (t.dataset.rotw != null) { const i = +t.dataset.rotw, o = ["normal", "dawn", "night"]; R.weeks[i] = o[(o.indexOf(R.weeks[i]) + 1) % 3]; return rotSave(c); }
-  if (t.dataset.rotadd) { R.weeks.push("normal"); return rotSave(c); }
-  if (t.dataset.rotdel) { R.weeks.pop(); return rotSave(Math.min(c, R.weeks.length - 1)); }
-  if (t.dataset.rotcur != null) return rotSave(+t.dataset.rotcur); });
+let rotMore = 0;
+function rotBoxHTML() { const on = rotOn(), m0 = monOf(today()), n = 8 + rotMore * 8;
+  const rows = on ? Array.from({ length: n }, (_, k) => { const d = new Date(m0); d.setDate(d.getDate() + k * 7); const f = new Date(d); f.setDate(f.getDate() + 4); const mon = ymd(d), w = rotWeek(d);
+    return `<div class="rot-r ${w}"><span><b>${k === 0 ? "이번 주" : k === 1 ? "다음 주" : `${d.getMonth() + 1}/${d.getDate()}주`}</b><small>${d.getMonth() + 1}/${d.getDate()} – ${f.getMonth() + 1}/${f.getDate()}</small></span><div class="seg">${Object.entries(ROTL).map(([k2, l]) => `<button type="button" data-rotset="${mon}" data-v="${k2}" class="${w === k2 ? "on" : ""}">${l}</button>`).join("")}</div></div>`; }).join("") : "";
+  return `<label class="chk" style="margin-top:10px"><input type="checkbox" data-roton="1" ${on ? "checked" : ""}>🔁 당번 서는 주가 있어요 (주마다 정상 · 아침 · 야간)</label>
+    ${on ? `<div class="rotset">${rows}<button type="button" class="link" data-rotmore="1" style="width:100%;padding:8px">▾ 8주 더 보기</button>
+      <p class="k-note" style="margin:6px 0 0">당번 주는 평일만 당번 시간이에요 · 특정 날만 바꾸려면 캘린더에서 날짜를 눌러 '이날 근무'를 고르세요</p></div>` : ""}`; }
+document.addEventListener("click", (e) => { const t = e.target.closest("[data-roton],[data-rotset],[data-rotmore]"); if (!t || !FIXED()) return;
+  if (t.dataset.roton) { S.fixed.duty = t.checked; rotMore = 0; store.set("dangjik.fixed", JSON.stringify(S.fixed)); syncSoon(); $("#rotBox").innerHTML = rotBoxHTML(); return renderAll(); }
+  if (t.dataset.rotmore) { rotMore++; return $("#rotBox").innerHTML = rotBoxHTML(); }
+  setWeek(t.dataset.rotset, t.dataset.v); });
 /* 설정: 👀 당번 같이 보기 — 당직표의 특정 사람 당번을 내 캘린더에 (조직이 달라도) */
 function watchBoxHTML() { const ws = WATCH.filter(n => people && people[n] != null);
   return `<div class="wlist">${ws.map(n => `<span class="wch">${esc(n)}<small>${esc(people[n] || "")}</small><button type="button" data-unwatch="${esc(n)}" aria-label="빼기">✕</button></span>`).join("")}<button type="button" class="btn ghost" data-watchadd="1" style="margin:0">＋ 사람 추가</button></div>
