@@ -946,6 +946,8 @@ nav.tabs button{min-width:0}
 .ch-day{text-align:center;font-size:11.5px;color:var(--sub);margin:8px 0 4px;font-weight:700}
 #tab-cal [data-editev]{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}.evghost{position:fixed;left:0;top:0;z-index:300;pointer-events:none;max-width:150px;padding:6px 10px;border-radius:10px;background:var(--c);color:#fff;font-size:13px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-shadow:0 8px 24px rgba(0,0,0,.25);opacity:.95}
 .dragsrc{opacity:.35}#calGrid [data-date].dropto{box-shadow:inset 0 0 0 2.5px var(--brand);background:color-mix(in srgb,var(--brand) 14%,transparent)!important}body.evdragging{overscroll-behavior:none}.tundo{margin-left:8px;border:0;background:rgba(255,255,255,.22);color:inherit;font:inherit;font-weight:800;padding:3px 9px;border-radius:8px;pointer-events:auto}
+.prof{text-align:center}.pf-av{display:flex;justify-content:center;margin:4px 0 8px}.pf-n{display:block;font-size:18px}.pf-d{display:block;color:var(--sub);margin-top:2px}.prof .mm-b{margin-top:14px}
+#chList .ch-m > .pav,#rmList .ch-m > .pav,#chList .ch-m > div > b:first-child,#rmList .ch-m > div > b:first-child{cursor:pointer}
 .rnote{margin:0 0 6px;border-radius:14px;background:var(--card-2);box-shadow:inset 0 0 0 1px var(--line);overflow:hidden}.rn-m{display:flex;align-items:flex-start;gap:7px;width:100%;border:0;background:none;padding:9px 12px;font:inherit;color:var(--ink);text-align:left}.rn-p{flex-shrink:0}.rn-b{flex:1;min-width:0;font-size:13.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rnote.open .rn-b{white-space:pre-wrap;word-break:break-word;max-height:38vh;overflow-y:auto}.rn-m i{font-style:normal;color:var(--sub);flex-shrink:0}
 .rn-x{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 12px 9px}.rn-x small{color:var(--sub);font-size:11.5px}.rn-x span{display:flex;gap:6px;flex-shrink:0}.rn-x button{border:0;border-radius:10px;padding:6px 10px;font:inherit;font-size:12.5px;font-weight:800;background:var(--card);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}
 .rx{display:flex;flex-wrap:wrap;gap:3px;margin-top:3px}.ch-m.me .rx{justify-content:flex-end}.rx button{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:1px 7px;font:inherit;font-size:12.5px;line-height:1.5;color:var(--ink);position:relative}.rx button.on{border-color:var(--brand);background:color-mix(in srgb,var(--brand) 12%,var(--card))}.rx i{font-style:normal;font-size:11px;font-weight:800;margin-left:2px;color:var(--sub)}.rx button::after{content:"";position:absolute;inset:-6px -2px}
@@ -999,7 +1001,7 @@ nav.tabs button{min-width:0}
 <script>
 {
 /* ================= 설정 ================= */
-const APP_VERSION = "1.9.5";
+const APP_VERSION = "1.9.6";
 const CFG = {
   SOURCE_URL: "https://dangjik.nextrade.co.kr/",
   AUTO_REFRESH_MIN: 5,   // 앱이 다시 보일 때 이 시간이 지났으면 재조회
@@ -1838,8 +1840,8 @@ setTimeout(async () => { const old = store.json("dangjik.avatars", null);   // �
   catch (e) { AV = Object.assign({}, old || {}, AV); store.set("dangjik.avatars", null); }
   avReady = true; if (Object.keys(AV).length) { renderMeets(); renderBoard(); try { renderTeam(); } catch (e) {} } if (avAsk.size) loadAv(); }, 0);
 const avCol = (n) => { let h = 0; for (const c of n || "") h = (h * 31 + c.charCodeAt(0)) % 360; return `hsl(${h} 65% 55%)`; };
-const avatarHTML = (n, sz = 28) => AV[n] ? `<img class="pav" src="${AV[n]}" alt="" style="width:${sz}px;height:${sz}px">`
-  : `<span class="pav" style="width:${sz}px;height:${sz}px;background:${avCol(n)};font-size:${Math.round(sz * .45)}px">${esc((n || "?").slice(0, 1))}</span>`;
+const avatarHTML = (n, sz = 28) => AV[n] ? `<img class="pav" data-who="${esc(n || "")}" src="${AV[n]}" alt="" style="width:${sz}px;height:${sz}px">`
+  : `<span class="pav" data-who="${esc(n || "")}" style="width:${sz}px;height:${sz}px;background:${avCol(n)};font-size:${Math.round(sz * .45)}px">${esc((n || "?").slice(0, 1))}</span>`;
 let avAsk = new Set(), avT = 0;
 function needAv(names) { names.forEach(n => { if (n && !(n in AV) && !avAsk.has(n)) avAsk.add(n); }); clearTimeout(avT); if (avAsk.size && avReady) avT = setTimeout(loadAv, 200); }
 async function loadAv(force) { if (!syncOn()) return; const names = [...avAsk].filter(n => force || !(n in AV)); avAsk = new Set(); if (!names.length) return;
@@ -2352,6 +2354,7 @@ document.addEventListener("click", (e) => { if (e.target.closest("[data-homeedit
 setTimeout(applyHome, 0);
 /* 🆕 업데이트 소식: 새 기능이 생긴 버전만, 버전마다 한 번 · 앱 안에 들어 있어 서버 요청 없음 · 홈 맨 아래 버전을 누르면 다시 보기 */
 const NOTES = [
+  { v: "1.9.6", title: "사람 눌러서 1:1 · 취소 알림", items: ["🙂 채팅·게시판·모집에서 사람 사진이나 이름을 누르면 바로 💬 1:1 대화를 시작할 수 있어요", "🍽 캘린더의 같이 먹기 약속을 누르면 모집 채팅방(가게 투표·확정)이 열려요", "❌ 같이 먹기 모집이나 공유한 일정이 취소되면 참여한 사람에게 알림이 가요"] },
   { v: "1.9.3", title: "일정 끌어서 옮기기", items: ["🍽 캘린더에서 점심·저녁 약속을 만들 때 '같이 먹을 사람에도 올리기'를 켜면 메뉴 탭에도 모집이 올라가요 (인원도 정할 수 있어요)", "📅 캘린더에서 내 일정을 꾹 누른 채 다른 날로 끌어 놓으면 날짜가 바뀌어요 (화면 끝에 대고 있으면 다음 달로)", "↩ 옮긴 뒤 바로 '되돌리기'도 돼요", "🍽 점심·저녁 약속은 음식점을 안 정해도 '음식점 미정'으로 저장되고, 나중에 고르면 함께하는 사람 캘린더에도 반영돼요"] },
   { v: "1.9.2", title: "방 공지", items: ["📌 모임방·조직방·1:1에서 메시지를 길게 눌러 '공지'를 누르면 방 위에 고정돼요", "띠를 누르면 펼쳐지고, '메시지로'·'내리기'를 할 수 있어요"] },
   { v: "1.9.1", title: "반응 · 부르기 · 대화 검색", items: ["😂 메시지를 길게 누르면 👍❤️😂😮😢🙏 반응을 달 수 있어요 (한 번 더 누르면 취소)", "📣 채팅에서 @를 치면 사람을 골라 부를 수 있어요 · 불린 사람은 방 알림을 꺼 놨어도 알림이 가요", "🔍 채팅방 위 🔍로 지난 대화를 찾고, 누르면 그 메시지로 이동해요", "💬 보낸 메시지는 바로 보이고, 못 보내면 '다시 보내기'가 떠요", "🏁 레이스·룰렛에 바나나·자석·연막·얼음·회오리 등 새 아이템이 생겼어요"] },
@@ -2509,6 +2512,19 @@ function openFind() {
     box.remove(); p.scrollIntoView({ block: "center", behavior: "smooth" }); p.classList.remove("mflash"); void p.offsetWidth; p.classList.add("mflash"); });
   inp.focus(); }
 document.addEventListener("click", (e) => { if (e.target.closest("[data-chfind]")) openFind(); });
+/* 🙂 사람 사진·이름을 누르면 작은 프로필 → 💬 1:1 대화 (채팅·게시판·모집·댓글 어디서나) */
+function openProfile(n) {
+  if (!n || n === "__sys" || document.querySelector(".ntask")) return; const me = syncOn() && n === SYNC.name, dept = (people && people[n]) || "";
+  const box = document.createElement("div"); box.className = "ntask"; const fin = () => box.remove();
+  box.innerHTML = `<div class="na-in prof"><div class="pf-av">${avatarHTML(n, 72)}</div><b class="pf-n">${esc(n)}${me ? " (나)" : ""}</b>${dept ? `<small class="pf-d">🏢 ${esc(dept)}</small>` : ""}
+    <div class="mm-b">${me || !syncOn() ? "" : `<button class="btn" data-pfdm="1">💬 1:1 대화</button>`}<button class="btn ghost" data-askno="1">닫기</button></div></div>`;
+  box.addEventListener("click", (e) => { e.stopPropagation(); if (e.target === box || e.target.closest("[data-askno]")) return fin(); if (e.target.closest("[data-pfdm]")) { fin(); startDM(n); } });
+  document.body.appendChild(box); }
+document.addEventListener("click", (e) => {
+  if (EVDRAG.used || e.target.closest(".ntask,.ppick,.mpop,.chfind")) return;
+  const a = e.target.closest("#chList .ch-m > .pav[data-who], #rmList .ch-m > .pav[data-who], #chList .ch-m > div > b:first-child, #rmList .ch-m > div > b:first-child, #tab-board .pav[data-who], #meetCard .pav[data-who], #sheetBody .avs .pav[data-who], #sheetBody .cm .pav[data-who]");
+  if (!a) return; const btn = a.closest("button"); if (btn && !btn.matches(".mt-ppl,.avsbtn")) return;   // 다른 일을 하는 버튼 안의 사진은 그대로
+  const n = a.dataset.who || a.textContent.trim(); if (!n) return; e.stopPropagation(); openProfile(n); }, true);
 function msgMenu(p) {
   const id = +p.dataset.mid, inRoom = !!p.closest("#rmList"), list = inRoom ? (ROOM && ROOM.msgs) : (CHAT && CHAT.msgs), c = list && list.find(x => x.id === id); if (!c || c.author === "__sys") return;
   try { navigator.vibrate && navigator.vibrate(12); } catch (e) {}
@@ -2921,7 +2937,9 @@ document.addEventListener("click", async (e) => {
   if (t.dataset.mtcal) { const m = MEETS.find(m => m.id == t.dataset.mtcal); return m && meetToCal(m); }
   if (t.dataset.mtjoin) { t.disabled = true; const j = t.dataset.v === "1", r = await sx("nt_meet_join", { p_id: +t.dataset.mtjoin, p_join: j }); t.disabled = false;
     if (r) { if (j) { pushSend("join", +t.dataset.mtjoin); const off = store.json("dangjik.meetCalOff", {}); if (off[t.dataset.mtjoin]) { delete off[t.dataset.mtjoin]; store.set("dangjik.meetCalOff", JSON.stringify(off)); } } toast(j ? "참여했어요 · 📅 내 캘린더에도 넣었어요" : "참여를 취소했어요 · 캘린더에서도 뺐어요"); try { navigator.vibrate && navigator.vibrate(20); } catch (x) {} } return loadMeets(true); }
-  if (t.dataset.mtdel) { if (!await uiConfirm("이 모집을 삭제할까요? 참여한 사람 목록도 같이 지워져요.", "삭제", 1)) return; const r = await sx("nt_meet_del", { p_id: +t.dataset.mtdel }); if (r) toast("모집을 삭제했어요"); return loadMeets(true); }
+  if (t.dataset.mtdel) { const m0 = MEETS.find(m => m.id == t.dataset.mtdel), others = m0 ? m0.joins.filter(n => n !== SYNC.name).length : 0;
+    if (!await uiConfirm(`이 모집을 삭제할까요?${others ? ` 참여한 ${others}명에게 취소 알림이 가요.` : ""}`, "삭제", 1)) return;
+    const r = await sx("nt_meet_del", { p_id: +t.dataset.mtdel }); if (r) { if (r.cancel) pushSend("cancel", r.cancel); toast(r.cancel ? "모집을 삭제하고 참여자에게 알렸어요" : "모집을 삭제했어요"); } return loadMeets(true); }
   if (t.dataset.bdref) return loadBoard(true);
   if (t.dataset.bdmore) return loadBoard(false, true);
   if (t.dataset.bpg) return boardGo(+t.dataset.bpg);
@@ -3819,7 +3837,7 @@ function openEvent(ev, preset) {
     S.sel = rec.date; const d = parse(rec.date); S.cal = { y: d.getFullYear(), m: d.getMonth() };
     closeSheet(); renderAll(); toast(ev ? "수정했어요" : leave ? `${full ? "휴가" : leaveInfo(rec).label}를 추가했어요` : "일정을 추가했어요");
   });
-  const del = $("#delEv"); if (del) del.addEventListener("click", async () => { if (e.groupId) { if (!await uiConfirm("모임 캘린더에서 지울까요? 모임 모두에게서 지워져요.", "삭제", 1)) return; const r = await sx("nt_group_ev_del", { p_group: e.groupId, p_ev_id: e.evId }); if (r) { closeSheet(); toast("지웠어요"); loadGroups(); } return; } if ((e.share || []).length) sx("nt_share_del", { p_ev_id: e.id }, true); if (e.meetId) { const off = store.json("dangjik.meetCalOff", {}); off[e.meetId] = 1; store.set("dangjik.meetCalOff", JSON.stringify(off)); } EV = EV.filter(z => z.id !== e.id); saveEvents(); closeSheet(); renderAll(); toast(e.meetId ? "삭제했어요 · 이 모임은 다시 자동으로 넣지 않아요" : "삭제했어요"); });
+  const del = $("#delEv"); if (del) del.addEventListener("click", async () => { if (e.groupId) { if (!await uiConfirm("모임 캘린더에서 지울까요? 모임 모두에게서 지워져요.", "삭제", 1)) return; const r = await sx("nt_group_ev_del", { p_group: e.groupId, p_ev_id: e.evId }); if (r) { closeSheet(); toast("지웠어요"); loadGroups(); } return; } if ((e.share || []).length) sx("nt_share_del", { p_ev_id: e.id }, true).then(r => { if (r && r.cancel) pushSend("cancel", r.cancel); }); /* 함께하는 사람에게 취소 알림 */ if (e.meetId) { const off = store.json("dangjik.meetCalOff", {}); off[e.meetId] = 1; store.set("dangjik.meetCalOff", JSON.stringify(off)); } EV = EV.filter(z => z.id !== e.id); saveEvents(); closeSheet(); renderAll(); toast(e.meetId ? "삭제했어요 · 이 모임은 다시 자동으로 넣지 않아요" : "삭제했어요"); });
 }
 
 /* ================= 내 당직 / 내보내기 ================= */
@@ -4225,7 +4243,9 @@ document.addEventListener("click", (e) => {
   if (t.dataset.newev) return openEvent(null);
   if (t.dataset.editev && t.dataset.editev.startsWith("g:")) { if (t.dataset.evdate) { S.sel = t.dataset.evdate; renderCal(); } const ge = TEV.find(x => x.id === t.dataset.editev); return ge && openEvent(ge); }
   if (t.dataset.editev && t.dataset.editev.startsWith("t:")) { if (t.dataset.evdate) { S.sel = t.dataset.evdate; renderCal(); } return openTeamEv(t.dataset.editev); }
-  if (t.dataset.editev) { if (t.dataset.evdate) { S.sel = t.dataset.evdate; renderCal(); } return openEvent(EV.find(x => x.id === t.dataset.editev)); }
+  if (t.dataset.editev) { if (t.dataset.evdate) { S.sel = t.dataset.evdate; renderCal(); } const ce = EV.find(x => x.id === t.dataset.editev);
+    if (ce && ce.meetId && !ce.custom) { const m = MEETS.find(y => y.id == ce.meetId); if (m && syncOn() && m.joins.includes(SYNC.name)) return openChat(m.id); }   // 같이 먹기 약속은 모집 채팅방으로 (가게 투표·확정·참여자)
+    return openEvent(ce); }
   switch (t.id) {
     case "bkCopy": { const txt = backupText();
       (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(() => toast("백업을 복사했어요. 메모 앱에 붙여 두세요"))
