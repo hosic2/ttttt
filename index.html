@@ -999,7 +999,7 @@ nav.tabs button{min-width:0}
 <script>
 {
 /* ================= 설정 ================= */
-const APP_VERSION = "1.9.4";
+const APP_VERSION = "1.9.5";
 const CFG = {
   SOURCE_URL: "https://dangjik.nextrade.co.kr/",
   AUTO_REFRESH_MIN: 5,   // 앱이 다시 보일 때 이 시간이 지났으면 재조회
@@ -1950,7 +1950,7 @@ async function toMeet(rec, place, share, cap, old) {
   const x = place || TBD, btn = $('#evForm button[type="submit"]'); if (btn) btn.disabled = true;
   const r = await sx("nt_meet_put", { p_place_id: x.id, p_place_name: x.name, p_place_cat: x.cat || "", p_emo: x === TBD ? "🤷" : EMO(x), p_day: rec.date, p_hm: k, p_memo: (rec.memo || "").slice(0, 60), p_cap: cap || 0 });
   if (btn) btn.disabled = false; if (!r) return;
-  await sx("nt_meet_title", { p_id: r.id, p_title: rec.title.slice(0, 30) }, true);
+  if (!/^(점심|저녁) · /.test(rec.title)) await sx("nt_meet_title", { p_id: r.id, p_title: rec.title.slice(0, 30) }, true);   // 직접 쓴 제목만 방 이름으로
   const ppl = (share || []).filter(n => n !== SYNC.name);
   if (ppl.length) { const ad = await sx("nt_meet_add", { p_id: r.id, p_names: ppl }); if (ad && ad.added && ad.added.length) pushSend("invite", r.id); }
   if (old && old.id) { EV = EV.filter(z => z.id !== old.id); saveEvents(); if ((old.share || []).length) sx("nt_share_del", { p_ev_id: old.id }, true); }   // 원래 일정은 모집 일정으로 바뀜 (두 번 안 보이게)
@@ -1969,11 +1969,13 @@ function syncMeetCal() {
   const off = store.json("dangjik.meetCalOff", {});
   for (const [id, m] of mine) { if (m.day < ts || off[m.id]) continue;
     const k = meetKind(m.hm), t = MK[m.hm] ? MK[k].cal(m.day) : { start: m.hm, end: fromMin(Math.min(1439, toMin(m.hm) + 60)) }, tbd = m.place_id === "tbd", x = !tbd && placeById(m.place_id);
-    const want = { title: `👥 ${roomName(m)}`, date: m.day, allDay: false, start: t.start, end: t.end };
+    const pl = tbd ? null : x ? slimPlace(x) : { id: m.place_id, k: "food", name: m.place_name, cat: m.place_cat };
+    const want = { title: `👥 ${roomName(m)}`, date: m.day, allDay: false, start: t.start, end: t.end, memo: tbd ? "가게 미정" : m.place_name };
     const cur = EV.find(e => e.id === id);
     if (!cur) { EV.push({ id, kind: "personal", meetId: m.id, ...want, color: k === "술" ? "#a855f7" : "#f59e0b", memo: tbd ? "가게 미정" : m.place_name, repeat: "",
       ...(tbd ? {} : { place: x ? slimPlace(x) : { id: m.place_id, k: "food", name: m.place_name, cat: m.place_cat } }), updatedAt: Date.now() }); ch = true; }
-    else if (!cur.custom && Object.keys(want).some(k2 => cur[k2] !== want[k2])) { Object.assign(cur, want, { updatedAt: Date.now() }); ch = true; } }
+    else if (!cur.custom && (Object.keys(want).some(k2 => cur[k2] !== want[k2]) || ((cur.place && cur.place.id) || null) !== (pl && pl.id || null))) {   // 가게가 정해지거나 바뀌면 캘린더도
+      Object.assign(cur, want, { updatedAt: Date.now() }); if (pl) cur.place = pl; else delete cur.place; ch = true; } }
   const keep = EV.filter(e => !e.meetId || e.date < ts || mine.has(e.id)); if (keep.length !== EV.length) { EV = keep; ch = true; }
   if (ch) { saveEvents(); try { renderAll(); } catch (e) {} } }
 
@@ -3611,6 +3613,7 @@ const EVDRAG = { on: false, used: false };
     t = setTimeout(() => { t = 0; const v = EV.find(z => z.id === id);
       if (!v || v.shareId || v.groupId || v.teamOf) return toast("내가 만든 일정만 옮길 수 있어요");
       if (v.repeat) return toast("반복 일정은 눌러서 날짜를 고쳐 주세요");
+      if (v.meetId && !v.custom) return toast("같이 먹기 약속은 메뉴 탭 모집에서 바꿔 주세요");   // 모집 날짜는 그대로인데 내 캘린더만 옮겨지면 헷갈림
       ev = v; src = s0; EVDRAG.on = EVDRAG.used = true; document.body.classList.add("evdragging"); s0.classList.add("dragsrc");
       try { navigator.vibrate && navigator.vibrate(15); } catch (err) {}
       ghost = document.createElement("div"); ghost.className = "evghost"; ghost.style.setProperty("--c", v.color || "#14b8a6"); ghost.textContent = v.title; document.body.appendChild(ghost); move(x0, y0); }, 420); }, { passive: true });
