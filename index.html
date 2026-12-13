@@ -1014,7 +1014,7 @@ nav.tabs button{min-width:0}
 <script>
 {
 /* ================= 설정 ================= */
-const APP_VERSION = "1.9.13";
+const APP_VERSION = "1.9.14";
 const CFG = {
   SOURCE_URL: "https://dangjik.nextrade.co.kr/",
   AUTO_REFRESH_MIN: 5,   // 앱이 다시 보일 때 이 시간이 지났으면 재조회
@@ -2504,7 +2504,7 @@ function wireMention(tx, names) {   // 입력칸에 @ 치면 이름 고르기 (�
 const bdNames = () => { const o = new Set(NAMES); if (syncOn()) o.add(SYNC.name); (BOARD || []).forEach(p => { o.add(p.author); (p.comments || []).forEach(c => o.add(c.author)); }); return [...o]; };   // 강조할 이름: 가입자 + 글·댓글 쓴 사람
 // 📣 게시판·모임방 글과 댓글에서도 @ 고르기 (처음 누를 때 연결) — 게시판은 가입자 전체, 모임방은 방 사람
 document.addEventListener("focusin", (e) => { const t = e.target; if (!t.matches || t.dataset.mw || !t.matches("#bdIn, #peIn, [data-cmin], #rpIn, [data-rcin]")) return; t.dataset.mw = "1";
-  const inRoom = t.matches("#rpIn, [data-rcin]"); if (!inRoom) loadNames();
+  const inRoom = t.matches("#rpIn, [data-rcin]"); if (!inRoom) loadNames(true);
   wireMention(t, () => inRoom ? (ROOM && ROOM.rm.members) || [] : bdNames()); });
 // 🔍 대화 검색: 서버에서 찾고(옛 메시지 포함), 서버 업데이트 전이면 불러온 메시지 안에서 찾음
 function openFind() {
@@ -2828,7 +2828,7 @@ const CHO = "ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ";
 const chosung = (t) => [...t].map(c => { const k = c.charCodeAt(0) - 0xac00; return k >= 0 && k < 11172 ? CHO[Math.floor(k / 588)] : c; }).join("");
 const nameHit = (n, q) => !q || n.includes(q) || (/^[ㄱ-ㅎ]+$/.test(q) && chosung(n).includes(q)) || n.toLowerCase().includes(q.toLowerCase());
 let NAMES = store.json("dangjik.names", []), namesAt = 0;
-async function loadNames() { if (Date.now() - namesAt < 60000 && NAMES.length) return NAMES; const r = await sx("nt_user_names", null, true); if (r) { NAMES = r; namesAt = Date.now(); store.set("dangjik.names", JSON.stringify(NAMES)); needAv(NAMES); } return NAMES; }
+async function loadNames(soft) { if (!soft && Date.now() - namesAt < 60000 && NAMES.length) return NAMES; const r = await sx("nt_user_names", null, true); if (r) { NAMES = r; if (!soft) namesAt = Date.now();   /* soft: 강조용으로만 받아 둠 (사람 고르기는 늘 새로) */ store.set("dangjik.names", JSON.stringify(NAMES)); needAv(NAMES); } return NAMES; }
 async function pickPeople(exclude, done, o) {
   o = o || {};
   const box = document.createElement("div"); box.className = "ppick"; box.innerHTML = `<div class="pp-in"><div class="h"><b>${esc(o.title || "사람 추가")}</b><button class="link" data-ppclose="1">닫기</button></div><input class="fsearch" placeholder="이름 검색 (초성도 돼요 · 예: ㄱㅈㅎ)" id="ppQ" enterkeyhint="search" autocomplete="off"><div class="pp-list" id="ppList"><div class="empty">불러오는 중…</div></div><button class="btn" id="ppGo" disabled>추가</button></div>`;
@@ -2863,7 +2863,7 @@ const agoT = (iso) => { const s = (Date.now() - new Date(iso)) / 1000; return s 
 let BPAGE = 1, BQ = "", BTOTAL = 0, boardLegacy = false, BTOP = store.json("dangjik.boardTop", null), bqT = 0, BEXTRA = null;
 async function loadBoard(force, more) {
   if (!syncOn() || boardBusy || (!force && !more && Date.now() - boardAt < 15000)) return; boardBusy = true;
-  if (!NAMES.length) loadNames().then(() => { try { renderBoard(); } catch (e) {} });   // @이름 강조용
+  if (!NAMES.length) loadNames(true).then(() => { try { renderBoard(); } catch (e) {} });   // @이름 강조용
   let r = null;
   if (!boardLegacy) { try { r = await rpc("nt_board_page", { p_name: SYNC.name, p_pin: SYNC.pin, p_page: BPAGE, p_q: BQ || null }); } catch (e) { if (/404/.test(e.message)) boardLegacy = true; else { boardBusy = false; if (force) toast("연결이 안 돼요 · 잠시 뒤 다시"); return; } } }
   if (boardLegacy) { const o = await sx("nt_board", { p_before: more && BOARD.length ? Math.min(...BOARD.filter(x => !x.pinned).map(x => x.id).concat([Infinity])) : null }, !force && !more); boardBusy = false; if (!o) return; boardAt = Date.now();
