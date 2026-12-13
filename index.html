@@ -379,7 +379,7 @@ button.drow.on{background:var(--card-2)}
       </div>
       <div class="layers" id="calLayers"></div>
       <div class="grid" id="calGrid"></div>
-      <div class="legend"><span><i style="background:var(--dawn)"></i>아침 06:30–15:30</span><span><i style="background:var(--night)"></i>야간 13:00–21:30</span><span><i style="background:#14b8a6"></i>내 일정</span><span>☀️🌙 글씨: 조직 동료 당직</span></div>
+      <div class="legend"><span><i style="background:var(--dawn)"></i>아침 06:30–15:30</span><span><i style="background:var(--night)"></i>야간 13:00–21:30</span><span><i style="background:#14b8a6"></i>내 일정</span><span>☀️🌙 테두리 칩: 조직 동료 당직</span></div>
     </div>
     <div class="card" id="selCard"></div>
   </section>
@@ -998,19 +998,19 @@ nav.tabs button{min-width:0}
 .po-like,.po-c,.pname{position:relative}.po-like::after,.po-c::after{content:"";position:absolute;inset:-8px -10px}.bar-row .pname::after{content:"";position:absolute;inset:-5px -4px}
 .po-like{font-size:13px;font-weight:800;color:var(--sub);padding:4px 0}.po-like.on{color:var(--brand)}
 
-/* 📅 캘린더 칸 칩: 모양 하나로 통일 — 테두리·막대 없이 둥근 칩
+/* 📅 캘린더 칸 칩: 둥근 칩 + 얇은 테두리로 통일
    내 당직 = 꽉 찬 색 · 내 일정 = 연한 색 바탕 · 모임 일정 = 아주 연한 바탕 + 얇은 테 · 동료 당직 = 바탕 없이 ☀️🌙 + 색 글씨 */
 #calGrid .ch{font-size:10.5px;border-radius:5px;padding:1.5px 4px;line-height:1.35;border:0!important;letter-spacing:-.3px;box-shadow:none}
-#calGrid .ch.ev{border-left:0;background:color-mix(in srgb,var(--c) 22%,transparent);color:color-mix(in srgb,var(--c) 68%,var(--ink));font-weight:700}
-#calGrid .ch.ev.gm{background:color-mix(in srgb,var(--c) 9%,transparent)!important;color:color-mix(in srgb,var(--c) 68%,var(--ink))!important;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c) 40%,transparent)}
-#calGrid .ch.ev.leave{background:var(--c);color:#fff}
-#calGrid .ch.tm{background:transparent!important;padding:1.5px 0 1.5px 1px;font-size:10px;font-weight:700;letter-spacing:-.6px;color:color-mix(in srgb,var(--c,#94a3b8) 78%,var(--ink))!important;text-overflow:clip}
+#calGrid .ch.ev{border-left:0;background:color-mix(in srgb,var(--c) 20%,transparent);color:color-mix(in srgb,var(--c) 68%,var(--ink));font-weight:700;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c) 45%,transparent)}
+#calGrid .ch.ev.gm{background:color-mix(in srgb,var(--c) 7%,transparent)!important;color:color-mix(in srgb,var(--c) 68%,var(--ink))!important;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c) 60%,transparent)}
+#calGrid .ch.ev.leave{background:var(--c);color:#fff;box-shadow:none}
+#calGrid .ch.tm{background:transparent!important;padding:1.5px 0 1.5px 1px;font-size:10px;font-weight:700;letter-spacing:-.6px;color:color-mix(in srgb,var(--c,#94a3b8) 78%,var(--ink))!important;text-overflow:clip;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c,#94a3b8) 55%,transparent);border-radius:5px}
 #calGrid .ch.tm .tmi{font-size:8px;margin-right:1px;vertical-align:1px}
 </style>
 <script>
 {
 /* ================= 설정 ================= */
-const APP_VERSION = "1.9.10";
+const APP_VERSION = "1.9.11";
 const CFG = {
   SOURCE_URL: "https://dangjik.nextrade.co.kr/",
   AUTO_REFRESH_MIN: 5,   // 앱이 다시 보일 때 이 시간이 지났으면 재조회
