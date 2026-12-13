@@ -1028,7 +1028,7 @@ nav.tabs button{min-width:0}
 <script>
 {
 /* ================= 설정 ================= */
-const APP_VERSION = "1.9.21";
+const APP_VERSION = "1.9.22";
 const CFG = {
   SOURCE_URL: "https://dangjik.nextrade.co.kr/",
   AUTO_REFRESH_MIN: 5,   // 앱이 다시 보일 때 이 시간이 지났으면 재조회
@@ -2330,7 +2330,8 @@ let NOTI = store.json("dangjik.noti", { unread: 0, items: [] }), notiBusy = fals
 let MUTED = new Set(store.json("dangjik.muted", []));
 async function loadNoti() {
   if (!syncOn() || notiBusy) return; notiBusy = true;
-  try { const r = await rpc("nt_noti_list", { p_name: SYNC.name, p_pin: SYNC.pin }); if (r && !r.error) { NOTI = r; notiErr = ""; store.set("dangjik.noti", JSON.stringify(NOTI)); } }
+  try { const r = await rpc("nt_noti_list", { p_name: SYNC.name, p_pin: SYNC.pin }); if (r && !r.error) { NOTI = r; notiErr = ""; store.set("dangjik.noti", JSON.stringify(NOTI));
+      if (!document.hidden) { const sh = !$("#sheet").classList.contains("hidden"); if (sh && ROOM && $("#rmList")) notiRead("room-" + ROOM.room); if (sh && CHAT && $("#chList")) notiRead("meet-" + CHAT.id); notiBadgeSeen(); } } }   // 지금 보고 있는 방·탭 알림은 바로 읽음
   catch (e) { notiErr = /404/.test(e.message) ? "sql" : "net"; } finally { notiBusy = false; }
   notiBadge(); if ($("#notiList")) drawNoti(); }
 /* 💓 1분마다 "바뀐 거 있어?" 한 번만 묻기 — 영역별 지문이 바뀐 것만 목록을 다시 받음 (SQL v183 전엔 예전처럼 하나씩) */
@@ -2351,11 +2352,17 @@ async function pulse() {
   } finally { pulseBusy = false; }
 }
 async function loadMutes() { if (!syncOn()) return; try { const r = await rpc("nt_room_mutes", { p_name: SYNC.name, p_pin: SYNC.pin }); if (Array.isArray(r)) { MUTED = new Set(r); store.set("dangjik.muted", JSON.stringify(r)); renderTeam(); badges(); } } catch (e) {} }
+function notiBadgeSeen() { try { if (!document.hidden) notiSeenTab(S.tab); } catch (e) {} }
 function notiBadge() { const b = $("#notiBtn"); if (!b) return; b.classList.toggle("hidden", !syncOn()); const n = +NOTI.unread || 0, em = b.querySelector("em"); em.textContent = n > 99 ? "99+" : n; em.classList.toggle("hidden", !n); }
 async function notiRead(tag) {   // tag 없으면 전부
   if (!syncOn()) return; const had = NOTI.items.some(x => !x.read && (!tag || x.tag === tag)); if (!had) return;
   NOTI.items.forEach(x => { if (!tag || x.tag === tag) x.read = true; }); NOTI.unread = NOTI.items.filter(x => !x.read).length; notiBadge(); if ($("#notiList")) drawNoti();
   try { await rpc("nt_noti_read", { p_name: SYNC.name, p_pin: SYNC.pin, p_tag: tag || null }); } catch (e) {} }
+/* 화면에서 직접 본 것은 알림 수에서 빠지게: 캘린더 탭 → 일정 공유·모임 일정 알림 · 메뉴/캘린더 → 없어진(취소된) 모집 알림 · 게시글 댓글 열기 → 그 글 알림 */
+function notiSeen(pred) { if (!syncOn() || !NOTI.items.length) return; [...new Set(NOTI.items.filter(x => !x.read && x.tag && pred(x.tag)).map(x => x.tag))].forEach(t => notiRead(t)); }
+function notiSeenTab(t) {
+  if (t === "cal") notiSeen(g => /^(share|gev|group)-/.test(g) || (/^meet-/.test(g) && !MEETS.some(m => "meet-" + m.id === g)));
+  if (t === "food") notiSeen(g => /^meet-/.test(g) && !MEETS.some(m => "meet-" + m.id === g)); }
 function drawNoti() {
   const el = $("#notiList"); if (!el) return;
   if (notiErr === "sql") { el.innerHTML = `<div class="empty">서버 업데이트(nextime_v160.sql)가 필요해요</div>`; return; }
@@ -3034,7 +3041,7 @@ document.addEventListener("click", async (e) => {
   if (t.dataset.gleave) { const g = GROUPS.find(x => x.id == t.dataset.gleave); if (!g || !await uiConfirm(`'${g.name}' 모임에서 나갈까요? 이 모임의 채팅·게시판·일정이 더는 안 보여요.`, "나가기", 1)) return; const r = await sx("nt_group_leave", { p_id: g.id }); if (r) { if (ROOM && ROOM.room === "g:" + g.id) { ROOM = null; closeSheet(); } await loadGroups(); afterGroups(); renderCal(); toast("나갔어요"); } return; }
   if (t.dataset.pmore) { const id = +t.dataset.pmore; openB.has(id) ? openB.delete(id) : openB.add(id); return renderBoard(); }
   if (t.dataset.callc) { allC.add(+t.dataset.callc); return renderBoard(); }
-  if (t.dataset.bdc) { const id = +t.dataset.bdc; openC.has(id) ? openC.delete(id) : openC.add(id); renderBoard(); if (openC.has(id)) setTimeout(() => { const i = document.querySelector(`[data-cmin="${id}"]`); i && i.focus(); }, 50); return; }
+  if (t.dataset.bdc) { const id = +t.dataset.bdc; openC.has(id) ? openC.delete(id) : openC.add(id); if (openC.has(id)) notiRead("post-" + id); renderBoard(); if (openC.has(id)) setTimeout(() => { const i = document.querySelector(`[data-cmin="${id}"]`); i && i.focus(); }, 50); return; }
   if (t.dataset.cmgo) { const id = +t.dataset.cmgo, i = document.querySelector(`[data-cmin="${id}"]`), v = i.value.trim(); if (!v) return; t.disabled = true; const r = await sx("nt_comment_put", { p_post: id, p_body: v }); t.disabled = false; if (r) { i.value = ""; saveDraft(i); pushSend("comment", r.id); } return loadBoard(true); }
   if (t.dataset.cmdel) { const r = await sx("nt_comment_del", { p_id: +t.dataset.cmdel }); if (r) toast("댓글을 지웠어요"); return loadBoard(true); }
   if (t.id === "avPick") return $("#avFile").click();
@@ -4044,7 +4051,7 @@ function renderAll() {
 let TABS = ["home", "cal", "food", "board", "team", "duty"];
 const TABY = {};   // 탭마다 보던 위치 기억 (같은 탭을 다시 누르면 맨 위로)
 function setTab(t) {
-  const same = t === S.tab; if (!same) TABY[S.tab] = SC().scrollTop;
+  const same = t === S.tab; if (!same) TABY[S.tab] = SC().scrollTop; try { notiSeenTab(t); } catch (e) {}
   const from = TABS.indexOf(S.tab), to = TABS.indexOf(t), dir = Math.sign(to - from);
   [...new Set([...TABS, "wx"])].forEach(k => { const el = $("#tab-" + k); if (!el) return; el.classList.toggle("hidden", k !== t); el.style.transform = ""; el.style.opacity = ""; el.style.transition = ""; });
   const ft = $("#foot"); if (ft) ft.classList.toggle("hidden", t !== "home");   // 버전 표시는 홈에서만
