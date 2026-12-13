@@ -1014,7 +1014,7 @@ nav.tabs button{min-width:0}
 <script>
 {
 /* ================= 설정 ================= */
-const APP_VERSION = "1.9.12";
+const APP_VERSION = "1.9.13";
 const CFG = {
   SOURCE_URL: "https://dangjik.nextrade.co.kr/",
   AUTO_REFRESH_MIN: 5,   // 앱이 다시 보일 때 이 시간이 지났으면 재조회
@@ -2213,8 +2213,8 @@ function drawRoomBoard() {
   el.innerHTML = `<div class="bd-new">${avatarHTML(me, 34)}<textarea id="rpIn" ${R.edit ? "" : `data-draft="rpost:${esc(R.room)}"`} maxlength="2000" rows="2" placeholder="${R.edit ? "글 고치기" : "공지·사진 링크·회식 장소 등 (이 방 사람들만 보여요)"}"></textarea></div>
     <div class="bd-go">${R.edit ? `<button class="btn ghost" data-rpcancel="1">취소</button>` : ""}<button class="btn" data-rpgo="1">${R.edit ? "수정 완료" : "올리기"}</button></div>
     ${R.posts.length ? R.posts.map(p => `<div class="rp"><div class="rp-h">${avatarHTML(p.author, 30)}<b>${esc(p.author)}</b><small>${agoT(p.created_at)}${p.edited_at ? " · 수정됨" : ""}</small><span style="flex:1"></span>${p.author === me ? `<button class="link" data-rpedit="${p.id}">수정</button><button class="link" data-rpdel="${p.id}">삭제</button>` : ""}</div>
-      <p class="rp-b">${linkify(esc(p.body))}</p>
-      <div class="rp-c">${p.comments.map(c => `<div class="bc">${avatarHTML(c.author, 24)}<div class="bc-b"><div class="bc-h"><b>${esc(c.author)}</b><small>${agoT(c.created_at)}</small>${c.author === me ? `<button class="link" data-rcdel="${c.id}">삭제</button>` : ""}</div><p>${linkify(esc(c.body))}</p></div></div>`).join("")}
+      <p class="rp-b">${mentHTML(linkify(esc(p.body)), ROOM.rm.members)}</p>
+      <div class="rp-c">${p.comments.map(c => `<div class="bc">${avatarHTML(c.author, 24)}<div class="bc-b"><div class="bc-h"><b>${esc(c.author)}</b><small>${agoT(c.created_at)}</small>${c.author === me ? `<button class="link" data-rcdel="${c.id}">삭제</button>` : ""}</div><p>${mentHTML(linkify(esc(c.body)), ROOM.rm.members)}</p></div></div>`).join("")}
         <div class="bc-new"><input maxlength="500" placeholder="댓글 달기" enterkeyhint="send" data-rcin="${p.id}" data-draft="rcmt:${p.id}" value="${esc(keep[p.id] || "")}"><button class="btn" data-rcgo="${p.id}">등록</button></div></div></div>`).join("")
     : `<div class="empty">아직 글이 없어요 · 공지나 정보를 남겨 보세요</div>`}`;
   const pi = $("#rpIn"); pi.value = R.edit ? (R.posts.find(x => x.id === R.edit) || {}).body || "" : draft; if (R.edit) pi.focus(); restoreDrafts(el); }
@@ -2367,6 +2367,7 @@ document.addEventListener("click", (e) => { if (e.target.closest("[data-homeedit
 setTimeout(applyHome, 0);
 /* 🆕 업데이트 소식: 새 기능이 생긴 버전만, 버전마다 한 번 · 앱 안에 들어 있어 서버 요청 없음 · 홈 맨 아래 버전을 누르면 다시 보기 */
 const NOTES = [
+  { v: "1.9.13", title: "게시판에서도 @부르기", items: ["📣 게시판 글·댓글, 모임방 글·댓글에서도 @를 치면 사람을 골라 부를 수 있어요", "불린 사람에게 알림이 가요 (모임방은 알림을 꺼 놨어도)"] },
   { v: "1.9.6", title: "사람 눌러서 1:1 · 취소 알림", items: ["🙂 채팅·게시판·모집에서 사람 사진이나 이름을 누르면 바로 💬 1:1 대화를 시작할 수 있어요", "🍽 캘린더의 같이 먹기 약속을 누르면 모집 채팅방(가게 투표·확정)이 열려요", "❌ 같이 먹기 모집이나 공유한 일정이 취소되면 참여한 사람에게 알림이 가요"] },
   { v: "1.9.3", title: "일정 끌어서 옮기기", items: ["🍽 캘린더에서 점심·저녁 약속을 만들 때 '같이 먹을 사람에도 올리기'를 켜면 메뉴 탭에도 모집이 올라가요 (인원도 정할 수 있어요)", "📅 캘린더에서 내 일정을 꾹 누른 채 다른 날로 끌어 놓으면 날짜가 바뀌어요 (화면 끝에 대고 있으면 다음 달로)", "↩ 옮긴 뒤 바로 '되돌리기'도 돼요", "🍽 점심·저녁 약속은 음식점을 안 정해도 '음식점 미정'으로 저장되고, 나중에 고르면 함께하는 사람 캘린더에도 반영돼요"] },
   { v: "1.9.2", title: "방 공지", items: ["📌 모임방·조직방·1:1에서 메시지를 길게 눌러 '공지'를 누르면 방 위에 고정돼요", "띠를 누르면 펼쳐지고, '메시지로'·'내리기'를 할 수 있어요"] },
@@ -2500,6 +2501,11 @@ function wireMention(tx, names) {   // 입력칸에 @ 치면 이름 고르기 (�
         tx.value = a + tx.value.slice(st); tx.setSelectionRange(a.length, a.length); close(); tx.dispatchEvent(new Event("input")); tx.focus(); }); }
     pop.innerHTML = `<small>부를 사람</small>` + xs.map(n => `<button type="button" data-mn="${esc(n)}">${avatarHTML(n, 22)}<span>${esc(n)}</span></button>`).join(""); };
   tx.addEventListener("input", upd); tx.addEventListener("click", upd); tx.addEventListener("blur", () => setTimeout(close, 200)); }
+const bdNames = () => { const o = new Set(NAMES); if (syncOn()) o.add(SYNC.name); (BOARD || []).forEach(p => { o.add(p.author); (p.comments || []).forEach(c => o.add(c.author)); }); return [...o]; };   // 강조할 이름: 가입자 + 글·댓글 쓴 사람
+// 📣 게시판·모임방 글과 댓글에서도 @ 고르기 (처음 누를 때 연결) — 게시판은 가입자 전체, 모임방은 방 사람
+document.addEventListener("focusin", (e) => { const t = e.target; if (!t.matches || t.dataset.mw || !t.matches("#bdIn, #peIn, [data-cmin], #rpIn, [data-rcin]")) return; t.dataset.mw = "1";
+  const inRoom = t.matches("#rpIn, [data-rcin]"); if (!inRoom) loadNames();
+  wireMention(t, () => inRoom ? (ROOM && ROOM.rm.members) || [] : bdNames()); });
 // 🔍 대화 검색: 서버에서 찾고(옛 메시지 포함), 서버 업데이트 전이면 불러온 메시지 안에서 찾음
 function openFind() {
   const key = CHAT && $("#chList") ? "c:" + CHAT.id : ROOM ? "r:" + ROOM.room : null; if (!key) return;
@@ -2857,6 +2863,7 @@ const agoT = (iso) => { const s = (Date.now() - new Date(iso)) / 1000; return s 
 let BPAGE = 1, BQ = "", BTOTAL = 0, boardLegacy = false, BTOP = store.json("dangjik.boardTop", null), bqT = 0, BEXTRA = null;
 async function loadBoard(force, more) {
   if (!syncOn() || boardBusy || (!force && !more && Date.now() - boardAt < 15000)) return; boardBusy = true;
+  if (!NAMES.length) loadNames().then(() => { try { renderBoard(); } catch (e) {} });   // @이름 강조용
   let r = null;
   if (!boardLegacy) { try { r = await rpc("nt_board_page", { p_name: SYNC.name, p_pin: SYNC.pin, p_page: BPAGE, p_q: BQ || null }); } catch (e) { if (/404/.test(e.message)) boardLegacy = true; else { boardBusy = false; if (force) toast("연결이 안 돼요 · 잠시 뒤 다시"); return; } } }
   if (boardLegacy) { const o = await sx("nt_board", { p_before: more && BOARD.length ? Math.min(...BOARD.filter(x => !x.pinned).map(x => x.id).concat([Infinity])) : null }, !force && !more); boardBusy = false; if (!o) return; boardAt = Date.now();
@@ -2893,9 +2900,9 @@ function renderBoard() {
   const head = BQ ? `<div class="bd-sr">‘${esc(BQ)}’ 검색 결과 ${boardLegacy ? LIST.length : BTOTAL}개${boardLegacy ? " (불러온 글 중)" : ""}</div>` : "";
   el.innerHTML = head + (LIST.length ? LIST.map(p => `<div class="card post ${p.id === flashPost ? "pflashed" : ""} ${p.pinned ? "pinned" : ""}">${p.pinned ? `<div class="pin-tag">📌 공지</div>` : ""}
       <div class="po-h">${avatarHTML(p.author, 36)}<span><b>${esc(p.author)}</b><small>${agoT(p.created_at)}${p.edited_at ? " · 수정됨" : ""}</small></span>${p.author === me ? `<button class="link" data-ppin="${p.id}">${p.pinned ? "고정 해제" : "📌"}</button><button class="link" data-pedit="${p.id}">수정</button><button class="link" data-bddel="${p.id}">삭제</button>` : ""}</div>
-      ${editP === p.id ? `<div class="po-ed"><textarea id="peIn" maxlength="2000" rows="4">${esc(p.body)}</textarea><div class="po-eda"><button class="btn ghost" data-pecancel="1">취소</button><button class="btn" data-pesave="${p.id}">저장</button></div></div>` : `<div class="po-b ${openB.has(p.id) ? "" : "clamp"}" data-pbody="${p.id}">${linkify(hiQ(esc(p.body)))}</div>`}${p.body.length > 180 || p.body.split("\n").length > 6 ? `<button class="po-more" data-pmore="${p.id}">${openB.has(p.id) ? "접기" : "더 보기"}</button>` : ""}
+      ${editP === p.id ? `<div class="po-ed"><textarea id="peIn" maxlength="2000" rows="4">${esc(p.body)}</textarea><div class="po-eda"><button class="btn ghost" data-pecancel="1">취소</button><button class="btn" data-pesave="${p.id}">저장</button></div></div>` : `<div class="po-b ${openB.has(p.id) ? "" : "clamp"}" data-pbody="${p.id}">${mentHTML(linkify(hiQ(esc(p.body))), bdNames())}</div>`}${p.body.length > 180 || p.body.split("\n").length > 6 ? `<button class="po-more" data-pmore="${p.id}">${openB.has(p.id) ? "접기" : "더 보기"}</button>` : ""}
       <div class="po-f"><button class="po-like ${p.liked ? "on" : ""}" data-plike="${p.id}">👍 ${+p.likes || ""}</button><button class="po-c" data-bdc="${p.id}">💬 댓글 ${p.comments.length || ""}${p.comments.length ? (openC.has(p.id) ? " · 접기" : " · 펼치기") : ""}</button></div>
-      ${openC.has(p.id) ? `<div class="bc-list">${p.comments.length > 5 && !allC.has(p.id) ? `<button class="po-more" data-callc="${p.id}">이전 댓글 ${p.comments.length - 3}개 보기</button>` : ""}${(p.comments.length > 5 && !allC.has(p.id) ? p.comments.slice(-3) : p.comments).map(c => `<div class="bc">${avatarHTML(c.author, 26)}<div class="bc-b"><div class="bc-h"><b>${esc(c.author)}</b><small>${agoT(c.created_at)}</small>${c.author === me ? `<button class="link" data-cedit="${c.id}">수정</button><button class="link" data-cmdel="${c.id}">삭제</button>` : ""}</div>${editC === c.id ? `<div class="po-ed"><input id="ceIn" maxlength="500" value="${esc(c.body)}"><div class="po-eda"><button class="btn ghost" data-pecancel="1">취소</button><button class="btn" data-cesave="${c.id}">저장</button></div></div>` : `<p class="clamp4" data-cfold="1">${linkify(esc(c.body))}${c.edited_at ? ' <small class="edtag">(수정됨)</small>' : ""}</p>`}</div></div>`).join("")}
+      ${openC.has(p.id) ? `<div class="bc-list">${p.comments.length > 5 && !allC.has(p.id) ? `<button class="po-more" data-callc="${p.id}">이전 댓글 ${p.comments.length - 3}개 보기</button>` : ""}${(p.comments.length > 5 && !allC.has(p.id) ? p.comments.slice(-3) : p.comments).map(c => `<div class="bc">${avatarHTML(c.author, 26)}<div class="bc-b"><div class="bc-h"><b>${esc(c.author)}</b><small>${agoT(c.created_at)}</small>${c.author === me ? `<button class="link" data-cedit="${c.id}">수정</button><button class="link" data-cmdel="${c.id}">삭제</button>` : ""}</div>${editC === c.id ? `<div class="po-ed"><input id="ceIn" maxlength="500" value="${esc(c.body)}"><div class="po-eda"><button class="btn ghost" data-pecancel="1">취소</button><button class="btn" data-cesave="${c.id}">저장</button></div></div>` : `<p class="clamp4" data-cfold="1">${mentHTML(linkify(esc(c.body)), bdNames())}${c.edited_at ? ' <small class="edtag">(수정됨)</small>' : ""}</p>`}</div></div>`).join("")}
         <div class="bc-new">${avatarHTML(me, 26)}<input maxlength="500" placeholder="댓글 달기" enterkeyhint="send" data-cmin="${p.id}" data-draft="cmt:${p.id}"><button class="btn" data-cmgo="${p.id}">등록</button></div></div>` : ""}
     </div>`).join("") + pagerHTML()
     : `<div class="card"><div class="empty">${BQ ? "검색 결과가 없어요 · 다른 말로 찾아보세요" : "아직 글이 없어요 · 첫 글을 남겨 보세요"}</div></div>`); restoreDrafts($("#tab-board")); }
@@ -2956,7 +2963,7 @@ document.addEventListener("click", async (e) => {
   if (t.dataset.bdref) return loadBoard(true);
   if (t.dataset.bdmore) return loadBoard(false, true);
   if (t.dataset.bpg) return boardGo(+t.dataset.bpg);
-  if (t.id === "bdGo") { const v = $("#bdIn").value.trim(); if (!v) return toast("내용을 넣어 주세요"); t.disabled = true; const r = await sx("nt_post_put", { p_body: v }); t.disabled = false; if (r) { $("#bdIn").value = ""; saveDraft($("#bdIn")); toast("올렸어요"); } return loadBoard(true); }
+  if (t.id === "bdGo") { const v = $("#bdIn").value.trim(); if (!v) return toast("내용을 넣어 주세요"); t.disabled = true; const r = await sx("nt_post_put", { p_body: v }); t.disabled = false; if (r) { if (v.includes("@") && r.id) pushSend("post", r.id); $("#bdIn").value = ""; saveDraft($("#bdIn")); toast("올렸어요"); } return loadBoard(true); }
   if (t.dataset.bddel) { if (!await uiConfirm("이 글을 삭제할까요? 댓글도 같이 지워져요.", "삭제", 1)) return; const r = await sx("nt_post_del", { p_id: +t.dataset.bddel }); if (r) toast("삭제했어요"); return loadBoard(true); }
   if (t.dataset.pedit) { editP = +t.dataset.pedit; editC = 0; renderBoard(); const i = $("#peIn"); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } return; }
   if (t.dataset.cedit) { editC = +t.dataset.cedit; editP = 0; renderBoard(); const i = $("#ceIn"); if (i) i.focus(); return; }
