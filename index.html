@@ -947,6 +947,7 @@ nav.tabs button{min-width:0}
 .dragsrc{opacity:.35}#calGrid [data-date].dropto{box-shadow:inset 0 0 0 2.5px var(--brand);background:color-mix(in srgb,var(--brand) 14%,transparent)!important}body.evdragging{overscroll-behavior:none}.tundo{margin-left:8px;border:0;background:rgba(255,255,255,.22);color:inherit;font:inherit;font-weight:800;padding:3px 9px;border-radius:8px;pointer-events:auto}
 .prof{text-align:center}.pf-av{display:flex;justify-content:center;margin:4px 0 8px}.pf-n{display:block;font-size:18px}.pf-d{display:block;color:var(--sub);margin-top:2px}.prof .mm-b{margin-top:14px}
 #chList .ch-m > .pav,#rmList .ch-m > .pav,#chList .ch-m > div > b:first-child,#rmList .ch-m > div > b:first-child{cursor:pointer}
+.wwk{font-size:12px;font-weight:800;color:var(--sub);margin:10px 0 -2px}.wwk small{font-weight:600;margin-left:4px}
 .rnote{margin:0 0 6px;border-radius:14px;background:var(--card-2);box-shadow:inset 0 0 0 1px var(--line);overflow:hidden}.rn-m{display:flex;align-items:flex-start;gap:7px;width:100%;border:0;background:none;padding:9px 12px;font:inherit;color:var(--ink);text-align:left}.rn-p{flex-shrink:0}.rn-b{flex:1;min-width:0;font-size:13.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rnote.open .rn-b{white-space:pre-wrap;word-break:break-word;max-height:38vh;overflow-y:auto}.rn-m i{font-style:normal;color:var(--sub);flex-shrink:0}
 .rn-x{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 12px 9px}.rn-x small{color:var(--sub);font-size:11.5px}.rn-x span{display:flex;gap:6px;flex-shrink:0}.rn-x button{border:0;border-radius:10px;padding:6px 10px;font:inherit;font-size:12.5px;font-weight:800;background:var(--card);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}
 .rx{display:flex;flex-wrap:wrap;gap:3px;margin-top:3px}.ch-m.me .rx{justify-content:flex-end}.rx button{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:1px 7px;font:inherit;font-size:12.5px;line-height:1.5;color:var(--ink);position:relative}.rx button.on{border-color:var(--brand);background:color-mix(in srgb,var(--brand) 12%,var(--card))}.rx i{font-style:normal;font-size:11px;font-weight:800;margin-left:2px;color:var(--sub)}.rx button::after{content:"";position:absolute;inset:-6px -2px}
@@ -1014,7 +1015,7 @@ nav.tabs button{min-width:0}
 <script>
 {
 /* ================= 설정 ================= */
-const APP_VERSION = "1.9.14";
+const APP_VERSION = "1.9.15";
 const CFG = {
   SOURCE_URL: "https://dangjik.nextrade.co.kr/",
   AUTO_REFRESH_MIN: 5,   // 앱이 다시 보일 때 이 시간이 지났으면 재조회
@@ -2348,7 +2349,7 @@ document.addEventListener("click", (e) => { const t = e.target.closest("#notiBtn
   const tag = t.dataset.notitag, url = t.dataset.notigo; notiRead(tag || null); closeSheet(); if (url) setTimeout(() => goHash(url.replace(/^\.\//, "")), 250); });
 setTimeout(() => { if (syncOn()) { loadNoti(); loadMutes(); checkAv(); setTimeout(pulse, 2500); } }, 2000);   // 첫 확인으로 기준 잡기
 /* 🏠 홈 화면 꾸미기: 카드 보이기/숨기기 · 순서 */
-const HOME_CARDS = [["hero", "⏱ 오늘 근무 현황"], ["cmCard", "🚶 출퇴근길 날씨"], ["wkCard", "📊 이번 주 근무"], ["evCard", "📅 내 일정"], ["weekCard", "🗓 앞으로 7일 근무"]];
+const HOME_CARDS = [["hero", "⏱ 오늘 근무 현황"], ["cmCard", "🚶 출퇴근길 날씨"], ["wkCard", "📊 앞으로 7일 · 이번 주 근무"], ["evCard", "📅 내 일정"], ["weekCard", "🗓 앞으로 7일 근무"]];
 const homeCfg = () => { const c = store.json("dangjik.homeCards", null); const ids = HOME_CARDS.map(x => x[0]);
   const list = (Array.isArray(c) ? c.filter(x => ids.includes(x.id)) : []); ids.forEach(id => { if (!list.some(x => x.id === id)) list.push({ id, on: true }); }); return list; };
 function applyHome() { homeCfg().forEach((c, i) => { const el = document.getElementById(c.id); if (!el) return; el.style.order = 10 + i; el.classList.toggle("hcoff", !c.on); }); }
@@ -3372,19 +3373,23 @@ function renderWeekStrip() {
   let workingNow = false;
   const t0 = today(), ts = ymd(t0), now = new Date(), mon = new Date(t0); mon.setDate(t0.getDate() - (t0.getDay() + 6) % 7);
   let cells = "", tot = 0, done = 0, days = 0, left = 0, ext = 0;
-  for (let k = 0; k < 7; k++) {
-    const d = new Date(mon); d.setDate(mon.getDate() + k); const ds = ymd(d), w = workOn(d), hol = holMap[ds], m = workMin(w);
-    const kind = !w ? (offReason(d) === "휴가" ? "vac" : "off") : w.duty ? w.duty : w.extraOnly ? "extra" : w.half ? "half" : "normal";
+  for (let k = 0; k < 7; k++) {   // 근무 시간 합계는 이번 주(월–일) 기준
+    const d = new Date(mon); d.setDate(mon.getDate() + k); const w = workOn(d), m = workMin(w);
     if (w) { days++; tot += m; ext += Math.max(0, m - workMin(baseWorkOn(d)));
       const s0 = at(d, w.start), e0 = wEnd(d, w);
-      if (now >= e0) done += m; else if (now >= s0) { workingNow = true; done += m * (now - s0) / (e0 - s0); } else left++; }   // 근무 중인 날은 남은 일수에서 뺌
+      if (now >= e0) done += m; else if (now >= s0) { workingNow = true; done += m * (now - s0) / (e0 - s0); } else left++; } }   // 근무 중인 날은 남은 일수에서 뺌
+  for (let k = 0; k < 7; k++) {   // 보이는 날짜는 오늘부터 7일 (지난 날은 볼 일이 없어서)
+    const d = new Date(t0); d.setDate(t0.getDate() + k); const ds = ymd(d), w = workOn(d), hol = holMap[ds], m = workMin(w);
+    const kind = !w ? (offReason(d) === "휴가" ? "vac" : "off") : w.duty ? w.duty : w.extraOnly ? "extra" : w.half ? "half" : "normal";
     const tag = !w ? (kind === "vac" ? "휴가" : hol ? "공휴일" : "휴무") : w.duty ? (w.duty === "dawn" ? "아침" : "야간") + (w.half ? "·반차" : w.extra ? "+" : "") : w.extraOnly ? "추가" : w.half ? "반차" : w.extra ? "+추가" : fmtH(m).replace("시간", "h");
     cells += `<button class="wsd ${kind} ${ds === ts ? "today" : ""} ${ds < ts ? "past" : ""} ${d.getDay() === 0 || hol ? "sun" : d.getDay() === 6 ? "sat" : ""}" data-gocal="${ds}"><small>${DOW[d.getDay()]}</small><b>${d.getDate()}</b><i></i><em>${tag}</em></button>`;
   }
   const sun = new Date(mon); sun.setDate(mon.getDate() + 6), pr = tot ? Math.min(100, done / tot * 100) : 0;
   card.classList.remove("hidden");
-  card.innerHTML = `<div class="h"><b>이번 주</b><span class="obs">${mon.getMonth() + 1}/${mon.getDate()} – ${sun.getMonth() + 1}/${sun.getDate()}</span></div>
+  const e7 = new Date(t0); e7.setDate(t0.getDate() + 6);
+  card.innerHTML = `<div class="h"><b>앞으로 7일</b><span class="obs">${t0.getMonth() + 1}/${t0.getDate()} – ${e7.getMonth() + 1}/${e7.getDate()}</span></div>
     <div class="wstrip">${cells}</div>
+    <div class="wwk">이번 주 <small>${mon.getMonth() + 1}/${mon.getDate()} – ${sun.getMonth() + 1}/${sun.getDate()}</small></div>
     <i class="wbar"><b style="width:${pr.toFixed(1)}%"></b></i>
     <div class="wsum"><span>근무 <b>${days}일</b> · ${fmtH(Math.round(tot))}${ext ? ` <em>(추가 ${fmtH(ext)})</em>` : ""}</span><span>${left ? `${workingNow ? "오늘 빼고 " : ""}남은 근무 <b>${left}일</b>` : workingNow ? "<b>오늘이 이번 주 마지막 근무</b>" : days ? "<b>이번 주 근무 끝</b>" : "이번 주는 쉬어요"}</span></div>`;
 }
