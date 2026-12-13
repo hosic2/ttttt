@@ -999,7 +999,7 @@ nav.tabs button{min-width:0}
 <script>
 {
 /* ================= 설정 ================= */
-const APP_VERSION = "1.9.3";
+const APP_VERSION = "1.9.4";
 const CFG = {
   SOURCE_URL: "https://dangjik.nextrade.co.kr/",
   AUTO_REFRESH_MIN: 5,   // 앱이 다시 보일 때 이 시간이 지났으면 재조회
@@ -1942,6 +1942,20 @@ function openMeetForm(id) {
     e.target.disabled = false; if (!r) return; const tt = $("#mtTitle").value.trim() || defRoom(st.day, st.kind); await sx("nt_meet_title", { p_id: r.id, p_title: tt }, true);
     if (st.ppl.length) { const ad = await sx("nt_meet_add", { p_id: r.id, p_names: st.ppl }); if (ad && ad.added && ad.added.length) pushSend("invite", r.id); } closeSheet(); toast(`${meetDayLbl(st.day)} ${st.kind} · ${x.name} 모집을 올렸어요`); if (S.tab !== "food") setTab("food"); await loadMeets(true); });
   sync(); }
+/* 캘린더 일정 → 메뉴 탭 '같이 먹을 사람' 모집으로 올리기 (점심·저녁 · 음식점 없으면 '가게 미정' · 인원 설정) */
+async function toMeet(rec, place, share, cap, old) {
+  const k = rec.allDay ? "점심" : MEAL_L[mealOf(rec.start || "12:00")], max = new Date(today()); max.setDate(max.getDate() + 60);
+  if (rec.date < ymd(today()) || rec.date > ymd(max)) return toast("같이 먹을 사람은 오늘부터 60일 안에서만 올릴 수 있어요");
+  if (!kindOpen(rec.date, k)) return toast(`오늘 ${k}은 이미 지나서 올릴 수 없어요`);
+  const x = place || TBD, btn = $('#evForm button[type="submit"]'); if (btn) btn.disabled = true;
+  const r = await sx("nt_meet_put", { p_place_id: x.id, p_place_name: x.name, p_place_cat: x.cat || "", p_emo: x === TBD ? "🤷" : EMO(x), p_day: rec.date, p_hm: k, p_memo: (rec.memo || "").slice(0, 60), p_cap: cap || 0 });
+  if (btn) btn.disabled = false; if (!r) return;
+  await sx("nt_meet_title", { p_id: r.id, p_title: rec.title.slice(0, 30) }, true);
+  const ppl = (share || []).filter(n => n !== SYNC.name);
+  if (ppl.length) { const ad = await sx("nt_meet_add", { p_id: r.id, p_names: ppl }); if (ad && ad.added && ad.added.length) pushSend("invite", r.id); }
+  if (old && old.id) { EV = EV.filter(z => z.id !== old.id); saveEvents(); if ((old.share || []).length) sx("nt_share_del", { p_ev_id: old.id }, true); }   // 원래 일정은 모집 일정으로 바뀜 (두 번 안 보이게)
+  S.sel = rec.date; const d = parse(rec.date); S.cal = { y: d.getFullYear(), m: d.getMonth() };
+  closeSheet(); toast(`🍽 ${meetDayLbl(rec.date)} ${k} 모집을 올렸어요${cap ? ` · ${cap}명` : ""}`); await loadMeets(true); renderAll(); }
 function meetToCal(m) { const tbd = m.place_id === "tbd", x = !tbd && placeById(m.place_id), pl = tbd ? undefined : x ? slimPlace(x) : { id: m.place_id, k: "food", name: m.place_name, cat: m.place_cat };
   const k = meetKind(m.hm), t = MK[m.hm] ? MK[k].cal(m.day) : { start: m.hm, end: fromMin(Math.min(1439, toMin(m.hm) + 60)) };
   openEvent(null, { title: `${k === "술" ? "술" : k} · ${tbd ? "같이 먹기 (가게 미정)" : m.place_name}`, date: m.day, allDay: false, start: t.start, end: t.end, color: k === "술" ? "#a855f7" : "#f59e0b", place: pl }); }
@@ -2336,7 +2350,7 @@ document.addEventListener("click", (e) => { if (e.target.closest("[data-homeedit
 setTimeout(applyHome, 0);
 /* 🆕 업데이트 소식: 새 기능이 생긴 버전만, 버전마다 한 번 · 앱 안에 들어 있어 서버 요청 없음 · 홈 맨 아래 버전을 누르면 다시 보기 */
 const NOTES = [
-  { v: "1.9.3", title: "일정 끌어서 옮기기", items: ["📅 캘린더에서 내 일정을 꾹 누른 채 다른 날로 끌어 놓으면 날짜가 바뀌어요 (화면 끝에 대고 있으면 다음 달로)", "↩ 옮긴 뒤 바로 '되돌리기'도 돼요", "🍽 점심·저녁 약속은 음식점을 안 정해도 '음식점 미정'으로 저장되고, 나중에 고르면 함께하는 사람 캘린더에도 반영돼요"] },
+  { v: "1.9.3", title: "일정 끌어서 옮기기", items: ["🍽 캘린더에서 점심·저녁 약속을 만들 때 '같이 먹을 사람에도 올리기'를 켜면 메뉴 탭에도 모집이 올라가요 (인원도 정할 수 있어요)", "📅 캘린더에서 내 일정을 꾹 누른 채 다른 날로 끌어 놓으면 날짜가 바뀌어요 (화면 끝에 대고 있으면 다음 달로)", "↩ 옮긴 뒤 바로 '되돌리기'도 돼요", "🍽 점심·저녁 약속은 음식점을 안 정해도 '음식점 미정'으로 저장되고, 나중에 고르면 함께하는 사람 캘린더에도 반영돼요"] },
   { v: "1.9.2", title: "방 공지", items: ["📌 모임방·조직방·1:1에서 메시지를 길게 눌러 '공지'를 누르면 방 위에 고정돼요", "띠를 누르면 펼쳐지고, '메시지로'·'내리기'를 할 수 있어요"] },
   { v: "1.9.1", title: "반응 · 부르기 · 대화 검색", items: ["😂 메시지를 길게 누르면 👍❤️😂😮😢🙏 반응을 달 수 있어요 (한 번 더 누르면 취소)", "📣 채팅에서 @를 치면 사람을 골라 부를 수 있어요 · 불린 사람은 방 알림을 꺼 놨어도 알림이 가요", "🔍 채팅방 위 🔍로 지난 대화를 찾고, 누르면 그 메시지로 이동해요", "💬 보낸 메시지는 바로 보이고, 못 보내면 '다시 보내기'가 떠요", "🏁 레이스·룰렛에 바나나·자석·연막·얼음·회오리 등 새 아이템이 생겼어요"] },
   { v: "1.8.0", title: "쓰던 글이 안 날아가요", items: ["✍️ 채팅·게시판 글·댓글을 쓰다 닫아도 그대로 남아 있어요", "🔗 글 속 주소는 눌러서 바로 열려요", "⬇ 지난 대화를 보는 중에 새 메시지가 오면 '새 메시지 ↓'가 떠요", "📖 채팅은 안 읽은 곳부터, 다 읽었으면 최신부터 열려요"] },
@@ -3691,6 +3705,9 @@ function openEvent(ev, preset) {
       </div>
       <div class="f k-personal"><span>색</span><div class="colors">${EV_COLORS.map(c => `<button type="button" data-color="${c}" style="--c:${c}" class="${c === e.color ? "on" : ""}" aria-label="색 ${c}"></button>`).join("")}</div></div>
       ${syncOn() ? `<div class="f k-personal"><span>👥 함께하는 사람 <small class="obs">추가하면 그 사람 캘린더에도 들어가요</small></span><div class="ppl" id="evPpl"></div><button type="button" class="btn ghost" id="evPplBtn" style="margin-top:6px">＋ 사람 추가</button></div>` : ""}
+      ${syncOn() && !e.meetId && !e.groupId ? `<div class="k-personal" id="toMeetRow" style="display:none"><label class="chk"><input type="checkbox" name="toMeet">🍽 메뉴 탭 '같이 먹을 사람'에도 올리기 <small style="color:var(--sub)">(다른 사람도 보고 낄 수 있어요)</small></label>
+        <div id="toMeetOpt" style="display:none;margin:2px 0 8px"><div class="f"><span>인원</span><div class="quick" id="tmCap">${[[0, "제한 없음"], [2, "2명"], [3, "3명"], [4, "4명"], [6, "6명"], [8, "8명"]].map(([v, l]) => `<button type="button" data-tmcap="${v}" class="${v ? "" : "on"}">${l}</button>`).join("")}</div></div>
+        <p class="k-note" style="margin:0">함께하는 사람은 모집 참여자로 들어가고, 참여한 사람 캘린더엔 자동으로 들어가요</p></div></div>` : ""}
       <label class="f"><span>메모</span><textarea name="memo" rows="2" maxlength="200">${esc(e.memo)}</textarea></label>
       <button class="btn" type="submit">저장</button>
       ${ev ? `<button class="btn danger" type="button" id="delEv">삭제</button>` : `<button class="btn ghost" type="button" data-close>취소</button>`}
@@ -3751,6 +3768,13 @@ function openEvent(ev, preset) {
   f.querySelectorAll("[data-meal]").forEach(b => b.addEventListener("click", () => { setMealTime(b.dataset.meal); autoTitle(b.dataset.meal); }));
   if (!FOOD) ensureFood();
   f.start.addEventListener("change", () => { if (f.start.value && (!f.end.value || f.end.value <= f.start.value)) f.end.value = fromMin(Math.min(1439, toMin(f.start.value) + 60)); });   // 시작을 바꾸면 끝도 따라감
+  let tmCap = 0; const tmRow = $("#toMeetRow");
+  const tmSync = () => { if (!tmRow) return; const on = kind === "personal" && !(f.evTarget && f.evTarget.value) && (!!place || /^(점심|저녁)/.test(f.title.value.trim()));
+    tmRow.style.display = on ? "" : "none"; if (!on) f.toMeet.checked = false; $("#toMeetOpt").style.display = f.toMeet.checked ? "" : "none"; };
+  if (tmRow) { f.toMeet.addEventListener("change", tmSync); f.title.addEventListener("input", tmSync); if (f.evTarget) f.evTarget.addEventListener("change", tmSync);
+    f.querySelectorAll("[data-kind],[data-meal],#plRes,#plSel").forEach(b => b.addEventListener("click", () => setTimeout(tmSync, 0)));
+    $("#tmCap").addEventListener("click", (x) => { const b = x.target.closest("[data-tmcap]"); if (!b) return; tmCap = +b.dataset.tmcap; $("#tmCap").querySelectorAll("button").forEach(y => y.classList.toggle("on", y === b)); });
+    tmSync(); }
   drawShare(); const epb = $("#evPplBtn"); if (epb) epb.addEventListener("click", () => pickPeople([SYNC.name, ...share], (ns) => { share = share.concat(ns); drawShare(); }));
   const epl = $("#evPpl"); if (epl) epl.addEventListener("click", (x) => { const b = x.target.closest("[data-evpx]"); if (b) { share = share.filter(n => n !== b.dataset.evpx); drawShare(); } });
   f.querySelectorAll("[data-color]").forEach(b => b.addEventListener("click", () => { color = b.dataset.color; f.querySelectorAll("[data-color]").forEach(x => x.classList.toggle("on", x === b)); }));
@@ -3777,6 +3801,7 @@ function openEvent(ev, preset) {
     }
     if (f.orgShare && f.orgShare.checked) rec.orgShare = true;
     if (e.meetId) { rec.meetId = e.meetId; rec.custom = true; }      // 모임 일정을 내가 고치면 이후 자동 덮어쓰기 안 함
+    if (f.toMeet && f.toMeet.checked && kind === "personal") return toMeet(rec, place, share, tmCap, e);
     if (kind === "personal" && (share.length || (e.share || []).length)) { rec.share = share; shareOut(rec, e.share || []); }
     if (!rec.title || !rec.date) return;
     const tg = f.evTarget ? f.evTarget.value : "";
