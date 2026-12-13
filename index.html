@@ -944,6 +944,8 @@ nav.tabs button{min-width:0}
 .ch-h{display:flex;gap:10px;align-items:center;margin-bottom:8px}.ch-h b{display:block;font-size:16px}.ch-h small{color:var(--sub);font-size:12.5px;font-weight:700}
 .ch-list{height:min(52vh,440px);overflow-y:auto;overscroll-behavior:contain;padding:6px 2px;background:var(--card-2);border-radius:16px}
 .ch-day{text-align:center;font-size:11.5px;color:var(--sub);margin:8px 0 4px;font-weight:700}
+.rnote{margin:0 0 6px;border-radius:14px;background:var(--card-2);box-shadow:inset 0 0 0 1px var(--line);overflow:hidden}.rn-m{display:flex;align-items:flex-start;gap:7px;width:100%;border:0;background:none;padding:9px 12px;font:inherit;color:var(--ink);text-align:left}.rn-p{flex-shrink:0}.rn-b{flex:1;min-width:0;font-size:13.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rnote.open .rn-b{white-space:pre-wrap;word-break:break-word;max-height:38vh;overflow-y:auto}.rn-m i{font-style:normal;color:var(--sub);flex-shrink:0}
+.rn-x{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 12px 9px}.rn-x small{color:var(--sub);font-size:11.5px}.rn-x span{display:flex;gap:6px;flex-shrink:0}.rn-x button{border:0;border-radius:10px;padding:6px 10px;font:inherit;font-size:12.5px;font-weight:800;background:var(--card);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}
 .rx{display:flex;flex-wrap:wrap;gap:3px;margin-top:3px}.ch-m.me .rx{justify-content:flex-end}.rx button{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:1px 7px;font:inherit;font-size:12.5px;line-height:1.5;color:var(--ink);position:relative}.rx button.on{border-color:var(--brand);background:color-mix(in srgb,var(--brand) 12%,var(--card))}.rx i{font-style:normal;font-size:11px;font-weight:800;margin-left:2px;color:var(--sub)}.rx button::after{content:"";position:absolute;inset:-6px -2px}
 .mm-rx{display:flex;justify-content:space-between;gap:4px;margin:-2px 0 12px;padding:6px;border-radius:999px;background:var(--card-2)}.mm-rx button{border:0;background:none;font-size:25px;width:42px;height:42px;border-radius:50%;line-height:1}.mm-rx button.on{background:color-mix(in srgb,var(--brand) 20%,transparent)}
 .ment{color:var(--brand);font-weight:800}.ch-m.me .ment{color:#fff;text-decoration:underline;text-underline-offset:2px}.ch-m p.ment-me{box-shadow:inset 0 0 0 2px var(--brand)}
@@ -995,7 +997,7 @@ nav.tabs button{min-width:0}
 <script>
 {
 /* ================= 설정 ================= */
-const APP_VERSION = "1.9.1";
+const APP_VERSION = "1.9.2";
 const CFG = {
   SOURCE_URL: "https://dangjik.nextrade.co.kr/",
   AUTO_REFRESH_MIN: 5,   // 앱이 다시 보일 때 이 시간이 지났으면 재조회
@@ -2125,6 +2127,7 @@ async function pullRoom(first) {
     if (first && r.msgs) R.mark = markFrom(r.msgs, R.un0, R.mark);
     if (r.members && JSON.stringify(r.members) !== JSON.stringify(R.rm.members)) { R.rm.members = r.members; }
     if (r.reads && JSON.stringify(r.reads) !== JSON.stringify(R.reads)) { R.reads = r.reads; redraw = true; }
+    if ("notice" in r) { const nj = JSON.stringify(r.notice || null); if (nj !== R.nj) { R.nj = nj; R.notice = r.notice; drawNotice(); } }
     if (r.msgs && r.msgs.length) { R.msgs = R.msgs.concat(r.msgs); R.last = r.msgs[r.msgs.length - 1].id; needAv([...new Set(r.msgs.map(x => x.author).filter(x => x !== "__sys"))]); redraw = true;
       R.rm.last = { author: r.msgs[r.msgs.length - 1].author, body: r.msgs[r.msgs.length - 1].body.slice(0, 60), at: r.msgs[r.msgs.length - 1].created_at }; }
     if (R.rm.unread) { R.rm.unread = 0; store.set("dangjik.rooms", JSON.stringify(ROOMS)); renderTeam(); badges(); } }
@@ -2142,8 +2145,23 @@ function drawRoomChat() {
     const un = mem.filter(n => n !== c.author && (R.reads[n] || 0) < c.id).length;
     return `${dayH}${mark}<div class="ch-m ${mine ? "me" : ""} ${cont ? "cont" : ""}">${mine ? "" : cont ? `<span class="ch-sp"></span>` : avatarHTML(c.author, 30)}<div>${!mine && !cont ? `<b>${esc(c.author)}</b>` : ""}<p data-mid="${c.id}" class="${mentMe(c) ? "ment-me" : ""}">${quoteHTML(c)}${mentHTML(linkify(esc(c.body)), _mn)}</p>${rxHTML(_k, c.id)}</div><small>${un ? `<em class="ch-un">${un}</em>` : ""}${d.toLocaleTimeString("ko-KR", { hour: "numeric", minute: "2-digit" })}</small></div>`; }).join("")
     : `<div class="empty">첫 메시지를 남겨 보세요 · ${R.rm.kind === "dm" ? esc(R.rm.title) + " 님과 나만" : R.rm.kind === "org" ? "우리 조직 사람들만" : "모임 사람들만"} 보여요</div>`;
-  addPend(el, "r:" + R.room); newMsgHint(el, R.msgs);
+  addPend(el, "r:" + R.room); newMsgHint(el, R.msgs); if (R.notice && !$("#rmNotice")) drawNotice();
   if (el.dataset.first !== "1") { el.dataset.first = "1"; chatBottom(el); } else if (near) el.scrollTop = el.scrollHeight; }
+/* 📌 방 공지: 메시지 길게 눌러 '공지' → 방 위에 띠로 고정 (방마다 1개 · 방 사람 누구나 올리고 내림) */
+function drawNotice() { const R = ROOM, list = $("#rmList"); let b = $("#rmNotice"); if (!R || !list || !R.notice) { if (b) b.remove(); return; }
+  if (!b) { b = document.createElement("div"); b.id = "rmNotice"; list.before(b); } const n = R.notice, d = new Date(n.at);
+  b.className = "rnote" + (R.nOpen ? " open" : "");
+  b.innerHTML = `<button type="button" class="rn-m" data-rnx="t" aria-expanded="${!!R.nOpen}"><span class="rn-p">📌</span><span class="rn-b">${R.nOpen ? linkify(esc(n.body)) : esc(n.body.replace(/\s+/g, " "))}</span><i>${R.nOpen ? "▴" : "▾"}</i></button>`
+    + (R.nOpen ? `<div class="rn-x"><small>${esc(n.author)} 님 메시지 · ${esc(n.by)} 님이 ${d.getMonth() + 1}/${d.getDate()}에 올림</small><span><button type="button" data-rnx="go">메시지로</button><button type="button" data-rnx="off">내리기</button></span></div>` : ""); }
+async function setNotice(id) { if (!ROOM) return; const room = ROOM.room;
+  if (id == null && !(await uiConfirm("공지를 내릴까요?", "내리기"))) return;
+  const r = await sx("nt_room_notice_set", { p_room: room, p_msg: id }); if (!r) return;
+  toast(id == null ? "공지를 내렸어요" : "📌 공지로 올렸어요"); if (ROOM && ROOM.room === room) { ROOM.nOpen = false; pullRoom(); } }
+document.addEventListener("click", (e) => { const b = e.target.closest("[data-rnx]"); if (!b || !ROOM || !ROOM.notice) return; const k = b.dataset.rnx;
+  if (k === "t") { ROOM.nOpen = !ROOM.nOpen; return drawNotice(); }
+  if (k === "off") return setNotice(null);
+  const p = document.querySelector(`#rmList p[data-mid="${ROOM.notice.id}"]`); if (!p) return toast("오래된 메시지라 대화 목록엔 없어요");
+  ROOM.nOpen = false; drawNotice(); p.scrollIntoView({ block: "center", behavior: "smooth" }); p.classList.remove("mflash"); void p.offsetWidth; p.classList.add("mflash"); });
 function sendRoom() {
   const tx = $("#rmTx"), v = tx.value.trim(); if (!v || !ROOM) return;
   const rp = REPLY && REPLY.where === "room" ? { author: REPLY.author, body: REPLY.body } : null, room = ROOM.room;
@@ -2315,6 +2333,7 @@ document.addEventListener("click", (e) => { if (e.target.closest("[data-homeedit
 setTimeout(applyHome, 0);
 /* 🆕 업데이트 소식: 새 기능이 생긴 버전만, 버전마다 한 번 · 앱 안에 들어 있어 서버 요청 없음 · 홈 맨 아래 버전을 누르면 다시 보기 */
 const NOTES = [
+  { v: "1.9.2", title: "방 공지", items: ["📌 모임방·조직방·1:1에서 메시지를 길게 눌러 '공지'를 누르면 방 위에 고정돼요", "띠를 누르면 펼쳐지고, '메시지로'·'내리기'를 할 수 있어요"] },
   { v: "1.9.1", title: "반응 · 부르기 · 대화 검색", items: ["😂 메시지를 길게 누르면 👍❤️😂😮😢🙏 반응을 달 수 있어요 (한 번 더 누르면 취소)", "📣 채팅에서 @를 치면 사람을 골라 부를 수 있어요 · 불린 사람은 방 알림을 꺼 놨어도 알림이 가요", "🔍 채팅방 위 🔍로 지난 대화를 찾고, 누르면 그 메시지로 이동해요", "💬 보낸 메시지는 바로 보이고, 못 보내면 '다시 보내기'가 떠요", "🏁 레이스·룰렛에 바나나·자석·연막·얼음·회오리 등 새 아이템이 생겼어요"] },
   { v: "1.8.0", title: "쓰던 글이 안 날아가요", items: ["✍️ 채팅·게시판 글·댓글을 쓰다 닫아도 그대로 남아 있어요", "🔗 글 속 주소는 눌러서 바로 열려요", "⬇ 지난 대화를 보는 중에 새 메시지가 오면 '새 메시지 ↓'가 떠요", "📖 채팅은 안 읽은 곳부터, 다 읽었으면 최신부터 열려요"] },
   { v: "1.7.0", title: "테마 색 · 글자 크기 · 주간 보기", items: ["🎨 설정 → 화면 → 테마에서 앱 전체 색을 바꿔요 (핑크·오렌지·민트·블루·퍼플·모노)", "🔠 글자 크기를 아주 작게부터 아주 크게까지 고를 수 있어요", "🗓 캘린더 위 '주'를 누르면 하루씩 넓게 보여요", "↪ 채팅 메시지를 길게 누르면 답장·복사를 할 수 있어요"], btn: ["🎨 테마 바꾸러 가기", "theme"] },
@@ -2476,11 +2495,12 @@ function msgMenu(p) {
   const box = document.createElement("div"); box.className = "ntask"; const snip = c.body.replace(/\s+/g, " ").slice(0, 60);
   const key = inRoom ? "r:" + ROOM.room : "c:" + CHAT.id, mine = (RX[key] && RX[key].by[id] || {})[SYNC.name];
   box.innerHTML = `<div class="na-in">${rxOff ? "" : `<div class="mm-rx">${EMOS.map(e => `<button type="button" class="${mine === e ? "on" : ""}" data-mmrx="${e}">${e}</button>`).join("")}</div>`}<p class="na-m" style="margin-bottom:12px"><b>${esc(c.author)}</b> · ${esc(snip)}${c.body.length > 60 ? "…" : ""}</p>
-    <div class="mm-b"><button class="btn" data-mm="reply">↪ 답장</button><button class="btn ghost" data-mm="copy">📋 복사</button><button class="btn ghost" data-askno="1">취소</button></div></div>`;
+    <div class="mm-b"><button class="btn" data-mm="reply">↪ 답장</button><button class="btn ghost" data-mm="copy">📋 복사</button>${inRoom ? `<button class="btn ghost" data-mm="notice">📌 공지</button>` : ""}<button class="btn ghost" data-askno="1">취소</button></div></div>`;
   const fin = () => box.remove();
   box.addEventListener("click", async (e) => { e.stopPropagation(); const rx = e.target.closest("[data-mmrx]"); if (rx) { fin(); return setRx(key, id, rx.dataset.mmrx); }
     const b = e.target.closest("[data-mm],[data-askno]"); if (e.target === box || (b && b.dataset.askno)) return fin(); if (!b) return;
-    fin(); if (b.dataset.mm === "reply") setReply({ where: inRoom ? "room" : "chat", author: c.author, body: snip });
+    fin(); if (b.dataset.mm === "notice") return setNotice(id);
+    if (b.dataset.mm === "reply") setReply({ where: inRoom ? "room" : "chat", author: c.author, body: snip });
     else { try { await navigator.clipboard.writeText(c.body); toast("📋 복사했어요"); } catch (err) { const t = document.createElement("textarea"); t.value = c.body; document.body.appendChild(t); t.select(); try { document.execCommand("copy"); toast("📋 복사했어요"); } catch (e2) { toast("복사하지 못했어요"); } t.remove(); } } });
   document.body.appendChild(box); }
 { let lpT = 0, lpX = 0, lpY = 0, lpEl = null;
