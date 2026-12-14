@@ -1044,7 +1044,7 @@ body{word-break:keep-all;overflow-wrap:break-word}
 <script>
 {
 /* ================= 설정 ================= */
-const APP_VERSION = "1.9.26";
+const APP_VERSION = "1.9.27";
 const CFG = {
   SOURCE_URL: "https://dangjik.nextrade.co.kr/",
   AUTO_REFRESH_MIN: 5,   // 앱이 다시 보일 때 이 시간이 지났으면 재조회
@@ -2190,7 +2190,7 @@ function renderTeam() {
   const me = SYNC.name, d = myDept();
   const card = (rm) => { const nx = roomUpcoming(rm, 30).find(x => x.e), un = +rm.unread || 0, np = +rm.new_posts || 0;
     return `<button class="rmc" data-room="${esc(rm.room)}"><span class="rmi">${roomIcon(rm)}</span><span class="rmb"><span class="rmt"><b>${esc(rm.title)}</b>${rm.kind === "dm" ? "" : `<small>${(rm.members || []).length}명</small>`}${rm.kind === "grp" && (GROUPS.find(g => "g:" + g.id === rm.room) || {}).is_public ? `<small class="pubtag">🌐 공개</small>` : ""}${np ? `<em class="rmnp">새 글 ${np}</em>` : ""}</span>
-      <span class="rml">${rm.last ? rm.last.author === "__sys" ? esc(rm.last.body) : `${rm.last.author === me ? "나" : esc(rm.last.author)}: ${esc(rm.last.body)}` : `<i>아직 대화가 없어요 · 눌러서 시작</i>`}</span>
+      <span class="rml">${rm.last ? rm.last.author === "__sys" ? esc(rm.last.body) : rm.kind === "dm" ? (rm.last.author === me ? "나: " : "") + esc(rm.last.body) : `${rm.last.author === me ? "나" : esc(rm.last.author)}: ${esc(rm.last.body)}` : `<i>아직 대화가 없어요 · 눌러서 시작</i>`}</span>
       ${rm.kind === "org" ? (() => { const td = roomUpcoming(rm, 1).filter(x => x.duty); return td.length ? `<span class="rmn">오늘 ${td.map(x => `${x.duty === "dawn" ? "☀️" : "🌙"}${esc(x.name)}`).join(" · ")}</span>` : ""; })() : ""}
       ${nx ? `<span class="rmn">📅 ${(d => `${d.getMonth() + 1}/${d.getDate()}(${DOW[d.getDay()]})`)(parse(nx.ds))}${nx.e.allDay ? "" : ` ${nx.e.start}${nx.e.end ? "–" + nx.e.end : ""}`} ${esc(nx.e.teamOf ? nx.e.teamOf + " - " : "")}${esc(nx.e.title)}</span>` : ""}</span>
       <span class="rmr"><small>${MUTED.has(rm.room) ? "🔕 " : ""}${rm.last ? agoT(rm.last.at) : ""}</small>${un ? `<em class="unb ${MUTED.has(rm.room) ? "mute" : ""}">${un > 99 ? "99+" : un}</em>` : ""}</span></button>`; };
@@ -2989,7 +2989,7 @@ function openMembers(id) {
     if (k) { if (!await uiConfirm(`${k.dataset.kick} 님을 내보낼까요?`, "내보내기", 1)) return; const r = await sx("nt_meet_kick", { p_id: m.id, p_target: k.dataset.kick }); if (!r) return;
       m.joins = m.joins.filter(n => n !== k.dataset.kick); toast("내보냈어요"); draw(); loadMeets(true); return; }
     if (e.target.closest("[data-addmem]")) pickPeople(m.joins, async (ns) => { const r = await sx("nt_meet_add", { p_id: m.id, p_names: ns }); if (!r) return;
-      if (r.added && r.added.length) { m.joins = m.joins.concat(r.added); pushSend("invite", m.id); toast(`${r.added.join(", ")} 님을 추가했어요`); } else toast(m.cap ? "인원이 다 찼어요" : "이미 들어와 있어요");
+      if (r.added && r.added.length) { m.joins = m.joins.concat(r.added); if (r.cap) m.cap = r.cap; pushSend("invite", m.id); toast(`${r.added.join(", ")} 님을 추가했어요${r.cap ? ` · 정원 ${r.cap}명으로 늘렸어요` : ""}`); } else toast("이미 들어와 있어요");
       draw(); loadMeets(true); }); });
   draw(); document.body.appendChild(box); }
 /* 게시판 */
