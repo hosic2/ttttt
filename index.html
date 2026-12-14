@@ -1036,6 +1036,7 @@ body{word-break:keep-all;overflow-wrap:break-word}
 .ch-h>div{min-width:0;flex:1}
 .rmt b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rmt small,.rmt em{flex-shrink:0;white-space:nowrap}
 .po-b,.bc p,.ch-m p{word-break:keep-all;overflow-wrap:anywhere}
+.mt-lock{color:var(--ink);font-weight:800}
 .quick button{white-space:nowrap}
 .quick button:disabled{opacity:.35}
 .avrow{gap:8px}.avrow .btn{white-space:nowrap;padding:8px 10px}.avrow>span[style*="width:52px"]{width:34px!important}
@@ -1044,7 +1045,7 @@ body{word-break:keep-all;overflow-wrap:break-word}
 <script>
 {
 /* ================= 설정 ================= */
-const APP_VERSION = "1.9.27";
+const APP_VERSION = "1.9.28";
 const CFG = {
   SOURCE_URL: "https://dangjik.nextrade.co.kr/",
   AUTO_REFRESH_MIN: 5,   // 앱이 다시 보일 때 이 시간이 지났으면 재조회
@@ -1853,7 +1854,7 @@ function startRace(opt) { loadGames().then(g => g.startRace(opt), () => {}); }
 function openRoulette(ids, opt) { loadGames().then(g => g.openRoulette(ids, opt), () => {}); }
 
 /* ================= 👥 같이 먹을 사람 · 💬 게시판 · 🙂 프로필 사진 (Supabase) ================= */
-const SXERR = { cap_low: "지금 참여한 사람보다 적게는 못 줄여요", gone: "이미 지워진 모집이에요", vote_full: "후보가 가득 찼어요", banned: "이 모임에서 내보내져서 다시 들어갈 수 없어요", not_in: "이 모임의 멤버가 아니에요", not_yours: "내가 만든 것만 바꾸거나 지울 수 있어요", too_many: "더는 만들 수 없어요 (최대 개수에 닿았어요)", bad_input: "입력한 내용을 다시 확인해 주세요 (너무 길거나 비었어요)", empty: "내용을 입력해 주세요", bad_code: "초대 코드가 맞지 않아요", wrong_pin: "비밀번호가 맞지 않아요 · 설정에서 동기화를 다시 켜 주세요", locked: "비밀번호를 여러 번 틀려 10분 잠겼어요", no_user: "동기화 계정을 찾지 못했어요", full: "인원이 다 찼어요", gone: "이미 지워진 글이에요",
+const SXERR = { private: "초대받은 사람만 들어올 수 있는 모집이에요", cap_low: "지금 참여한 사람보다 적게는 못 줄여요", gone: "이미 지워진 모집이에요", vote_full: "후보가 가득 찼어요", banned: "이 모임에서 내보내져서 다시 들어갈 수 없어요", not_in: "이 모임의 멤버가 아니에요", not_yours: "내가 만든 것만 바꾸거나 지울 수 있어요", too_many: "더는 만들 수 없어요 (최대 개수에 닿았어요)", bad_input: "입력한 내용을 다시 확인해 주세요 (너무 길거나 비었어요)", empty: "내용을 입력해 주세요", bad_code: "초대 코드가 맞지 않아요", wrong_pin: "비밀번호가 맞지 않아요 · 설정에서 동기화를 다시 켜 주세요", locked: "비밀번호를 여러 번 틀려 10분 잠겼어요", no_user: "동기화 계정을 찾지 못했어요", full: "인원이 다 찼어요", gone: "이미 지워진 글이에요",
   host: "모집한 사람은 취소 대신 삭제해 주세요", not_host: "방 이름은 방장만 바꿀 수 있어요", not_yours: "내가 쓴 것만 고칠 수 있어요", not_in: "참여한 사람만 할 수 있어요", too_many: "모집은 한 사람당 10개까지예요", bad_day: "이 날짜는 아직 못 올려요 · 서버 업데이트(SQL)가 필요해요", slow: "잠깐 쉬었다 올려 주세요", empty: "내용을 넣어 주세요", bad_img: "사진을 다시 골라 주세요" };
 async function sx(fn, args, quiet) {      // quiet: 백그라운드 새로고침은 오류 알림 안 띄움
   if (!syncOn()) { quiet || toast("동기화를 켜면 쓸 수 있어요"); return null; }
@@ -1939,7 +1940,7 @@ async function loadMeets(force) {
 function meetRow(m) {
   const me = syncOn() && SYNC.name, inn = m.joins.includes(me), host = m.host === me, full = m.cap && m.joins.length >= m.cap, past = meetPast(m);
   return `<div class="meet ${inn ? "in" : ""} ${past ? "past" : ""}">
-    <button class="mt-p" data-mtplace="${esc(m.place_id)}"><span class="mt-e">${esc(m.emo || "🍽️")}</span><span><b>${esc(m.place_name)}</b><small>${meetDayLbl(m.day)} ${meetLbl(m)} · ${m.place_id === "tbd" ? "가게는 모여서 정해요" : esc(m.place_cat || "")}</small></span></button>
+    <button class="mt-p" data-mtplace="${esc(m.place_id)}"><span class="mt-e">${esc(m.emo || "🍽️")}</span><span><b>${esc(m.place_name)}</b><small>${m.private ? `<span class="mt-lock">🔒 비공개</span> · ` : ""}${meetDayLbl(m.day)} ${meetLbl(m)} · ${m.place_id === "tbd" ? "가게는 모여서 정해요" : esc(m.place_cat || "")}</small></span></button>
     ${m.title && inn ? `<div class="mt-room">💬 ${esc(m.title)}</div>` : ""}${!past && meetWx(m) ? `<div class="mt-wx">${meetWx(m)}</div>` : ""}${m.memo ? `<div class="mt-memo">“${esc(m.memo)}”</div>` : ""}
     <div class="mt-who"><span class="avs">${m.joins.slice(0, 7).map(n => avatarHTML(n, 26)).join("")}</span><span class="mt-n">${m.joins.map(n => n === m.host ? `<b>${esc(n)}</b>` : esc(n)).join(", ")} <em>${m.joins.length}${m.cap ? "/" + m.cap : ""}명</em></span></div>
     ${past && !inn ? "" : `<div class="mt-a">${past ? "" : host ? `<button class="btn ghost mt-ed" data-mtedit="${m.id}" aria-label="모집 수정">✏️</button><button class="btn ghost" data-mtdel="${m.id}">모집 삭제</button>` : inn ? `<button class="btn ghost" data-mtjoin="${m.id}" data-v="0">참여 취소</button>` : `<button class="btn" data-mtjoin="${m.id}" data-v="1" ${full ? "disabled" : ""}>${full ? "마감" : "🙋 나도 갈래"}</button>`}
@@ -1970,7 +1971,7 @@ function openMeetForm(id) {
   const days = []; for (let i = 0; i < 14; i++) { const d = new Date(today()); d.setDate(d.getDate() + i); days.push(ymd(d)); }
   const maxD = new Date(today()); maxD.setDate(maxD.getDate() + 60);
   const t0 = days[0], k0 = ["점심", "저녁", "술"].find(k => kindOpen(t0, k));
-  let st = { day: k0 ? t0 : days[1], kind: k0 || "점심", cap: 0, ppl: [] };
+  let st = { day: k0 ? t0 : days[1], kind: k0 || "점심", cap: 0, ppl: [], priv: true };
   const dayBtn = (ds) => { const d = parse(ds), wk = d.getDay(); return `<button data-mday="${ds}" class="${wk === 0 ? "sun" : wk === 6 ? "sat" : ""}">${ds === days[0] ? "오늘" : ds === days[1] ? "내일" : `${d.getMonth() + 1}/${d.getDate()} ${DOW[wk]}`}</button>`; };
   sheet(`<div class="grab"></div><h3>👥 같이 먹을 사람 모집</h3><p>${x === TBD ? `🤷 <b>가게 미정</b> · 모여서 정해요 <button class="link" data-mtnew="1">가게 고르기</button>` : `${EMO(x)} <b>${esc(x.name)}</b> · ${esc(x.cat)} · 걸어서 ${walkMin(x.dist)}분`}</p>
     <label class="f"><span>💬 방 이름</span><input id="mtTitle" maxlength="30" placeholder="비우면 날짜+끼니 (예: 12/19(토) 술)"></label>
@@ -1978,6 +1979,7 @@ function openMeetForm(id) {
     <div class="sec">무엇</div><div class="seg mkseg">${Object.keys(MK).map(k => `<button data-mkind="${k}">${MK[k].e} ${k}</button>`).join("")}</div>
     <div class="sec">날짜 <span class="obs" id="mtDayTxt"></span></div><div class="mtdays">${days.map(dayBtn).join("")}</div>
     <label class="f" style="margin-top:8px"><span>📅 다른 날</span><input type="date" id="mtDate" min="${days[0]}" max="${ymd(maxD)}"></label>
+    <div class="sec">공개 범위</div><div class="seg" id="mtPriv"><button data-mpriv="1">🔒 초대한 사람만</button><button data-mpriv="0">🌐 모두에게</button></div><p class="k-note" id="mtPrivNote" style="margin:4px 0 0"></p>
     <div class="sec">함께할 사람 <span class="obs">고르면 바로 참여자로 들어가고 알림이 가요</span></div><div class="ppl" id="mtPpl"></div><button class="btn ghost" id="mtPplBtn" style="margin-top:6px">＋ 사람 추가</button>
     <div class="sec">인원</div><div class="quick" id="mtCap">${[[0, "무제한"], [2, "2명"], [3, "3명"], [4, "4명"], [6, "6명"], [8, "8명"]].map(([v, l]) => `<button data-mcap="${v}">${l}</button>`).join("")}</div>
     <label class="f" style="margin-top:10px"><span>한마디</span><input id="mtMemo" maxlength="60" placeholder="예: 11시 25분 로비에서 만나요"></label>
@@ -1987,28 +1989,32 @@ function openMeetForm(id) {
     document.querySelectorAll("[data-mkind]").forEach(b => { b.classList.toggle("on", b.dataset.mkind === st.kind); b.disabled = !kindOpen(st.day, b.dataset.mkind); });
     document.querySelectorAll("[data-mday]").forEach(b => { b.classList.toggle("on", b.dataset.mday === st.day); b.disabled = !kindOpen(b.dataset.mday, st.kind); });
     $("#mtDate").value = days.includes(st.day) ? "" : st.day; $("#mtDayTxt").textContent = meetDayLbl(st.day); const ti = $("#mtTitle"); if (ti) ti.placeholder = `비우면 "${defRoom(st.day, st.kind)}"`;
-    document.querySelectorAll("[data-mcap]").forEach(b => b.classList.toggle("on", +b.dataset.mcap === st.cap)); };
-  $("#sheetBody").addEventListener("click", (e) => { const b = e.target.closest("[data-mday],[data-mkind],[data-mcap]"); if (!b || b.disabled) return;
+    document.querySelectorAll("[data-mcap]").forEach(b => b.classList.toggle("on", +b.dataset.mcap === st.cap));
+    document.querySelectorAll("[data-mpriv]").forEach(b => b.classList.toggle("on", (b.dataset.mpriv === "1") === st.priv));
+    $("#mtPrivNote").textContent = st.priv ? (st.ppl.length ? "고른 사람과 나만 보여요 · 들어온 사람도 사람을 더 초대할 수 있어요" : "⚠️ 아직 아무도 안 골랐어요 · 아래에서 함께할 사람을 추가해 주세요") : "메뉴 탭에서 모두에게 보이고 누구나 참여할 수 있어요"; };
+  $("#sheetBody").addEventListener("click", (e) => { const b = e.target.closest("[data-mday],[data-mkind],[data-mcap],[data-mpriv]"); if (!b || b.disabled) return;
+    if (b.dataset.mpriv) st.priv = b.dataset.mpriv === "1";
     if (b.dataset.mday) st.day = b.dataset.mday; if (b.dataset.mkind) st.kind = b.dataset.mkind; if (b.dataset.mcap != null) st.cap = +b.dataset.mcap; sync(); });
-  const drawPpl = () => { $("#mtPpl").innerHTML = st.ppl.map(n => `<span class="pchip">${avatarHTML(n, 22)}${esc(n)}<button data-pplx="${esc(n)}" aria-label="빼기">✕</button></span>`).join(""); };
+  const drawPpl = () => { $("#mtPpl").innerHTML = st.ppl.map(n => `<span class="pchip">${avatarHTML(n, 22)}${esc(n)}<button data-pplx="${esc(n)}" aria-label="빼기">✕</button></span>`).join(""); sync(); };
   $("#mtPpl").addEventListener("click", (e) => { const b = e.target.closest("[data-pplx]"); if (b) { st.ppl = st.ppl.filter(n => n !== b.dataset.pplx); drawPpl(); } });
   $("#mtPplBtn").addEventListener("click", () => pickPeople([SYNC.name, ...st.ppl], (ns) => { st.ppl = st.ppl.concat(ns); drawPpl(); }, true));
   $("#mtDate").addEventListener("change", (e) => { const v = e.target.value; if (!v) return; if (!kindOpen(v, st.kind) && !["점심", "저녁", "술"].some(k => kindOpen(v, k))) return toast("오늘은 이미 지난 시간이에요"); st.day = v; sync(); });
   $("#mtGo").addEventListener("click", async (e) => { if (!kindOpen(st.day, st.kind)) return toast(`오늘 ${st.kind}은 이미 지났어요`); e.target.disabled = true;
-    const r = await sx("nt_meet_put", { p_place_id: x.id, p_place_name: x.name, p_place_cat: x.cat, p_emo: x === TBD ? "🤷" : EMO(x), p_day: st.day, p_hm: st.kind, p_memo: $("#mtMemo").value.trim(), p_cap: st.cap });
+    const r = await sx("nt_meet_put", { p_place_id: x.id, p_place_name: x.name, p_place_cat: x.cat, p_emo: x === TBD ? "🤷" : EMO(x), p_day: st.day, p_hm: st.kind, p_memo: $("#mtMemo").value.trim(), p_cap: st.cap, p_private: st.priv });
     e.target.disabled = false; if (!r) return; const tt = $("#mtTitle").value.trim() || defRoom(st.day, st.kind); await sx("nt_meet_title", { p_id: r.id, p_title: tt }, true);
-    if (st.ppl.length) { const ad = await sx("nt_meet_add", { p_id: r.id, p_names: st.ppl }); if (ad && ad.added && ad.added.length) pushSend("invite", r.id); } closeSheet(); toast(`${meetDayLbl(st.day)} ${st.kind} · ${x.name} 모집을 올렸어요`); if (S.tab !== "food") setTab("food"); await loadMeets(true); });
+    if (st.ppl.length) { const ad = await sx("nt_meet_add", { p_id: r.id, p_names: st.ppl }); if (ad && ad.added && ad.added.length) pushSend("invite", r.id); } closeSheet(); toast(`${meetDayLbl(st.day)} ${st.kind} · ${x.name} ${st.priv ? "비공개 " : ""}모집을 올렸어요`); if (S.tab !== "food") setTab("food"); await loadMeets(true); });
   sync(); }
 /* ✏️ 모집 수정 (방장): 방 이름·끼니·날짜·인원·한마디 — 날짜·끼니가 바뀌면 참여자에게 알림, 캘린더도 따라감 */
 function openMeetEdit(id, fromChat) {
   const m = MEETS.find(x => x.id == id); if (!m) return toast("모집을 찾지 못했어요"); if (m.host !== SYNC.name) return toast("방장만 고칠 수 있어요");
   const n = m.joins.length, k0 = MK[m.hm] ? m.hm : meetKind(m.hm), maxD = new Date(today()); maxD.setDate(maxD.getDate() + 60);
   const days = []; for (let i = 0; i < 14; i++) { const d = new Date(today()); d.setDate(d.getDate() + i); days.push(ymd(d)); }
-  const st = { day: m.day, kind: k0, cap: +m.cap || 0 }, same = () => st.day === m.day && st.kind === k0, ok = (ds, k) => (ds === m.day && k === k0) || kindOpen(ds, k);
+  const st = { day: m.day, kind: k0, cap: +m.cap || 0, priv: !!m.private }, same = () => st.day === m.day && st.kind === k0, ok = (ds, k) => (ds === m.day && k === k0) || kindOpen(ds, k);
   const caps = [...new Set([0, 2, 3, 4, 6, 8, st.cap].filter(v => v === 0 || v >= 2))].sort((a, b) => (a || 99) - (b || 99));
   const dayBtn = (ds) => { const d = parse(ds), wk = d.getDay(); return `<button data-eday="${ds}" class="${wk === 0 ? "sun" : wk === 6 ? "sat" : ""}">${ds === days[0] ? "오늘" : ds === days[1] ? "내일" : `${d.getMonth() + 1}/${d.getDate()} ${DOW[wk]}`}</button>`; };
   sheet(`<div class="grab"></div><h3>✏️ 모집 수정</h3><p>${esc(m.emo || "🍽️")} <b>${m.place_id === "tbd" ? "가게 미정" : esc(m.place_name)}</b> · 지금 ${n}명 참여</p>
     <label class="f"><span>💬 방 이름</span><input id="meTitle" maxlength="30" value="${esc(m.title || "")}"></label>
+    <div class="sec">공개 범위</div><div class="seg" id="mePriv"><button data-epriv="1">🔒 초대한 사람만</button><button data-epriv="0">🌐 모두에게</button></div>
     <div class="sec">무엇</div><div class="seg mkseg">${Object.keys(MK).map(k => `<button data-ekind="${k}">${MK[k].e} ${k}</button>`).join("")}</div>
     <div class="sec">날짜 <span class="obs" id="meDayTxt"></span></div><div class="mtdays">${days.map(dayBtn).join("")}</div>
     <label class="f" style="margin-top:8px"><span>📅 다른 날</span><input type="date" id="meDate" min="${days[0]}" max="${ymd(maxD)}"></label>
@@ -2022,8 +2028,9 @@ function openMeetEdit(id, fromChat) {
     document.querySelectorAll("[data-eday]").forEach(b => { b.classList.toggle("on", b.dataset.eday === st.day); b.disabled = !ok(b.dataset.eday, st.kind); });
     $("#meDate").value = days.includes(st.day) ? "" : st.day; $("#meDayTxt").textContent = meetDayLbl(st.day);
     document.querySelectorAll("[data-ecap]").forEach(b => b.classList.toggle("on", +b.dataset.ecap === st.cap));
+    document.querySelectorAll("[data-epriv]").forEach(b => b.classList.toggle("on", (b.dataset.epriv === "1") === st.priv));
     $("#meNote").textContent = same() ? "" : n > 1 ? `📣 날짜·끼니가 바뀌면 참여자 ${n - 1}명에게 알림이 가고 캘린더도 옮겨져요` : "캘린더 일정도 같이 옮겨져요"; };
-  $("#sheetBody").addEventListener("click", (e) => { const b = e.target.closest("[data-eday],[data-ekind],[data-ecap]"); if (!b || b.disabled) return;
+  $("#sheetBody").addEventListener("click", (e) => { const b = e.target.closest("[data-eday],[data-ekind],[data-ecap],[data-epriv]"); if (!b || b.disabled) return; if (b.dataset.epriv) st.priv = b.dataset.epriv === "1";
     if (b.dataset.eday) { st.day = b.dataset.eday; if (!ok(st.day, st.kind)) st.kind = Object.keys(MK).find(k => ok(st.day, k)) || st.kind; }
     if (b.dataset.ekind) st.kind = b.dataset.ekind; if (b.dataset.ecap != null) st.cap = +b.dataset.ecap; sync(); });
   $("#meDate").addEventListener("change", (e) => { const v = e.target.value; if (!v) return; if (!Object.keys(MK).some(k => ok(v, k))) return toast("이미 지난 시간이에요"); st.day = v; if (!ok(v, st.kind)) st.kind = Object.keys(MK).find(k => ok(v, k)); sync(); });
@@ -2032,6 +2039,7 @@ function openMeetEdit(id, fromChat) {
     const r = await sx("nt_meet_edit", { p_id: m.id, p_day: st.day, p_hm: st.kind, p_memo: $("#meMemo").value.trim(), p_cap: st.cap }); e.target.disabled = false; if (!r) return;
     let tt = $("#meTitle").value.trim(); if (!same() && tt === (m.title || "") && m.title === defRoom(m.day, k0)) tt = defRoom(st.day, st.kind);   // 자동 이름이면 날짜·끼니 따라 바꿈
     if (tt !== (m.title || "")) await sx("nt_meet_title", { p_id: m.id, p_title: tt || defRoom(st.day, st.kind) }, true);
+    if (st.priv !== !!m.private) await sx("nt_meet_private", { p_id: m.id, p_on: st.priv }, true);
     if (r.cancel) pushSend("cancel", r.cancel); toast(same() ? "모집을 고쳤어요" : `${meetDayLbl(st.day)} ${st.kind}(으)로 옮겼어요`);
     await loadMeets(true); back(); });
   sync(); }
@@ -2041,7 +2049,7 @@ async function toMeet(rec, place, share, cap, old) {
   if (rec.date < ymd(today()) || rec.date > ymd(max)) return toast("같이 먹을 사람은 오늘부터 60일 안에서만 올릴 수 있어요");
   if (!kindOpen(rec.date, k)) return toast(`오늘 ${k}은 이미 지나서 올릴 수 없어요`);
   const x = place || TBD, btn = $('#evForm button[type="submit"]'); if (btn) btn.disabled = true;
-  const r = await sx("nt_meet_put", { p_place_id: x.id, p_place_name: x.name, p_place_cat: x.cat || "", p_emo: x === TBD ? "🤷" : EMO(x), p_day: rec.date, p_hm: k, p_memo: (rec.memo || "").slice(0, 60), p_cap: cap || 0 });
+  const r = await sx("nt_meet_put", { p_place_id: x.id, p_place_name: x.name, p_place_cat: x.cat || "", p_emo: x === TBD ? "🤷" : EMO(x), p_day: rec.date, p_hm: k, p_memo: (rec.memo || "").slice(0, 60), p_cap: cap || 0, p_private: true });
   if (btn) btn.disabled = false; if (!r) return;
   if (!/^(점심|저녁) · /.test(rec.title)) await sx("nt_meet_title", { p_id: r.id, p_title: rec.title.slice(0, 30) }, true);   // 직접 쓴 제목만 방 이름으로
   const ppl = (share || []).filter(n => n !== SYNC.name);
@@ -2982,7 +2990,7 @@ function openMembers(id) {
   const box = document.createElement("div"); box.className = "ppick";
   const draw = () => { box.innerHTML = `<div class="pp-in"><div class="h"><b>👥 멤버 ${m.joins.length}명${m.cap ? " / " + m.cap : ""}</b><button class="link" data-ppclose="1">닫기</button></div>
     <div class="pp-list">${m.joins.map(n => `<div class="pp-row">${avatarHTML(n, 32)}<span>${esc(n)}${n === m.host ? ' <em class="hosttag">방장</em>' : ""}</span>${host && n !== m.host ? `<button class="link danger" data-kick="${esc(n)}">내보내기</button>` : ""}</div>`).join("")}</div>
-    ${host ? `<button class="btn" data-addmem="1">＋ 사람 추가</button>` : ""}</div>`; };
+    ${host || (m.private && m.joins.includes(SYNC.name)) ? `<button class="btn" data-addmem="1">＋ 사람 초대</button>` : ""}</div>`; };
   box.addEventListener("click", async (e) => {
     if (e.target.closest("[data-ppclose]") || e.target === box) return box.remove();
     const k = e.target.closest("[data-kick]");
