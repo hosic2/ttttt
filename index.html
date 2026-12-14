@@ -1026,11 +1026,25 @@ nav.tabs button{min-width:0}
 #calGrid{gap:2px 2px}#calGrid .cell{padding-left:1px;padding-right:1px}   /* 칸 사이를 좁혀 이름 세 글자가 다 들어가게 */
 #calGrid .cell .ch.ev{text-overflow:ellipsis}
 #calGrid .cell .hn{display:block;font-size:9.5px;line-height:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:-.4px}
+
+/* 🧹 다듬기: 한글 단어 중간에서 줄 안 바뀌게 · 긴 영문/주소는 넘치지 않게 */
+body{word-break:keep-all;overflow-wrap:break-word}
+.card .h>.link,.card .h>button.link{white-space:nowrap;flex-shrink:0}
+.mt-who .avs{flex-shrink:0}
+.mt-a .mt-ed{flex:0 0 42px;padding:9px 0}
+.ch-h b#chTitle,.ch-h b#rmTitle{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.3}
+.ch-h>div{min-width:0;flex:1}
+.rmt b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rmt small,.rmt em{flex-shrink:0;white-space:nowrap}
+.po-b,.bc p,.ch-m p{word-break:keep-all;overflow-wrap:anywhere}
+.quick button{white-space:nowrap}
+.quick button:disabled{opacity:.35}
+.avrow{gap:8px}.avrow .btn{white-space:nowrap;padding:8px 10px}.avrow>span[style*="width:52px"]{width:34px!important}
+.quick .btn:not(.ghost){background:var(--brand);color:var(--brand-ink)}
 </style>
 <script>
 {
 /* ================= 설정 ================= */
-const APP_VERSION = "1.9.25";
+const APP_VERSION = "1.9.26";
 const CFG = {
   SOURCE_URL: "https://dangjik.nextrade.co.kr/",
   AUTO_REFRESH_MIN: 5,   // 앱이 다시 보일 때 이 시간이 지났으면 재조회
@@ -1928,7 +1942,7 @@ function meetRow(m) {
     <button class="mt-p" data-mtplace="${esc(m.place_id)}"><span class="mt-e">${esc(m.emo || "🍽️")}</span><span><b>${esc(m.place_name)}</b><small>${meetDayLbl(m.day)} ${meetLbl(m)} · ${m.place_id === "tbd" ? "가게는 모여서 정해요" : esc(m.place_cat || "")}</small></span></button>
     ${m.title && inn ? `<div class="mt-room">💬 ${esc(m.title)}</div>` : ""}${!past && meetWx(m) ? `<div class="mt-wx">${meetWx(m)}</div>` : ""}${m.memo ? `<div class="mt-memo">“${esc(m.memo)}”</div>` : ""}
     <div class="mt-who"><span class="avs">${m.joins.slice(0, 7).map(n => avatarHTML(n, 26)).join("")}</span><span class="mt-n">${m.joins.map(n => n === m.host ? `<b>${esc(n)}</b>` : esc(n)).join(", ")} <em>${m.joins.length}${m.cap ? "/" + m.cap : ""}명</em></span></div>
-    ${past && !inn ? "" : `<div class="mt-a">${past ? "" : host ? `<button class="btn ghost" data-mtedit="${m.id}">✏️ 수정</button><button class="btn ghost" data-mtdel="${m.id}">모집 삭제</button>` : inn ? `<button class="btn ghost" data-mtjoin="${m.id}" data-v="0">참여 취소</button>` : `<button class="btn" data-mtjoin="${m.id}" data-v="1" ${full ? "disabled" : ""}>${full ? "마감" : "🙋 나도 갈래"}</button>`}
+    ${past && !inn ? "" : `<div class="mt-a">${past ? "" : host ? `<button class="btn ghost mt-ed" data-mtedit="${m.id}" aria-label="모집 수정">✏️</button><button class="btn ghost" data-mtdel="${m.id}">모집 삭제</button>` : inn ? `<button class="btn ghost" data-mtjoin="${m.id}" data-v="0">참여 취소</button>` : `<button class="btn" data-mtjoin="${m.id}" data-v="1" ${full ? "disabled" : ""}>${full ? "마감" : "🙋 나도 갈래"}</button>`}
       ${inn ? `<button class="btn ${chatUnread(m) ? "" : "ghost"}" data-mtchat="${m.id}">💬 채팅${unreadN(m) ? ` <span class="unb">${unreadN(m) > 99 ? "99+" : unreadN(m)}</span>` : m.chat_n ? " " + m.chat_n : ""}</button>` : ""}</div>`}</div>`; }
 function renderMeets() {
   const card = $("#meetCard"); if (!card) return;
@@ -1965,7 +1979,7 @@ function openMeetForm(id) {
     <div class="sec">날짜 <span class="obs" id="mtDayTxt"></span></div><div class="mtdays">${days.map(dayBtn).join("")}</div>
     <label class="f" style="margin-top:8px"><span>📅 다른 날</span><input type="date" id="mtDate" min="${days[0]}" max="${ymd(maxD)}"></label>
     <div class="sec">함께할 사람 <span class="obs">고르면 바로 참여자로 들어가고 알림이 가요</span></div><div class="ppl" id="mtPpl"></div><button class="btn ghost" id="mtPplBtn" style="margin-top:6px">＋ 사람 추가</button>
-    <div class="sec">인원</div><div class="quick" id="mtCap">${[[0, "제한 없음"], [2, "2명"], [3, "3명"], [4, "4명"], [6, "6명"], [8, "8명"]].map(([v, l]) => `<button data-mcap="${v}">${l}</button>`).join("")}</div>
+    <div class="sec">인원</div><div class="quick" id="mtCap">${[[0, "무제한"], [2, "2명"], [3, "3명"], [4, "4명"], [6, "6명"], [8, "8명"]].map(([v, l]) => `<button data-mcap="${v}">${l}</button>`).join("")}</div>
     <label class="f" style="margin-top:10px"><span>한마디</span><input id="mtMemo" maxlength="60" placeholder="예: 11시 25분 로비에서 만나요"></label>
     <div class="mact"><button class="btn" id="mtGo">올리기</button><button class="btn ghost" data-close>취소</button></div>`);
   const sync = () => {
@@ -1998,7 +2012,7 @@ function openMeetEdit(id, fromChat) {
     <div class="sec">무엇</div><div class="seg mkseg">${Object.keys(MK).map(k => `<button data-ekind="${k}">${MK[k].e} ${k}</button>`).join("")}</div>
     <div class="sec">날짜 <span class="obs" id="meDayTxt"></span></div><div class="mtdays">${days.map(dayBtn).join("")}</div>
     <label class="f" style="margin-top:8px"><span>📅 다른 날</span><input type="date" id="meDate" min="${days[0]}" max="${ymd(maxD)}"></label>
-    <div class="sec">인원 <span class="obs">지금 ${n}명보다 적게는 못 줄여요</span></div><div class="quick" id="meCap">${caps.map(v => `<button data-ecap="${v}" ${v && v < n ? "disabled" : ""}>${v ? v + "명" : "제한 없음"}</button>`).join("")}</div>
+    <div class="sec">인원 <span class="obs">지금 ${n}명보다 적게는 못 줄여요</span></div><div class="quick" id="meCap">${caps.map(v => `<button data-ecap="${v}" ${v && v < n ? "disabled" : ""}>${v ? v + "명" : "무제한"}</button>`).join("")}</div>
     <label class="f" style="margin-top:10px"><span>한마디</span><input id="meMemo" maxlength="60" value="${esc(m.memo || "")}" placeholder="예: 11시 25분 로비에서 만나요"></label>
     <p class="k-note" id="meNote" style="margin-top:8px"></p>
     <div class="mact"><button class="btn" id="meGo">저장</button><button class="btn ghost" id="meX">취소</button></div>`);
@@ -2420,7 +2434,7 @@ document.addEventListener("click", (e) => { const t = e.target.closest("#notiBtn
   const tag = t.dataset.notitag, url = t.dataset.notigo; notiRead(tag || null); closeSheet(); if (url) setTimeout(() => goHash(url.replace(/^\.\//, "")), 250); });
 setTimeout(() => { if (syncOn()) { loadNoti(); loadMutes(); checkAv(); setTimeout(pulse, 2500); } }, 2000);   // 첫 확인으로 기준 잡기
 /* 🏠 홈 화면 꾸미기: 카드 보이기/숨기기 · 순서 */
-const HOME_CARDS = [["hero", "⏱ 오늘 근무 현황"], ["cmCard", "🚶 출퇴근길 날씨"], ["wkCard", "📊 앞으로 7일 · 이번 주 근무"], ["evCard", "📅 내 일정"], ["weekCard", "🗓 앞으로 7일 근무"]];
+const HOME_CARDS = [["hero", "⏱ 오늘 근무 현황"], ["cmCard", "🚶 출퇴근길 날씨"], ["wkCard", "📊 7일 한눈에 · 이번 주 근무 시간"], ["evCard", "📅 내 일정"], ["weekCard", "🗓 앞으로 7일 근무 목록"]];
 const homeCfg = () => { const c = store.json("dangjik.homeCards", null); const ids = HOME_CARDS.map(x => x[0]);
   const list = (Array.isArray(c) ? c.filter(x => ids.includes(x.id)) : []); ids.forEach(id => { if (!list.some(x => x.id === id)) list.push({ id, on: true }); }); return list; };
 function applyHome() { homeCfg().forEach((c, i) => { const el = document.getElementById(c.id); if (!el) return; el.style.order = 10 + i; el.classList.toggle("hcoff", !c.on); }); }
@@ -3918,7 +3932,7 @@ function openEvent(ev, preset) {
       <div class="f k-personal"><span>색</span><div class="colors">${EV_COLORS.map(c => `<button type="button" data-color="${c}" style="--c:${c}" class="${c === e.color ? "on" : ""}" aria-label="색 ${c}"></button>`).join("")}</div></div>
       ${syncOn() ? `<div class="f k-personal"><span>👥 함께하는 사람 <small class="obs">추가하면 그 사람 캘린더에도 들어가요</small></span><div class="ppl" id="evPpl"></div><button type="button" class="btn ghost" id="evPplBtn" style="margin-top:6px">＋ 사람 추가</button></div>` : ""}
       ${syncOn() && !e.meetId && !e.groupId ? `<div class="k-personal" id="toMeetRow" style="display:none"><label class="chk"><input type="checkbox" name="toMeet">🍽 메뉴 탭 '같이 먹을 사람'에도 올리기 <small style="color:var(--sub)">(다른 사람도 보고 낄 수 있어요)</small></label>
-        <div id="toMeetOpt" style="display:none;margin:2px 0 8px"><div class="f"><span>인원</span><div class="quick" id="tmCap">${[[0, "제한 없음"], [2, "2명"], [3, "3명"], [4, "4명"], [6, "6명"], [8, "8명"]].map(([v, l]) => `<button type="button" data-tmcap="${v}" class="${v ? "" : "on"}">${l}</button>`).join("")}</div></div>
+        <div id="toMeetOpt" style="display:none;margin:2px 0 8px"><div class="f"><span>인원</span><div class="quick" id="tmCap">${[[0, "무제한"], [2, "2명"], [3, "3명"], [4, "4명"], [6, "6명"], [8, "8명"]].map(([v, l]) => `<button type="button" data-tmcap="${v}" class="${v ? "" : "on"}">${l}</button>`).join("")}</div></div>
         <p class="k-note" style="margin:0">함께하는 사람은 모집 참여자로 들어가고, 참여한 사람 캘린더엔 자동으로 들어가요</p></div></div>` : ""}
       <label class="f"><span>메모</span><textarea name="memo" rows="2" maxlength="200">${esc(e.memo)}</textarea></label>
       <button class="btn" type="submit">저장</button>
